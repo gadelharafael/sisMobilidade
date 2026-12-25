@@ -1,34 +1,110 @@
-// Treino do dia em tela cheia: vídeo, explicação, cronômetro e voz, sem precisar tocar.
+// Treino do dia em tela cheia: vídeo, explicação, cronômetro, voz e o personal com a câmera.
 import { useEffect, useRef, useState } from 'react'
+import {
+  acompanhar,
+  AVALIADORES,
+  compararLados,
+  falaDaSimetria,
+  novoTreinador,
+  type Simetria,
+  type Situacao,
+  type Vista,
+} from '../analise/personal.ts'
 import { exercicio, montarSessao, segundosDe, type Bloco, type Dia } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
-import { calar, falar } from '../lib/voz.ts'
+import { calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { desenhar } from '../pose/desenho.ts'
+import { lerCorpo } from '../pose/geometria.ts'
+import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
 import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
-import { Icone } from './Icone.tsx'
+import { Icone, type NomeIcone } from './Icone.tsx'
 
 type Props = { plano: Bloco[]; dia: Dia; leve: boolean; aoFechar: () => void }
+type Registro = { nome: string; reps: number; certas: number; simetria: Simetria | null }
+type Visao = { situacao: Situacao; aviso: string; reps: number; simetria: number | null }
+
+const VISAO_INICIAL: Visao = { situacao: 'tempo', aviso: '', reps: 0, simetria: null }
+const ICONES: Record<Situacao, NomeIcone> = { certo: 'check_circle', corrigir: 'warning', posicao: 'accessibility_new', tempo: 'timer' }
+const POSICAO: Record<Vista, string> = { frente: 'Fique de frente', lado: 'Fique de lado', qualquer: 'Apareça inteiro' }
 
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
+function resumir(registros: Registro[]) {
+  const medidos = registros.filter((r) => r.simetria)
+  const contar = (lado: 'direito' | 'esquerdo') => medidos.filter((r) => r.simetria!.menor === lado).length
+  const direito = contar('direito')
+  const esquerdo = contar('esquerdo')
+  return {
+    reps: registros.reduce((t, r) => t + r.reps, 0),
+    certas: registros.reduce((t, r) => t + r.certas, 0),
+    simetria: medidos.length ? Math.round(medidos.reduce((t, r) => t + r.simetria!.percentual, 0) / medidos.length) : null,
+    desiguais: medidos.filter((r) => r.simetria!.menor).slice(0, 3),
+    capriche: direito > esquerdo ? 'direito' : esquerdo > direito ? 'esquerdo' : null,
+  }
+}
+
 export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const [etapas] = useState(() => montarSessao(plano))
   const [passo, setPasso] = useState({ indice: 0, decorrido: 0 })
   const [pausado, setPausado] = useState(false)
   const [confirmarSaida, setConfirmarSaida] = useState(false)
   const [dor, setDor] = useState<number | null>(null)
-  const { voz } = useDados()
+  const [visao, setVisao] = useState(VISAO_INICIAL)
+  const [registros, setRegistros] = useState<Registro[]>([])
+  const { voz, personal } = useDados()
 
   const etapa = etapas[passo.indice]
   const fim = !etapa
   const ex = etapa ? exercicio(etapa.exercicio) : null
+  const avaliador = etapa ? AVALIADORES[etapa.exercicio] : undefined
   const restante = etapa ? Math.ceil(etapa.segundos - passo.decorrido / 1000) : 0
   const total = segundosDe(etapas)
   const feito = segundosDe(etapas.slice(0, passo.indice)) + (etapa ? passo.decorrido / 1000 : 0)
   const metade = etapa?.tipo === 'trabalho' && passo.decorrido >= etapa.segundos * 500
-  const segundoLado = metade && !!ex?.porLado
   const contagem = etapa?.tipo === 'trabalho' && restante === 3
+  const comCamera = personal && !fim
+
+  const treinadorRef = useRef(novoTreinador())
+  const registrosRef = useRef<Registro[]>([])
+  const anteriorRef = useRef(0)
+  const pintadoRef = useRef(0)
+  const personalRef = useRef(personal)
+  useEffect(() => {
+    personalRef.current = personal
+  }, [personal])
+
+  const aoReceber = (q: Quadro) => {
+    const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
+    if (!etapa || etapa.tipo !== 'trabalho' || pausado) return
+
+    const decorrido = passo.decorrido / 1000
+    const meio = etapa.segundos / 2
+    const t = treinadorRef.current
+    const fala = acompanhar(t, corpo, q.agora, avaliador, ex?.porLado && decorrido >= meio ? 1 : 0)
+    // Silêncio perto do "Vai!", da troca de lado e da contagem final.
+    const livre = decorrido > 2.5 && restante > 3 && !(ex?.porLado && Math.abs(decorrido - meio) < 2.5)
+    if (fala && livre) (fala.tipo === 'correcao' ? falar : falarSeLivre)(fala.texto)
+
+    if (q.agora - pintadoRef.current > 150) {
+      pintadoRef.current = q.agora
+      const simetria = compararLados(t, avaliador, !!ex?.porLado)?.percentual ?? null
+      setVisao({ situacao: t.situacao, aviso: t.aviso, reps: t.reps, simetria })
+    }
+  }
+
+  // No descanso a análise fica lenta, para o celular não esquentar.
+  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber, {
+    quadrosPorSegundo: () => (etapa?.tipo !== 'trabalho' ? 8 : window.matchMedia('(pointer: coarse)').matches ? 20 : 30),
+  })
+
+  useEffect(() => {
+    if (comCamera) void ligar()
+    else parar()
+  }, [comCamera, ligar, parar])
 
   useEffect(() => {
     ref.current?.showModal()
@@ -58,19 +134,41 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
     return () => clearInterval(id)
   }, [pausado, fim, etapas])
 
-  // Narração: antes de cada exercício a voz explica como fazer; durante, acompanha.
+  // A cada etapa: fecha o exercício anterior e narra o próximo.
   useEffect(() => {
+    let comentario = ''
+    const anterior = etapas[anteriorRef.current]
+    if (anteriorRef.current !== passo.indice && anterior?.tipo === 'trabalho') {
+      const feitoEx = exercicio(anterior.exercicio)
+      const t = treinadorRef.current
+      const simetria = compararLados(t, AVALIADORES[anterior.exercicio], !!feitoEx.porLado)
+      if (t.reps > 0 || simetria) {
+        registrosRef.current = [...registrosRef.current, { nome: feitoEx.nome, reps: t.reps, certas: t.certas, simetria }]
+      }
+      if (simetria) comentario = `${falaDaSimetria(simetria)} `
+    }
+    anteriorRef.current = passo.indice
+    treinadorRef.current = novoTreinador()
+    setVisao(VISAO_INICIAL)
+
     const e = etapas[passo.indice]
-    if (!e) return falar('Treino concluído. Parabéns!')
-    const { nome, dicas } = exercicio(e.exercicio)
+    if (!e) {
+      setRegistros(registrosRef.current)
+      const { capriche } = resumir(registrosRef.current)
+      falar(`${comentario}Treino concluído. Parabéns!${capriche ? ` Capriche no lado ${capriche} na próxima.` : ''}`)
+      return
+    }
+    const { nome, dicas, porLado } = exercicio(e.exercicio)
+    const a = AVALIADORES[e.exercicio]
+    const posicao = personalRef.current && a ? `${POSICAO[a.vista]} para a câmera. ` : ''
     const como = `${dicas.join('. ')}.`
-    if (e.tipo === 'preparo') falar(`Vamos começar. Primeiro: ${nome}. ${como}`)
-    else if (e.tipo === 'descanso') falar(`Descanse. A seguir: ${nome}. ${como}`)
-    else falar(`${nome}. Vai!`)
+    if (e.tipo === 'preparo') falar(`Vamos começar. Primeiro: ${nome}. ${posicao}${como}`)
+    else if (e.tipo === 'descanso') falar(`${comentario}Descanse. A seguir: ${nome}. ${posicao}${como}`)
+    else falar(`${comentario}${nome}.${porLado ? ' Comece pelo lado direito.' : ''} Vai!`)
   }, [passo.indice, etapas])
 
   useEffect(() => {
-    if (metade && ex) falar(ex.porLado ? 'Troque o lado.' : `Metade. ${ex.dicas[2]}.`)
+    if (metade && ex) falarSeLivre(ex.porLado ? 'Agora o lado esquerdo.' : `Metade. ${ex.dicas[2]}.`)
   }, [metade])
 
   useEffect(() => {
@@ -97,6 +195,7 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
   }
 
   const minutos = Math.max(1, Math.round(total / 60))
+  const resumo = resumir(registros)
   const salvar = () => {
     atualizar((d) => ({
       ...d,
@@ -105,8 +204,9 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
         {
           ...carimbo(),
           exercicio: leve ? 'Treino leve' : `Treino ${dia === 'R' ? 'de recuperação' : dia}`,
-          detalhe: `${minutos} min`,
+          detalhe: resumo.simetria === null ? `${minutos} min` : `${minutos} min · simetria ${resumo.simetria}%`,
           minutos,
+          simetria: resumo.simetria ?? undefined,
         },
       ],
       dores: dor === null ? d.dores : [...d.dores, { ...carimbo(), nota: dor }],
@@ -114,12 +214,26 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
     aoFechar()
   }
 
-  const titulo = !etapa ? '' : etapa.tipo === 'descanso' ? 'Descanse' : etapa.tipo === 'preparo' ? 'Prepare-se' : !ex?.porLado ? 'Trabalhe' : segundoLado ? '2º lado' : '1º lado'
+  const titulo =
+    !etapa ? ''
+    : etapa.tipo === 'descanso' ? 'Descanse'
+    : etapa.tipo === 'preparo' ? 'Prepare-se'
+    : !ex?.porLado ? 'Trabalhe'
+    : metade ? 'Lado esquerdo'
+    : 'Lado direito'
+
+  const situacao: Situacao = etapa?.tipo === 'trabalho' ? visao.situacao : 'posicao'
+  const aviso =
+    !etapa ? ''
+    : etapa.tipo === 'preparo' ? `${POSICAO[avaliador?.vista ?? 'qualquer']}, a 2 metros`
+    : etapa.tipo === 'descanso' ? (avaliador ? `Próximo: ${POSICAO[avaliador.vista].toLowerCase()}` : 'Descanse')
+    : !avaliador ? 'Acompanhando pelo tempo'
+    : visao.aviso || 'Acompanhando você'
 
   return (
     <dialog
       ref={ref}
-      className="modal player treino-player"
+      className={comCamera ? 'modal player treino-player com-camera' : 'modal player treino-player'}
       aria-labelledby="treino-titulo"
       onCancel={(e) => {
         e.preventDefault()
@@ -137,6 +251,15 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
           ) : null}
         </div>
         <span className="botoes-janela">
+          {fim ? null : (
+            <button
+              className="botao-icone"
+              onClick={() => atualizar((d) => ({ ...d, personal: !d.personal }))}
+              aria-label={personal ? 'Desligar a câmera' : 'Ligar a câmera'}
+            >
+              <Icone nome={personal ? 'videocam' : 'videocam_off'} />
+            </button>
+          )}
           <button
             className="botao-icone"
             onClick={() => {
@@ -148,7 +271,7 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
             <Icone nome={voz ? 'volume_up' : 'volume_off'} />
           </button>
           <button className={confirmarSaida && !fim ? 'botao botao--perigo' : 'botao-icone'} onClick={fechar} aria-label="Sair do treino">
-            {confirmarSaida && !fim ? 'Sair mesmo?' : <Icone nome="close" />}
+            {confirmarSaida && !fim ? 'Sair?' : <Icone nome="close" />}
           </button>
         </span>
       </header>
@@ -160,6 +283,17 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
           </span>
           <p className="player-titulo">Treino concluído</p>
           <p className="player-dose">{minutos} min de atividade</p>
+          {resumo.reps ? (
+            <p className="player-nota">
+              {resumo.reps} reps · {resumo.certas} certas
+            </p>
+          ) : null}
+          {resumo.simetria !== null ? <p className="player-dose">Simetria: {resumo.simetria}%</p> : null}
+          {resumo.desiguais.map((r, i) => (
+            <p key={i} className="player-nota">
+              {r.nome}: {r.simetria!.menor} menos
+            </p>
+          ))}
           <fieldset>
             <legend>Como está a dor agora?</legend>
             <EscalaDor valor={dor} aoEscolher={setDor} />
@@ -170,16 +304,68 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
         </div>
       ) : (
         <>
-          <div className="barra barra-total" role="progressbar" aria-label="Andamento do treino" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.round(feito)}>
+          <div
+            className="barra barra-total"
+            role="progressbar"
+            aria-label="Andamento do treino"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={Math.round(feito)}
+          >
             <i style={{ width: `${(feito / total) * 100}%` }} />
           </div>
-          <Demonstracao key={etapa.exercicio} movimento={ex.movimento} titulo={ex.nome} />
+
+          {personal ? (
+            <div className="personal">
+              {/* A imagem da câmera nunca é escondida enquanto ligada (bug do Safari). */}
+              <video ref={videoRef} playsInline muted />
+              <canvas ref={canvasRef} />
+              <p className={`aviso-personal aviso-personal--${situacao}`} role="status" aria-live="polite">
+                <Icone nome={ICONES[situacao]} tamanho={22} />
+                <span>{aviso}</span>
+              </p>
+              <div className="pip">
+                <Demonstracao key={etapa.exercicio} movimento={ex.movimento} titulo={ex.nome} />
+              </div>
+              {etapa.tipo === 'trabalho' && avaliador ? (
+                <div className="placar-personal">
+                  {avaliador.tipo === 'sustentar' ? <i /> : (
+                    <span>
+                      <b>{visao.reps}</b> reps
+                    </span>
+                  )}
+                  {visao.simetria !== null ? <span>Simetria {visao.simetria}%</span> : null}
+                </div>
+              ) : null}
+              {status === 'ligada' ? null : (
+                <div className="personal-vazio">
+                  {status === 'erro' ? (
+                    <>
+                      <p className="erro" role="alert">
+                        {erro}
+                      </p>
+                      <button className="botao botao--principal" onClick={() => void ligar()}>
+                        <Icone nome="restart_alt" /> Tentar de novo
+                      </button>
+                    </>
+                  ) : (
+                    <p>Preparando a câmera…</p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <Demonstracao key={etapa.exercicio} movimento={ex.movimento} titulo={ex.nome} />
+          )}
+
           <p className="player-titulo">{ex.nome}</p>
-          <ul className="dicas">
-            {ex.dicas.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
+          {personal ? null : (
+            <ul className="dicas">
+              {ex.dicas.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          )}
           <div className={etapa.tipo === 'trabalho' ? 'player-tempo' : 'player-tempo player-tempo--pausa'}>
             <b role="timer">{relogio(restante)}</b>
             <span>

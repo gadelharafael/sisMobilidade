@@ -19,6 +19,7 @@ import {
 } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
 import { falar } from '../lib/voz.ts'
+import { carregarModelo } from '../pose/modelo.ts'
 
 const ICONES: Record<IdBloco, NomeIcone> = {
   aquecimento: 'accessibility_new',
@@ -85,7 +86,7 @@ function PreviaBloco({ bloco, aoFechar }: { bloco: Bloco; aoFechar: () => void }
 }
 
 export function PaginaTreino() {
-  const { treinos } = useDados()
+  const { treinos, personal } = useDados()
   const [previa, setPrevia] = useState<Bloco | null>(null)
   const [checando, setChecando] = useState(false)
   const [verBase, setVerBase] = useState(false)
@@ -167,6 +168,8 @@ export function PaginaTreino() {
         onClick={() => {
           setDor(null)
           setChecando(true)
+          // Adianta o download do modelo enquanto a pessoa responde.
+          if (personal) carregarModelo().catch(() => {})
         }}
       >
         <Icone nome="play_arrow" /> Começar treino · {minutos} min
@@ -187,6 +190,14 @@ export function PaginaTreino() {
           <p className="dica-dor" role="status">
             {dor === null ? 'Toque num número' : forte ? 'Dor forte: hoje só o leve' : dor >= 3 ? 'Vá sem forçar' : 'Bom treino!'}
           </p>
+          <div className="opcoes" role="group" aria-label="Personal com a câmera">
+            {([true, false] as const).map((v) => (
+              <button key={String(v)} type="button" className="chip" aria-pressed={personal === v} onClick={() => atualizar((d) => ({ ...d, personal: v }))}>
+                {v ? 'Com câmera' : 'Sem câmera'}
+              </button>
+            ))}
+          </div>
+          <p className="nota nota-camera">{personal ? 'A câmera corrige e conta' : 'Só vídeo e voz'}</p>
           <button className="botao botao--principal botao--largo" disabled={dor === null} onClick={comecar}>
             <Icone nome="play_arrow" /> {forte ? 'Começar o leve' : 'Começar'}
           </button>

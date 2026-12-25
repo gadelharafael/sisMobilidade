@@ -1031,6 +1031,159 @@ h3 {
   gap: 8px;
 }
 
+.nota-camera {
+  margin: 6px 0 10px;
+}
+
+/* ---------- Personal: a câmera ocupa a tela e o vídeo vai no canto ---------- */
+
+.treino-player.com-camera[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, calc(100% - 8px));
+  height: calc(100vh - 8px);
+  height: calc(100dvh - 8px);
+  max-height: calc(100dvh - 8px);
+  padding: 10px 12px;
+}
+
+.personal {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: #040915;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+}
+
+.personal video,
+.personal canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.personal video {
+  transform: scaleX(-1);
+}
+
+.aviso-personal {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  color: #fff;
+  font-size: clamp(14px, 4.4vw, 19px);
+  font-weight: 800;
+  line-height: 1.3;
+  background: rgba(29, 78, 216, 0.9);
+  border-radius: 12px;
+}
+
+.aviso-personal span:not(.icone) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aviso-personal--certo {
+  background: rgba(4, 120, 87, 0.93);
+}
+
+.aviso-personal--corrigir {
+  background: rgba(190, 18, 60, 0.94);
+}
+
+.pip {
+  position: absolute;
+  z-index: 1;
+  top: 52px;
+  right: 6px;
+  width: clamp(110px, 34%, 210px);
+}
+
+.pip .demo {
+  margin: 0;
+}
+
+.pip .demo figcaption,
+.pip .demo-estado {
+  display: none;
+}
+
+.pip .demo-tela {
+  background: rgba(5, 11, 26, 0.88);
+}
+
+.placar-personal {
+  position: absolute;
+  z-index: 1;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.placar-personal span {
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: rgba(5, 11, 26, 0.82);
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+}
+
+.placar-personal b {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.personal-vazio {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.personal-vazio .erro {
+  color: #ffd6e0;
+  font-weight: 700;
+}
+
+.com-camera .player-titulo {
+  margin-top: 6px;
+  font-size: 17px;
+}
+
+.com-camera .player-tempo {
+  margin-top: 0;
+}
+
+.com-camera .player-tempo b {
+  font-size: 32px;
+}
+
+.com-camera .opcoes {
+  margin-top: 6px;
+}
+
 .dicas {
   margin: 4px 0;
   color: var(--suave);
@@ -2004,6 +2157,25 @@ fieldset .opcoes {
     grid-column: 1;
     grid-row: 2 / span 8;
     align-self: start;
+  }
+
+  /* Com a câmera: imagem à esquerda, controles à direita. */
+  .treino-player.com-camera[open] {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    width: calc(100% - 8px);
+    max-width: none;
+  }
+
+  .treino-player.com-camera > .personal {
+    grid-column: 1;
+    grid-row: 3 / -1;
+    min-height: 0;
+  }
+
+  .pip {
+    width: 30%;
   }
 
   /* Janelas sem vídeo usam a largura toda. */

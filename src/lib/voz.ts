@@ -11,6 +11,11 @@ export function falar(texto: string) {
   speechSynthesis.speak(fala)
 }
 
+/** Fala só se não houver outra frase em andamento, para não cortar a anterior. */
+export function falarSeLivre(texto: string) {
+  if ('speechSynthesis' in window && !speechSynthesis.speaking && !speechSynthesis.pending) falar(texto)
+}
+
 export function calar() {
   if ('speechSynthesis' in window) speechSynthesis.cancel()
 }

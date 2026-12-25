@@ -13,6 +13,10 @@ export const P = {
   joelhoD: 26,
   tornozeloE: 27,
   tornozeloD: 28,
+  calcanharE: 29,
+  calcanharD: 30,
+  peE: 31,
+  peD: 32,
 } as const
 
 export type Marco = { x: number; y: number; z?: number; visibility?: number }
@@ -20,7 +24,7 @@ export type Marco = { x: number; y: number; z?: number; visibility?: number }
 export type Ponto = { x: number; y: number; v: number }
 export type Corpo = Record<keyof typeof P, Ponto>
 
-const PARES = ['ombro', 'cotovelo', 'punho', 'quadril', 'joelho', 'tornozelo'] as const
+const PARES = ['ombro', 'cotovelo', 'punho', 'quadril', 'joelho', 'tornozelo', 'calcanhar', 'pe'] as const
 
 /** Converte os marcos (0 a 1) em pixels; ângulos calculados sem isso saem distorcidos. */
 export function lerCorpo(marcos: readonly Marco[], largura: number, altura: number, trocarLados = false): Corpo {

@@ -38,10 +38,16 @@ export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
     if (pausado) return
     let pedido = 0
     let antes = performance.now()
+    let acumulado = 0
     const passo = (agora: number) => {
-      const delta = Math.max(0, Math.min(100, agora - antes))
+      acumulado += Math.max(0, Math.min(100, agora - antes))
       antes = agora
-      setTempo((t) => t + delta)
+      // 30 quadros por segundo bastam ao desenho e poupam o celular.
+      if (acumulado >= 32) {
+        const avanco = acumulado
+        acumulado = 0
+        setTempo((t) => t + avanco)
+      }
       pedido = requestAnimationFrame(passo)
     }
     pedido = requestAnimationFrame(passo)

@@ -19,6 +19,16 @@ Requer Node 24. No primeiro uso da câmera o navegador baixa o modelo de movimen
 
 Base: [ACSM 2026, treino de força](https://acsm.org/resistance-training-guidelines-update/) · [OMS, atividade física](https://www.who.int/News-Room/Fact-Sheets/Detail/Physical-Activity) · [intervalado x contínuo, 2024](https://link.springer.com/article/10.1007/s40279-024-02070-9) · [passos por dia, Lancet 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) · [exercício na dor lombar, 2026](https://www.germanjournalsportsmedicine.com/fileadmin/content/archiv_2026/Issue_7/DtschZSportmed_10.5960dzsm.2026.686_Review_Niederer_Optimising_Exercise_in_LBP_2026-7_final.pdf). O plano não foi revisado por profissional.
 
+## Personal com a câmera
+
+No treino do dia, a câmera acompanha os pontos do corpo, conta repetições, corrige e incentiva por voz e compara os dois lados. Nos exercícios de um lado por vez, a voz pede para começar pelo direito. As regras ficam em `src/analise/personal.ts`.
+
+- Só diz que está correto quando conseguiu medir; deitado no chão, a leitura é menos confiável.
+- Sem avaliação (respiração, alongamentos, abdominal, degrau, caminhada), acompanha pelo tempo.
+- O modelo não vê a curvatura da coluna.
+
+No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 no descanso). Se o aparelho não der conta, troca para o modelo leve; se o vídeo congelar, religa sozinho.
+
 ## Telas
 
 | Tela | O que faz |

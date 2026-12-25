@@ -10,6 +10,8 @@ export type TreinoSalvo = {
   ladoDificil?: 'esquerdo' | 'direito' | 'iguais'
   /** Tempo ativo, para a meta semanal. */
   minutos?: number
+  /** Igualdade entre os lados, em %, medida pelo personal. */
+  simetria?: number
 }
 export type DorSalva = { id: string; data: string; nota: number }
 
@@ -19,10 +21,12 @@ export type Dados = {
   dores: DorSalva[]
   triagem: { data: string; sinais: string[] } | null
   voz: boolean
+  /** Treinar com a câmera corrigindo. */
+  personal: boolean
 }
 
 const CHAVE = 'sismobilidade:v1'
-const VAZIO: Dados = { testes: [], treinos: [], dores: [], triagem: null, voz: true }
+const VAZIO: Dados = { testes: [], treinos: [], dores: [], triagem: null, voz: true, personal: true }
 
 function carregar(): Dados {
   try {
@@ -55,7 +59,7 @@ export function atualizar(mudar: (d: Dados) => Dados) {
   ouvintes.forEach((avisar) => avisar())
 }
 
-export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz }))
+export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz, personal: d.personal }))
 
 export const useDados = () => useSyncExternalStore(assinar, lerDados)
 

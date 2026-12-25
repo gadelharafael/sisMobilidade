@@ -1,25 +1,27 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 
-// Modelo oficial do Google (~9 MB). O navegador baixa no primeiro uso e guarda em cache.
-const URL_MODELO =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task'
+// Modelos oficiais do Google. O navegador baixa no primeiro uso e guarda em cache.
+// "full" é o mais preciso (~9 MB); "lite" (~6 MB) é a saída para aparelhos lentos.
+export type Variante = 'full' | 'lite'
 
-let promessa: Promise<PoseLandmarker> | null = null
+const url = (v: Variante) =>
+  `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${v}/float16/latest/pose_landmarker_${v}.task`
 
-/** Carrega uma única vez; o MediaPipe só entra no pacote quando a câmera é ligada. */
-export function carregarModelo() {
-  promessa ??= criar().catch((erro: unknown) => {
-    promessa = null
+const promessas: Partial<Record<Variante, Promise<PoseLandmarker>>> = {}
+
+/** Carrega uma vez só; o MediaPipe só entra no pacote quando a câmera é usada. */
+export function carregarModelo(variante: Variante = 'full') {
+  return (promessas[variante] ??= criar(variante).catch((erro: unknown) => {
+    delete promessas[variante]
     throw erro
-  })
-  return promessa
+  }))
 }
 
-async function criar() {
+async function criar(variante: Variante) {
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
   const arquivos = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`)
   const opcoes = (delegate: 'GPU' | 'CPU') => ({
-    baseOptions: { modelAssetPath: URL_MODELO, delegate },
+    baseOptions: { modelAssetPath: url(variante), delegate },
     runningMode: 'VIDEO' as const,
     numPoses: 1,
   })

@@ -1,0 +1,641 @@
+// Personal: olha os pontos do corpo durante o treino, conta, corrige, elogia e compara os lados.
+// Só diz que está certo quando conseguiu medir. Não enxerga a curvatura da coluna.
+// Frases de tela: até ~28 letras, para caber em uma linha.
+import {
+  anguloArticular,
+  anguloDaVertical,
+  comprimentoTronco,
+  desnivel,
+  distancia,
+  inclinacaoLateral,
+  larguraRelativaOmbros,
+  meio,
+  visiveis,
+  type Corpo,
+  type Ponto,
+} from '../pose/geometria.ts'
+import type { IdExercicio } from '../dados/treinos.ts'
+
+export type Vista = 'frente' | 'lado' | 'qualquer'
+export type Lados = { E: number; D: number }
+export type Medida = {
+  /** Correção a fazer agora, ou null se está certo. */
+  erro: string | null
+  /** 0 = posição inicial, 1 = posição final do movimento. */
+  fase?: number
+  /** Quanto cada lado fez (maior = mais), para comparar. */
+  lados?: Lados
+  /** Lado que está trabalhando agora, nos movimentos alternados. */
+  ativo?: keyof Lados
+}
+type Memoria = { referencia: number }
+
+export type Avaliador = {
+  vista: Vista
+  tipo: 'repeticao' | 'alternado' | 'sustentar'
+  /** Fase a partir da qual a repetição conta. */
+  alvo?: number
+  /** O que dizer quando a repetição sai curta. */
+  incompleta?: string
+  /** Contar em voz alta (nos movimentos rápidos de cardio, não). */
+  contar?: boolean
+  /** Tempo com o erro antes de falar, em ms. */
+  paciencia?: number
+  /** null quando os pontos necessários não aparecem. */
+  medir: (c: Corpo, m: Memoria) => Medida | null
+}
+
+const limitar = (v: number) => Math.max(0, Math.min(1, v))
+const ve = (...pontos: Ponto[]) => visiveis(pontos, 0.5)
+const deFrente = (c: Corpo) => larguraRelativaOmbros(c) > 0.5
+const troncoDe = (c: Corpo) => comprimentoTronco(c) || 1
+
+/** De perfil um lado fica encoberto: usa o mais visível. */
+function lado(c: Corpo) {
+  const soma = (l: 'E' | 'D') =>
+    [c[`ombro${l}`], c[`cotovelo${l}`], c[`punho${l}`], c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`]].reduce((t, p) => t + p.v, 0)
+  const l = soma('E') >= soma('D') ? 'E' : 'D'
+  return {
+    ombro: c[`ombro${l}`],
+    cotovelo: c[`cotovelo${l}`],
+    punho: c[`punho${l}`],
+    quadril: c[`quadril${l}`],
+    joelho: c[`joelho${l}`],
+    tornozelo: c[`tornozelo${l}`],
+  }
+}
+
+/** Positivo quando o ponto está abaixo da linha a–b. */
+function abaixoDaLinha(a: Ponto, b: Ponto, p: Ponto) {
+  const t = (p.x - a.x) / (b.x - a.x || 1)
+  return p.y - (a.y + (b.y - a.y) * t)
+}
+
+/** Ângulo do segmento com a horizontal, de 0 a 90. */
+const comHorizontal = (a: Ponto, b: Ponto) => (Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) * 180) / Math.PI
+
+const marchar = (alvo: number): Avaliador => ({
+  vista: 'qualquer',
+  tipo: 'alternado',
+  alvo,
+  incompleta: 'Suba mais o joelho',
+  medir: (c) => {
+    if (!ve(c.quadrilE, c.quadrilD, c.joelhoE, c.joelhoD, c.ombroE, c.ombroD)) return null
+    const t = troncoDe(c)
+    const sobe = (q: Ponto, j: Ponto) => limitar(1 - (j.y - q.y) / (t * 0.75))
+    const E = sobe(c.quadrilE, c.joelhoE)
+    const D = sobe(c.quadrilD, c.joelhoD)
+    return { erro: null, fase: Math.max(E, D), ativo: E > D ? 'E' : 'D', lados: { E, D } }
+  },
+})
+
+const agachamento: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Desça um pouco mais',
+  contar: true,
+  medir: (c, m) => {
+    if (deFrente(c)) {
+      if (!ve(c.quadrilE, c.quadrilD, c.joelhoE, c.joelhoD, c.tornozeloE, c.tornozeloD)) return null
+      const quadril = meio(c.quadrilE, c.quadrilD)
+      const pes = meio(c.tornozeloE, c.tornozeloD)
+      const altura = pes.y - quadril.y
+      m.referencia = Math.max(m.referencia, altura)
+      const fase = limitar((m.referencia - altura) / (m.referencia * 0.3))
+      const joelhos = Math.abs(c.joelhoE.x - c.joelhoD.x)
+      const tornozelos = Math.abs(c.tornozeloE.x - c.tornozeloD.x)
+      const larguraQuadril = Math.abs(c.quadrilE.x - c.quadrilD.x) || 1
+      let erro: string | null = null
+      if (fase > 0.35 && joelhos < tornozelos * 0.8) erro = 'Joelhos para fora'
+      else if (fase > 0.35 && Math.abs(quadril.x - pes.x) > larguraQuadril * 0.5) erro = 'Peso nos dois pés'
+      else if (Math.abs(inclinacaoLateral(c)) > 9) erro = 'Tronco reto'
+      else if (Math.abs(desnivel(c.quadrilE, c.quadrilD)) > 9) erro = 'Quadril nivelado'
+      const t = troncoDe(c)
+      const dobra = (q: Ponto, j: Ponto) => limitar(1 - (j.y - q.y) / (t * 0.8))
+      return {
+        erro,
+        fase,
+        lados: fase > 0.6 ? { E: dobra(c.quadrilE, c.joelhoE), D: dobra(c.quadrilD, c.joelhoD) } : undefined,
+      }
+    }
+    const p = lado(c)
+    if (!ve(p.ombro, p.quadril, p.joelho, p.tornozelo)) return null
+    const joelho = anguloArticular(p.quadril, p.joelho, p.tornozelo)
+    const inclinado = Math.abs(anguloDaVertical(p.quadril, p.ombro))
+    return { erro: inclinado > 50 ? 'Levante o peito' : null, fase: limitar((170 - joelho) / 80) }
+  },
+}
+
+const afundo: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Desça um pouco mais',
+  contar: true,
+  medir: (c) => {
+    if (!ve(c.quadrilE, c.joelhoE, c.tornozeloE) && !ve(c.quadrilD, c.joelhoD, c.tornozeloD)) return null
+    const joelho = Math.min(
+      anguloArticular(c.quadrilE, c.joelhoE, c.tornozeloE),
+      anguloArticular(c.quadrilD, c.joelhoD, c.tornozeloD),
+    )
+    const inclinado = Math.abs(anguloDaVertical(meio(c.quadrilE, c.quadrilD), meio(c.ombroE, c.ombroD)))
+    return { erro: inclinado > 25 ? 'Tronco reto' : null, fase: limitar((170 - joelho) / 75) }
+  },
+}
+
+const ponte: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Suba mais o quadril',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.quadril, p.joelho)) return null
+    return { erro: null, fase: limitar((anguloArticular(p.ombro, p.quadril, p.joelho) - 135) / 35) }
+  },
+}
+
+const bomDia: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Quadril mais para trás',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.quadril, p.joelho, p.tornozelo)) return null
+    const fase = limitar((Math.abs(anguloDaVertical(p.quadril, p.ombro)) - 10) / 45)
+    const joelho = anguloArticular(p.quadril, p.joelho, p.tornozelo)
+    return { erro: fase > 0.4 && joelho < 135 ? 'Dobre menos os joelhos' : null, fase }
+  },
+}
+
+const flexao: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Desça mais o peito',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril, p.tornozelo)) return null
+    let erro: string | null = null
+    if (anguloArticular(p.ombro, p.quadril, p.tornozelo) < 162) {
+      erro = abaixoDaLinha(p.ombro, p.tornozelo, p.quadril) > 0 ? 'Não deixe o quadril cair' : 'Abaixe o quadril'
+    }
+    return { erro, fase: limitar((160 - anguloArticular(p.ombro, p.cotovelo, p.punho)) / 70) }
+  },
+}
+
+const remada: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Puxe mais o cotovelo',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    const inclinado = Math.abs(anguloDaVertical(p.quadril, p.ombro))
+    return {
+      erro: inclinado > 22 ? 'Tronco reto' : null,
+      fase: limitar((160 - anguloArticular(p.ombro, p.cotovelo, p.punho)) / 70),
+    }
+  },
+}
+
+const abertura: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.65,
+  incompleta: 'Abra um pouco mais',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD)) return null
+    const largura = Math.abs(c.ombroE.x - c.ombroD.x) || 1
+    const fase = limitar((Math.abs(c.punhoE.x - c.punhoD.x) / largura - 1) / 1.6)
+    const t = troncoDe(c)
+    const centro = meio(c.ombroE, c.ombroD).x
+    const E = Math.abs(c.punhoE.x - centro)
+    const D = Math.abs(c.punhoD.x - centro)
+    let erro: string | null = null
+    if (Math.max(c.punhoE.y - c.ombroE.y, c.punhoD.y - c.ombroD.y) > t * 0.45) erro = 'Braços na altura do ombro'
+    else if (fase > 0.4 && Math.min(E, D) / Math.max(E, D) < 0.75) erro = 'Abra os dois lados igual'
+    return { erro, fase, lados: fase > 0.6 ? { E, D } : undefined }
+  },
+}
+
+const puxada: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.65,
+  incompleta: 'Puxe até o peito',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.cotoveloE, c.cotoveloD, c.punhoE, c.punhoD)) return null
+    // Braços caídos não são o exercício: as mãos precisam estar acima dos cotovelos.
+    if (c.punhoE.y > c.cotoveloE.y || c.punhoD.y > c.cotoveloD.y) return { erro: 'Mãos no alto, no elástico' }
+    const t = troncoDe(c)
+    const alturaE = (c.ombroE.y - c.punhoE.y) / t
+    const alturaD = (c.ombroD.y - c.punhoD.y) / t
+    const fase = limitar((0.75 - (alturaE + alturaD) / 2) / 0.6)
+    return {
+      erro: Math.abs(c.punhoE.y - c.punhoD.y) > t * 0.22 ? 'Puxe os dois juntos' : null,
+      fase,
+      lados: fase > 0.6 ? { E: limitar(1 - alturaE), D: limitar(1 - alturaD) } : undefined,
+    }
+  },
+}
+
+const empurrar: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Estique os braços',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    // Para que lado a pessoa olha, para saber se o tronco está caindo para trás.
+    const sentido = Math.sign(c.nariz.x - p.ombro.x) || 1
+    const paraTras = -anguloDaVertical(p.quadril, p.ombro) * sentido
+    return {
+      erro: paraTras > 10 ? 'Sem arquear a lombar' : null,
+      fase: limitar((anguloArticular(p.ombro, p.cotovelo, p.punho) - 80) / 75),
+    }
+  },
+}
+
+const rosca: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.7,
+  incompleta: 'Suba até o fim',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    const afastado = Math.abs(p.cotovelo.x - p.ombro.x) > troncoDe(c) * (deFrente(c) ? 0.45 : 0.3)
+    return {
+      erro: afastado ? 'Cotovelos junto ao corpo' : null,
+      fase: limitar((155 - anguloArticular(p.ombro, p.cotovelo, p.punho)) / 100),
+    }
+  },
+}
+
+/** Prancha: ombro, quadril e joelho em linha. */
+const prancha: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.quadril, p.joelho)) return null
+    if (anguloArticular(p.ombro, p.quadril, p.joelho) >= 160) return { erro: null }
+    return { erro: abaixoDaLinha(p.ombro, p.joelho, p.quadril) > 0 ? 'Suba o quadril' : 'Abaixe o quadril' }
+  },
+}
+
+const perdigueiro: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  paciencia: 2500,
+  medir: (c) => {
+    if (!ve(c.ombroE, c.quadrilE) && !ve(c.ombroD, c.quadrilD)) return null
+    const t = troncoDe(c)
+    const esticado = (a: Ponto, b: Ponto, minimo: number) => ve(a, b) && distancia(a, b) > t * minimo && comHorizontal(a, b) < 22
+    const braco = esticado(c.ombroE, c.punhoE, 0.7) || esticado(c.ombroD, c.punhoD, 0.7)
+    const perna = esticado(c.quadrilE, c.tornozeloE, 1.1) || esticado(c.quadrilD, c.tornozeloD, 1.1)
+    return { erro: !braco ? 'Estique o braço' : !perna ? 'Estique a perna' : null }
+  },
+}
+
+const circulos: Avaliador = {
+  vista: 'frente',
+  tipo: 'sustentar',
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD)) return null
+    const t = troncoDe(c)
+    const E = (c.punhoE.y - c.ombroE.y) / t
+    const D = (c.punhoD.y - c.ombroD.y) / t
+    return {
+      erro: Math.max(E, D) > 0.45 ? 'Braços na altura do ombro' : null,
+      lados: { E: limitar(1 - Math.abs(E)), D: limitar(1 - Math.abs(D)) },
+    }
+  },
+}
+
+const flexor: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  medir: (c) => {
+    if (!ve(c.ombroE, c.ombroD, c.quadrilE, c.quadrilD)) return null
+    const inclinado = Math.abs(anguloDaVertical(meio(c.quadrilE, c.quadrilD), meio(c.ombroE, c.ombroD)))
+    return { erro: inclinado > 15 ? 'Tronco reto' : null }
+  },
+}
+
+const inclinacao: Avaliador = {
+  vista: 'frente',
+  tipo: 'alternado',
+  alvo: 0.5,
+  incompleta: 'Incline um pouco mais',
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.quadrilE, c.quadrilD)) return null
+    const graus = inclinacaoLateral(c)
+    const E = limitar(graus / 24)
+    const D = limitar(-graus / 24)
+    let erro: string | null = null
+    if (ve(c.tornozeloE, c.tornozeloD)) {
+      const desloca = Math.abs(meio(c.quadrilE, c.quadrilD).x - meio(c.tornozeloE, c.tornozeloD).x)
+      if (desloca > (Math.abs(c.quadrilE.x - c.quadrilD.x) || 1) * 0.7) erro = 'Quadril parado'
+    }
+    return { erro, fase: Math.max(E, D), ativo: E > D ? 'E' : 'D', lados: { E, D } }
+  },
+}
+
+const polichinelo: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.8,
+  incompleta: 'Braços mais altos',
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD)) return null
+    const t = troncoDe(c)
+    const E = (c.ombroE.y - c.punhoE.y) / t
+    const D = (c.ombroD.y - c.punhoD.y) / t
+    const fase = limitar(((E + D) / 2 + 0.7) / 1.4)
+    return {
+      erro: Math.abs(E - D) > 0.45 ? 'Suba os dois braços' : null,
+      fase,
+      lados: fase > 0.7 ? { E: limitar((E + 0.7) / 1.4), D: limitar((D + 0.7) / 1.4) } : undefined,
+    }
+  },
+}
+
+const soco: Avaliador = {
+  vista: 'lado',
+  tipo: 'alternado',
+  alvo: 0.6,
+  incompleta: 'Estique o braço',
+  medir: (c) => {
+    if (!ve(c.ombroE, c.cotoveloE, c.punhoE) && !ve(c.ombroD, c.cotoveloD, c.punhoD)) return null
+    const E = limitar((anguloArticular(c.ombroE, c.cotoveloE, c.punhoE) - 100) / 60)
+    const D = limitar((anguloArticular(c.ombroD, c.cotoveloD, c.punhoD) - 100) / 60)
+    const baixas = c.punhoE.y > c.ombroE.y + troncoDe(c) * 0.5 && c.punhoD.y > c.ombroD.y + troncoDe(c) * 0.5
+    return { erro: baixas ? 'Mãos perto do queixo' : null, fase: Math.max(E, D), ativo: E > D ? 'E' : 'D', lados: { E, D } }
+  },
+}
+
+const passoLateral: Avaliador = {
+  vista: 'frente',
+  tipo: 'sustentar',
+  medir: (c, m) => {
+    if (!deFrente(c) || !ve(c.quadrilE, c.quadrilD, c.joelhoE, c.joelhoD, c.tornozeloE, c.tornozeloD)) return null
+    const altura = meio(c.tornozeloE, c.tornozeloD).y - meio(c.quadrilE, c.quadrilD).y
+    m.referencia = Math.max(m.referencia, altura)
+    const joelhos = Math.abs(c.joelhoE.x - c.joelhoD.x)
+    const tornozelos = Math.abs(c.tornozeloE.x - c.tornozeloD.x)
+    let erro: string | null = null
+    if (joelhos < tornozelos * 0.85) erro = 'Joelhos para fora'
+    else if (altura > m.referencia * 0.94) erro = 'Fique mais baixo'
+    return { erro }
+  },
+}
+
+/** Exercícios que a câmera consegue acompanhar. Os demais vão pelo tempo. */
+export const AVALIADORES: Partial<Record<IdExercicio, Avaliador>> = {
+  marcha: marchar(0.25),
+  circulos,
+  flexor,
+  inclinacao,
+  agachamentoElastico: agachamento,
+  ponteElastico: ponte,
+  afundo,
+  bomDia,
+  pranchaLateral: prancha,
+  perdigueiro,
+  flexao,
+  remadaElastico: remada,
+  abertura,
+  puxada,
+  pranchaJoelhos: prancha,
+  empurrar,
+  rosca,
+  joelhoAlto: marchar(0.55),
+  polichinelo,
+  soco,
+  passoElastico: passoLateral,
+}
+
+/* ---------------- acompanhamento ao longo do tempo ---------------- */
+
+export const ELOGIOS = ['Muito bem, continue', 'Isso, está correto', 'Ótimo, continue assim', 'Perfeito, mantenha']
+
+export type Fala = { tipo: 'contagem' | 'correcao' | 'elogio' | 'posicao'; texto: string }
+/** certo | corrigir | posicao (não está vendo) | tempo (sem avaliação) */
+export type Situacao = 'certo' | 'corrigir' | 'posicao' | 'tempo'
+
+type Metade = { certo: number; total: number; picos: number[] }
+type Ciclo = { noAlto: boolean; pico: number; quase: number }
+
+export type Treinador = {
+  memoria: Memoria
+  situacao: Situacao
+  aviso: string
+  reps: number
+  certas: number
+  /** Movimento em andamento; nos alternados, um por lado. */
+  ciclo: { unico: Ciclo; E: Ciclo; D: Ciclo }
+  erroNaRep: boolean
+  erro: string | null
+  erroDesde: number
+  certoDesde: number | null
+  semCorpoDesde: number | null
+  ultimaFala: number
+  ultimas: Record<string, number>
+  elogios: number
+  ultimoElogio: number
+  picos: { E: number[]; D: number[] }
+  soma: { E: number; D: number; n: number }
+  metades: [Metade, Metade]
+  ultimoQuadro: number
+}
+
+const metade = (): Metade => ({ certo: 0, total: 0, picos: [] })
+const ciclo = (): Ciclo => ({ noAlto: false, pico: 0, quase: 0 })
+
+/** Avança um movimento: devolve o pico quando completa, ou 'curto' se voltou antes. */
+function passarFase(c: Ciclo, fase: number, alvo: number): number | 'curto' | null {
+  if (!c.noAlto) {
+    c.quase = Math.max(c.quase, fase)
+    if (fase >= alvo) {
+      c.noAlto = true
+      c.pico = fase
+    } else if (fase <= 0.12 && c.quase >= alvo * 0.55) {
+      c.quase = 0
+      return 'curto'
+    }
+    return null
+  }
+  c.pico = Math.max(c.pico, fase)
+  if (fase > Math.min(0.25, alvo * 0.6)) return null
+  c.noAlto = false
+  c.quase = 0
+  return c.pico
+}
+
+export const novoTreinador = (): Treinador => ({
+  memoria: { referencia: 0 },
+  situacao: 'posicao',
+  aviso: '',
+  reps: 0,
+  certas: 0,
+  ciclo: { unico: ciclo(), E: ciclo(), D: ciclo() },
+  erroNaRep: false,
+  erro: null,
+  erroDesde: 0,
+  certoDesde: null,
+  semCorpoDesde: null,
+  ultimaFala: -Infinity,
+  ultimas: {},
+  elogios: 0,
+  ultimoElogio: -Infinity,
+  picos: { E: [], D: [] },
+  soma: { E: 0, D: 0, n: 0 },
+  metades: [metade(), metade()],
+  ultimoQuadro: 0,
+})
+
+/** Analisa um quadro. Altera o treinador e devolve o que falar agora, se houver algo. */
+export function acompanhar(t: Treinador, corpo: Corpo | null, agora: number, a: Avaliador | undefined, parte: 0 | 1): Fala | null {
+  const dt = t.ultimoQuadro ? Math.min(250, agora - t.ultimoQuadro) : 0
+  t.ultimoQuadro = agora
+  if (!a) {
+    t.situacao = 'tempo'
+    t.aviso = 'Acompanhando pelo tempo'
+    return null
+  }
+
+  const falar = (tipo: Fala['tipo'], texto: string): Fala => {
+    t.ultimaFala = agora
+    t.ultimas[texto] = agora
+    return { tipo, texto }
+  }
+  const podeRepetir = (texto: string, ms: number) => agora - (t.ultimas[texto] ?? -Infinity) > ms
+
+  const medida = corpo ? a.medir(corpo, t.memoria) : null
+  if (!medida) {
+    t.semCorpoDesde ??= agora
+    t.certoDesde = null
+    if (agora - t.semCorpoDesde < 2000) return null
+    const texto = a.vista === 'lado' ? 'Fique de lado, inteiro' : a.vista === 'frente' ? 'Fique de frente, inteiro' : 'Apareça inteiro'
+    t.situacao = 'posicao'
+    t.aviso = texto
+    return podeRepetir(texto, 10000) && agora - t.ultimaFala > 3000 ? falar('posicao', texto) : null
+  }
+  t.semCorpoDesde = null
+
+  const m = t.metades[parte]
+  m.total += dt
+  if (!medida.erro) m.certo += dt
+  if (medida.lados && a.tipo !== 'alternado') {
+    t.soma.E += medida.lados.E
+    t.soma.D += medida.lados.D
+    t.soma.n++
+  }
+
+  let fala: Fala | null = null
+  if (medida.erro) {
+    if (t.erro !== medida.erro) {
+      t.erro = medida.erro
+      t.erroDesde = agora
+    }
+    t.certoDesde = null
+    if (agora - t.erroDesde >= (a.paciencia ?? 800)) {
+      t.situacao = 'corrigir'
+      t.aviso = medida.erro
+      t.erroNaRep = true
+      if (podeRepetir(medida.erro, 7000) && agora - t.ultimaFala > 2500) fala = falar('correcao', medida.erro)
+    }
+  } else {
+    t.erro = null
+    t.certoDesde ??= agora
+    if (t.situacao !== 'corrigir' || agora - t.certoDesde > 700) {
+      // Antes da primeira repetição ainda não há o que aprovar.
+      const semRepeticao = a.tipo !== 'sustentar' && t.reps === 0
+      t.situacao = semRepeticao ? 'posicao' : 'certo'
+      t.aviso = semRepeticao ? 'Acompanhando você' : 'Correto, continue'
+    }
+  }
+
+  // Nos alternados cada lado tem o seu ciclo: enquanto um desce, o outro já sobe.
+  const movimentos: ('unico' | 'E' | 'D')[] = a.tipo === 'alternado' ? ['E', 'D'] : a.tipo === 'repeticao' ? ['unico'] : []
+  for (const qual of movimentos) {
+    const fase = qual === 'unico' ? medida.fase : medida.lados?.[qual]
+    if (fase === undefined) continue
+    const pico = passarFase(t.ciclo[qual], fase, a.alvo!)
+    if (pico === 'curto') {
+      if (a.incompleta && podeRepetir(a.incompleta, 7000) && agora - t.ultimaFala > 1500) {
+        t.aviso = a.incompleta
+        t.situacao = 'corrigir'
+        fala = falar('correcao', a.incompleta)
+      }
+    } else if (pico !== null) {
+      t.reps++
+      const comErro = t.erroNaRep
+      if (!comErro) t.certas++
+      t.erroNaRep = false
+      if (qual !== 'unico') t.picos[qual].push(pico)
+      m.picos.push(pico)
+      if (a.contar && !fala && agora - t.ultimaFala > 900) {
+        const elogio = !comErro && t.reps % 4 === 0 ? `. ${ELOGIOS[t.elogios++ % ELOGIOS.length]}` : ''
+        fala = falar('contagem', `${t.reps}${elogio}`)
+      }
+    }
+  }
+
+  const certoHa = t.certoDesde === null ? 0 : agora - t.certoDesde
+  const merece = a.tipo === 'sustentar' ? certoHa > 5000 : certoHa > 6000 && t.reps >= 3 && !a.contar
+  if (!fala && merece && agora - t.ultimoElogio > 11000 && agora - t.ultimaFala > 3500) {
+    t.ultimoElogio = agora
+    fala = falar('elogio', ELOGIOS[t.elogios++ % ELOGIOS.length])
+  }
+  return fala
+}
+
+const media = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+
+export type Simetria = { percentual: number; menor: 'direito' | 'esquerdo' | null }
+
+/**
+ * Compara os dois lados do exercício. Nos de um lado por vez, a orientação é começar
+ * pelo direito, então a primeira metade é o lado direito.
+ */
+export function compararLados(t: Treinador, a: Avaliador | undefined, porLado: boolean): Simetria | null {
+  if (!a) return null
+  let E: number
+  let D: number
+  if (porLado) {
+    const [direito, esquerdo] = t.metades
+    const valor = (m: Metade) => (a.tipo === 'sustentar' ? m.certo / m.total : m.picos.length ? media(m.picos) : NaN)
+    D = direito.total > 2000 ? valor(direito) : NaN
+    E = esquerdo.total > 2000 ? valor(esquerdo) : NaN
+  } else if (a.tipo === 'alternado') {
+    if (!t.picos.E.length || !t.picos.D.length) return null
+    E = media(t.picos.E)
+    D = media(t.picos.D)
+  } else {
+    if (t.soma.n < 5) return null
+    E = t.soma.E / t.soma.n
+    D = t.soma.D / t.soma.n
+  }
+  const maior = Math.max(E, D)
+  if (!Number.isFinite(maior) || maior <= 0) return null
+  const percentual = Math.round((Math.min(E, D) / maior) * 100)
+  return { percentual, menor: percentual < 85 ? (E < D ? 'esquerdo' : 'direito') : null }
+}
+
+export const falaDaSimetria = (s: Simetria) =>
+  s.menor ? `O lado ${s.menor} fez um pouco menos.` : 'Os dois lados iguais. Ótimo!'
