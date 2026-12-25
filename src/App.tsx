@@ -42,31 +42,34 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="topo">
+      {/* Marca, menu e botões são irmãos para o CSS levar o menu ao rodapé no celular. */}
+      <header className="marca">
         <span className="selo">
-          <Icone nome="accessibility_new" tamanho={26} />
+          <Icone nome="accessibility_new" tamanho={24} />
         </span>
-        <div className="marca">
+        <div>
           <h1>
             <span>sis</span>Mobilidade
           </h1>
           <p>Direita e esquerda, lado a lado</p>
         </div>
-        <nav className="abas" aria-label="Seções">
-          {ABAS.map((a) => (
-            <a key={a.id} className="aba" href={`#${a.id}`} aria-current={aba === a.id ? 'page' : undefined}>
-              <Icone nome={a.icone} tamanho={19} />
-              <span>{a.nome}</span>
-            </a>
-          ))}
-        </nav>
+      </header>
+      <nav className="abas" aria-label="Seções">
+        {ABAS.map((a) => (
+          <a key={a.id} className="aba" href={`#${a.id}`} aria-current={aba === a.id ? 'page' : undefined}>
+            <Icone nome={a.icone} tamanho={20} />
+            <span>{a.nome}</span>
+          </a>
+        ))}
+      </nav>
+      <div className="botoes">
         <button className="botao-icone" onClick={alternarVoz} aria-label={voz ? 'Desligar a voz' : 'Ligar a voz'} title={voz ? 'Voz ligada' : 'Voz desligada'}>
           <Icone nome={voz ? 'volume_up' : 'volume_off'} />
         </button>
         <button className="botao-icone" onClick={() => setTriagemAberta(true)} aria-label="Sinais de alerta" title="Sinais de alerta">
           <Icone nome="health_and_safety" />
         </button>
-      </header>
+      </div>
 
       {alerta ? (
         <p className="banner" role="alert">

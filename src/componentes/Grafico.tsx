@@ -5,18 +5,20 @@ export type Serie = { nome: string; cor: string; valores: number[] }
 
 type Props = { titulo: string; unidade: string; rotulos: string[]; series: Serie[]; maximoMinimo?: number }
 
-const ALTURA = 200
 const MARGEM = { cima: 16, baixo: 28, esquerda: 34, direita: 40 }
 
 export function Grafico({ titulo, unidade, rotulos, series, maximoMinimo = 10 }: Props) {
   const caixaRef = useRef<HTMLDivElement>(null)
-  const [largura, setLargura] = useState(600)
+  const [{ largura, altura }, setTamanho] = useState({ largura: 600, altura: 200 })
   const [ativo, setAtivo] = useState<number | null>(null)
 
+  // O gráfico preenche o espaço que o layout der, sem empurrar a tela.
   useEffect(() => {
     const caixa = caixaRef.current
     if (!caixa) return
-    const observador = new ResizeObserver(([e]) => setLargura(e.contentRect.width))
+    const observador = new ResizeObserver(([e]) =>
+      setTamanho({ largura: e.contentRect.width, altura: Math.max(110, e.contentRect.height) }),
+    )
     observador.observe(caixa)
     return () => observador.disconnect()
   }, [])
@@ -27,7 +29,7 @@ export function Grafico({ titulo, unidade, rotulos, series, maximoMinimo = 10 }:
   const topo = Math.ceil(maior / passoY) * passoY
   const util = Math.max(1, largura - MARGEM.esquerda - MARGEM.direita)
   const x = (i: number) => MARGEM.esquerda + (n === 1 ? util / 2 : (util * i) / (n - 1))
-  const y = (v: number) => MARGEM.cima + (ALTURA - MARGEM.cima - MARGEM.baixo) * (1 - v / topo)
+  const y = (v: number) => MARGEM.cima + (altura - MARGEM.cima - MARGEM.baixo) * (1 - v / topo)
   const marcas = Array.from({ length: topo / passoY + 1 }, (_, i) => i * passoY)
   const saltoRotulo = Math.max(1, Math.ceil((n * 46) / util))
 
@@ -70,7 +72,7 @@ export function Grafico({ titulo, unidade, rotulos, series, maximoMinimo = 10 }:
       <div ref={caixaRef} className="grafico-caixa">
         <svg
           width={largura}
-          height={ALTURA}
+          height={altura}
           tabIndex={0}
           role="img"
           aria-label={`${titulo}. Use as setas para ler cada registro.`}
@@ -90,19 +92,19 @@ export function Grafico({ titulo, unidade, rotulos, series, maximoMinimo = 10 }:
           ))}
           {rotulos.map((r, i) =>
             (n - 1 - i) % saltoRotulo === 0 ? (
-              <text key={i} className="eixo" x={x(i)} y={ALTURA - 8} textAnchor="middle">
+              <text key={i} className="eixo" x={x(i)} y={altura - 8} textAnchor="middle">
                 {r}
               </text>
             ) : null,
           )}
           {indice !== null ? (
-            <line className="mira" x1={x(indice)} x2={x(indice)} y1={MARGEM.cima} y2={ALTURA - MARGEM.baixo} />
+            <line className="mira" x1={x(indice)} x2={x(indice)} y1={MARGEM.cima} y2={altura - MARGEM.baixo} />
           ) : null}
           {series.map((s) => (
             <g key={s.nome}>
               <polyline className="linha" stroke={s.cor} points={s.valores.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
               {s.valores.map((v, i) => (
-                <circle key={i} className="marcador" cx={x(i)} cy={y(v)} r={indice === i ? 6 : 4.5} fill={s.cor} />
+                <circle key={i} className="marcador-ponto" cx={x(i)} cy={y(v)} r={indice === i ? 6 : 4.5} fill={s.cor} />
               ))}
             </g>
           ))}

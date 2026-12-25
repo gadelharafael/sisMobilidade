@@ -18,7 +18,6 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [status, setStatus] = useState<StatusCamera>('desligada')
   const [erro, setErro] = useState('')
-  const [proporcao, setProporcao] = useState(16 / 9)
   const aoReceberRef = useRef(aoReceber)
   const sessaoRef = useRef(0)
   const encerrarRef = useRef<(() => void) | null>(null)
@@ -90,18 +89,15 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
     let ultimoTempo = -1
     let vivo = true
     let trava: WakeLockSentinel | null = null
-    const ajustar = () => video.videoHeight && setProporcao(video.videoWidth / video.videoHeight)
 
     encerrarRef.current = () => {
       vivo = false
       cancelAnimationFrame(pedido)
       soltarFluxo()
-      video.removeEventListener('resize', ajustar)
       video.srcObject = null
       trava?.release().catch(() => {})
     }
 
-    video.addEventListener('resize', ajustar)
     video.srcObject = fluxo
     try {
       await video.play()
@@ -110,7 +106,6 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
       return
     }
     if (!vivo) return
-    ajustar()
     setStatus('ligada')
     // Mantém a tela do celular acesa durante o exercício.
     navigator.wakeLock?.request('screen').then(
@@ -146,5 +141,5 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
     pedido = requestAnimationFrame(passo)
   }, [soltar])
 
-  return { videoRef, status, erro, proporcao, ligar, parar }
+  return { videoRef, status, erro, ligar, parar }
 }

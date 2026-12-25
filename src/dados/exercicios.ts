@@ -95,13 +95,13 @@ export const resumoDose = (e: Exercicio) => {
 export function sugerir(r: Resultado) {
   if (!r.menor) {
     return {
-      texto: 'Os dois lados se movem de forma parecida. Mantenha a rotina de fortalecimento e caminhada.',
+      texto: 'Os dois lados se movem de forma parecida. Siga fortalecendo e caminhando.',
       ids: ['ponte', 'perdigueiro', 'caminhada'],
     }
   }
   const alongado = r.menor === 'esquerda' ? 'direito' : 'esquerdo'
   return {
-    texto: `Você inclina menos para a ${r.menor}. Esse movimento alonga o lado ${alongado}, que pode estar mais tenso. Comece leve e compare de novo em alguns dias.`,
+    texto: `Você inclina menos para a ${r.menor}, movimento que alonga o lado ${alongado}. Comece leve e compare em alguns dias.`,
     ids: ['gato-camelo', 'inclinacao-suave', 'prancha-lateral', 'perdigueiro'],
   }
 }

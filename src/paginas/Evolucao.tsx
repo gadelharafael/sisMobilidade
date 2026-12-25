@@ -10,6 +10,13 @@ import { COR_DIREITA, COR_ESQUERDA } from '../pose/desenho.ts'
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000
 const COR_DOR = '#8b5cf6'
+const VISOES = [
+  { id: 'resumo', nome: 'Resumo' },
+  { id: 'graficos', nome: 'Gráficos' },
+  { id: 'historico', nome: 'Histórico' },
+] as const
+
+type Visao = (typeof VISOES)[number]['id']
 
 function historico({ testes, treinos, dores }: Dados) {
   type Item = { id: string; data: string; icone: NomeIcone; titulo: string; texto: string }
@@ -30,11 +37,12 @@ function historico({ testes, treinos, dores }: Dados) {
     })),
     ...dores.map((r) => ({ id: r.id, data: r.data, icone: 'health_and_safety' as const, titulo: 'Dor', texto: `${r.nota} de 10` })),
   ]
-  return itens.toSorted((a, b) => b.data.localeCompare(a.data)).slice(0, 12)
+  return itens.toSorted((a, b) => b.data.localeCompare(a.data)).slice(0, 30)
 }
 
 export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
   const dados = useDados()
+  const [visao, setVisao] = useState<Visao>('resumo')
   const [dorAgora, setDorAgora] = useState<number | null>(null)
   const [confirmar, setConfirmar] = useState(false)
   const { testes, treinos, dores } = dados
@@ -56,111 +64,129 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
   }
 
   return (
-    <>
-      <header className="titulo-pagina">
+    <div className="tela-evolucao">
+      <header className="titulo-pagina titulo-com-abas">
         <h2>Evolução</h2>
-        <p>Fica salvo só neste aparelho.</p>
+        <div className="sub-abas" role="group" aria-label="O que mostrar">
+          {VISOES.map((v) => (
+            <button key={v.id} className="chip" aria-pressed={visao === v.id} onClick={() => setVisao(v.id)}>
+              {v.nome}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <div className="kpis">
-        <div className="cartao kpi">
-          <b>{ultimo ? `${ultimo.esquerda}° · ${ultimo.direita}°` : '–'}</b>
-          <span>Esquerda · direita no último teste</span>
-        </div>
-        <div className="cartao kpi">
-          <b>{ultimo ? `${Math.round(comparar(ultimo.esquerda, ultimo.direita).percentual)}%` : '–'}</b>
-          <span>Diferença entre os lados</span>
-        </div>
-        <div className="cartao kpi">
-          <b>{semana}</b>
-          <span>Treinos nos últimos 7 dias</span>
-        </div>
-        <div className="cartao kpi">
-          <b>{dores.at(-1)?.nota ?? '–'}</b>
-          <span>Última dor registrada</span>
-        </div>
-      </div>
+      {visao === 'resumo' ? (
+        <div className="resumo">
+          <div className="kpis">
+            <div className="cartao kpi">
+              <b>{ultimo ? `${ultimo.esquerda}° · ${ultimo.direita}°` : '–'}</b>
+              <span>Esquerda · direita</span>
+            </div>
+            <div className="cartao kpi">
+              <b>{ultimo ? `${Math.round(comparar(ultimo.esquerda, ultimo.direita).percentual)}%` : '–'}</b>
+              <span>Diferença entre os lados</span>
+            </div>
+            <div className="cartao kpi">
+              <b>{semana}</b>
+              <span>Treinos em 7 dias</span>
+            </div>
+            <div className="cartao kpi">
+              <b>{dores.at(-1)?.nota ?? '–'}</b>
+              <span>Última dor</span>
+            </div>
+          </div>
 
-      <section className="cartao bloco">
-        <h3>Como está sua dor agora?</h3>
-        <EscalaDor valor={dorAgora} aoEscolher={registrarDor} />
-        <p className="nota" role="status">
-          {dorAgora === null ? 'Toque num número para registrar.' : `Dor ${dorAgora} registrada.`}
-        </p>
-      </section>
+          <section className="cartao">
+            <h3>Como está sua dor agora?</h3>
+            <EscalaDor valor={dorAgora} aoEscolher={registrarDor} />
+            <p className="nota" role="status">
+              {dorAgora === null ? 'Toque num número para registrar.' : `Dor ${dorAgora} registrada.`}
+            </p>
+          </section>
 
-      {testes.length || dores.length ? (
-        <div className="graficos">
-          {testes.length ? (
-            <section className="cartao">
-              <Grafico
-                titulo="Quanto cada lado inclina"
-                unidade="°"
-                rotulos={testesRecentes.map((t) => dia(t.data))}
-                series={[
-                  { nome: 'Esquerda', cor: COR_ESQUERDA, valores: testesRecentes.map((t) => t.esquerda) },
-                  { nome: 'Direita', cor: COR_DIREITA, valores: testesRecentes.map((t) => t.direita) },
-                ]}
-              />
-            </section>
-          ) : null}
-          {dores.length ? (
-            <section className="cartao">
-              <Grafico
-                titulo="Dor, de 0 a 10"
-                unidade=""
-                rotulos={doresRecentes.map((r) => dia(r.data))}
-                series={[{ nome: 'Dor', cor: COR_DOR, valores: doresRecentes.map((r) => r.nota) }]}
-              />
-            </section>
-          ) : null}
-        </div>
-      ) : null}
-
-      <section className="cartao bloco">
-        <h3>Histórico</h3>
-        {itens.length ? (
-          <ul className="historico">
-            {itens.map((i) => (
-              <li key={i.id}>
-                <span className="mini">
-                  <Icone nome={i.icone} tamanho={18} />
-                </span>
-                <div>
-                  <b>{i.titulo}</b>
-                  <small>{i.texto}</small>
-                </div>
-                <time dateTime={i.data}>{diaHora(i.data)}</time>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            <p>Nada registrado ainda. O primeiro teste vira o seu ponto de partida.</p>
+          {itens.length ? null : (
             <button className="botao botao--principal" onClick={() => irPara('simetria')}>
               <Icone nome="balance" /> Fazer o primeiro teste
             </button>
-          </>
-        )}
-      </section>
-
-      {itens.length ? (
-        <div className="acoes">
-          <button className="botao" onClick={() => baixarCsv(gerarCsv(dados))}>
-            <Icone nome="download" /> Baixar planilha para o fisioterapeuta
-          </button>
-          <button
-            className="botao botao--perigo"
-            onClick={() => {
-              if (confirmar) apagarTudo()
-              setConfirmar(!confirmar)
-            }}
-            onBlur={() => setConfirmar(false)}
-          >
-            <Icone nome="delete" /> {confirmar ? 'Toque de novo para apagar tudo' : 'Apagar meus registros'}
-          </button>
+          )}
+          <p className="nota">Os registros ficam salvos só neste aparelho.</p>
         </div>
       ) : null}
-    </>
+
+      {visao === 'graficos' ? (
+        testes.length || dores.length ? (
+          <div className="graficos">
+            {testes.length ? (
+              <section className="cartao">
+                <Grafico
+                  titulo="Quanto cada lado inclina"
+                  unidade="°"
+                  rotulos={testesRecentes.map((t) => dia(t.data))}
+                  series={[
+                    { nome: 'Esquerda', cor: COR_ESQUERDA, valores: testesRecentes.map((t) => t.esquerda) },
+                    { nome: 'Direita', cor: COR_DIREITA, valores: testesRecentes.map((t) => t.direita) },
+                  ]}
+                />
+              </section>
+            ) : null}
+            {dores.length ? (
+              <section className="cartao">
+                <Grafico
+                  titulo="Dor, de 0 a 10"
+                  unidade=""
+                  rotulos={doresRecentes.map((r) => dia(r.data))}
+                  series={[{ nome: 'Dor', cor: COR_DOR, valores: doresRecentes.map((r) => r.nota) }]}
+                />
+              </section>
+            ) : null}
+          </div>
+        ) : (
+          <p className="cartao">Os gráficos aparecem depois do primeiro teste ou registro de dor.</p>
+        )
+      ) : null}
+
+      {visao === 'historico' ? (
+        <>
+          <section className="cartao historico-cartao">
+            {itens.length ? (
+              <ul className="historico">
+                {itens.map((i) => (
+                  <li key={i.id}>
+                    <span className="mini">
+                      <Icone nome={i.icone} tamanho={18} />
+                    </span>
+                    <div>
+                      <b>{i.titulo}</b>
+                      <small>{i.texto}</small>
+                    </div>
+                    <time dateTime={i.data}>{diaHora(i.data)}</time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nada registrado ainda.</p>
+            )}
+          </section>
+          {itens.length ? (
+            <div className="acoes">
+              <button className="botao" onClick={() => baixarCsv(gerarCsv(dados))}>
+                <Icone nome="download" /> Planilha para o fisio
+              </button>
+              <button
+                className="botao botao--perigo"
+                onClick={() => {
+                  if (confirmar) apagarTudo()
+                  setConfirmar(!confirmar)
+                }}
+                onBlur={() => setConfirmar(false)}
+              >
+                <Icone nome="delete" /> {confirmar ? 'Toque de novo para apagar' : 'Apagar registros'}
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   )
 }

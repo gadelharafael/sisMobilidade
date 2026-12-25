@@ -4,6 +4,8 @@ Usa a câmera para medir o movimento e comparar o lado direito com o esquerdo, c
 
 **Na web:** https://gadelharafael.github.io/sisMobilidade/ (abre a câmera direto no celular)
 
+No iPhone, para usar em tela cheia: botão de compartilhar do Safari → **Adicionar à Tela de Início**. O app da tela de início guarda os próprios registros, separados dos do Safari.
+
 ## Como abrir
 
 - **No computador:** dois cliques em `Iniciar sisMobilidade.bat` (ou `npm run dev` e abrir http://localhost:5180).

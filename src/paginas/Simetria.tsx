@@ -21,7 +21,7 @@ import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
 
-const CONVITE = 'Meça quanto você inclina para cada lado e compare a direita com a esquerda.'
+const CONVITE = 'Compare quanto você inclina para a direita e para a esquerda.'
 
 const ETAPAS: { fases: Fase[]; titulo: string; texto: string }[] = [
   { fases: ['enquadrar'], titulo: 'Apareça na câmera', texto: 'De frente, da cabeça até os joelhos' },
@@ -42,7 +42,7 @@ const FALAS: Record<Exclude<Fase, 'fim' | 'enquadrar'>, string> = {
 function instrucao(t: Teste): [NomeIcone, string] {
   switch (t.fase) {
     case 'enquadrar':
-      return ['accessibility_new', 'Fique de frente, a uns 2 metros, com os braços soltos.']
+      return ['accessibility_new', 'Fique de frente, a uns 2 metros, braços soltos.']
     case 'mao':
       return ['front_hand', 'Levante a mão direita acima do ombro.']
     case 'baixar':
@@ -50,9 +50,9 @@ function instrucao(t: Teste): [NomeIcone, string] {
     case 'neutro':
       return ['timer', 'Fique parado, olhando para a frente.']
     case 'esquerda':
-      return ['balance', `Incline para a esquerda e volte. ${t.picosE.length} de ${REPETICOES} feitas.`]
+      return ['balance', `Incline para a esquerda e volte. ${t.picosE.length} de ${REPETICOES}.`]
     case 'direita':
-      return ['balance', `Incline para a direita e volte. ${t.picosD.length} de ${REPETICOES} feitas.`]
+      return ['balance', `Incline para a direita e volte. ${t.picosD.length} de ${REPETICOES}.`]
     case 'fim':
       return ['check_circle', 'Teste concluído.']
   }
@@ -68,7 +68,7 @@ function textoAviso(aviso: Exclude<Aviso, null>, fase: Fase) {
 
 function faixaDe(status: StatusCamera, t: Teste): Faixa {
   if (status !== 'ligada') {
-    return { tom: 'guia', icone: 'info', texto: 'Deixe o celular ou notebook parado e nivelado, na altura da cintura.' }
+    return { tom: 'guia', icone: 'info', texto: 'Aparelho parado e nivelado, na altura da cintura.' }
   }
   if (t.aviso) return { tom: 'alerta', icone: 'warning', texto: textoAviso(t.aviso, t.fase) }
   const [icone, texto] = instrucao(t)
@@ -79,26 +79,28 @@ const NIVEIS = { equilibrado: 'Equilibrado', leve: 'Diferença leve', marcante: 
 
 const desnivelTexto = (parte: string, graus: number) =>
   Math.abs(graus) < 2
-    ? `${parte}: nivelados`
-    : `${parte}: o direito fica ${Math.abs(Math.round(graus))}° mais ${graus > 0 ? 'alto' : 'baixo'}`
+    ? `${parte} nivelados`
+    : `${parte}: direito ${Math.abs(Math.round(graus))}° mais ${graus > 0 ? 'alto' : 'baixo'}`
 
 function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (aba: Aba) => void }) {
   return (
     <div className="cartao resultado">
-      <span className={`selo-nivel selo-nivel--${r.nivel}`}>
-        <Icone nome={r.nivel === 'equilibrado' ? 'check_circle' : 'warning'} tamanho={15} />
-        {NIVEIS[r.nivel]} · {Math.round(r.percentual)}%
-      </span>
+      <div className="resultado-topo">
+        <span className={`selo-nivel selo-nivel--${r.nivel}`}>
+          <Icone nome={r.nivel === 'equilibrado' ? 'check_circle' : 'warning'} tamanho={15} />
+          {NIVEIS[r.nivel]} · {Math.round(r.percentual)}%
+        </span>
+        <span className="placar-linha">
+          <i className="cor cor--e" /> {r.esquerda}° <i className="cor cor--d" /> {r.direita}°
+        </span>
+      </div>
       <p className="destaque">{sugerir(r).texto}</p>
-      <ul className="postura">
-        <li>{desnivelTexto('Ombros parados', r.ombros)}</li>
-        <li>{desnivelTexto('Quadris parados', r.quadris)}</li>
-      </ul>
-      <p className="nota">
-        Referência do app, não é critério clínico. Para comparar dias diferentes, deixe a câmera sempre no mesmo lugar.
+      <p className="postura">
+        Parado: {desnivelTexto('ombros', r.ombros)} · {desnivelTexto('quadris', r.quadris)}.
       </p>
+      <p className="nota">Referência do app, não é critério clínico. Compare sempre com a câmera no mesmo lugar.</p>
       <button className="botao botao--principal botao--largo" onClick={() => irPara('exercicios')}>
-        Ver exercícios sugeridos <Icone nome="arrow_forward" />
+        Ver exercícios <Icone nome="arrow_forward" />
       </button>
     </div>
   )
@@ -153,7 +155,7 @@ export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
     }
   }
 
-  const { videoRef, status, erro, proporcao, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber)
 
   const recomecar = () => {
     calar()
@@ -178,60 +180,76 @@ export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
   }
 
   const r = resultado(teste)
+  const ligada = status === 'ligada'
   const medindo = teste.fase === 'esquerda' || teste.fase === 'direita'
+  const destaque = medindo ? (teste.fase as 'esquerda' | 'direita') : null
   const picoE = Math.max(0, ...teste.picosE, teste.fase === 'esquerda' ? teste.maximo : 0)
   const picoD = Math.max(0, ...teste.picosD, teste.fase === 'direita' ? teste.maximo : 0)
   const etapaAtual = teste.fase === 'fim' ? ETAPAS.length : ETAPAS.findIndex((e) => e.fases.includes(teste.fase))
 
   return (
-    <div className="duas-colunas">
-      <div className="coluna coluna--camera">
-        <Palco
-          videoRef={videoRef}
-          canvasRef={canvasRef}
-          status={status}
-          erro={erro}
-          proporcao={proporcao}
-          convite={CONVITE}
-          faixa={faixaDe(status, teste)}
-          aoLigar={ligarCamera}
-        />
-        <div className="acoes">
-          {medindo ? (
-            <button className="botao" onClick={naoConsigo}>
-              <Icone nome="skip_next" /> Não consigo ir além
-            </button>
-          ) : null}
-          {teste.fase !== 'enquadrar' ? (
-            <button className="botao" onClick={recomecar}>
-              <Icone nome="restart_alt" /> Recomeçar teste
-            </button>
-          ) : null}
-          {status === 'ligada' ? (
-            <button className="botao" onClick={desligar}>
-              <Icone nome="videocam_off" /> Desligar câmera
-            </button>
-          ) : null}
-          <button
-            className="botao"
-            aria-pressed={invertida}
-            onClick={() => {
-              setInvertida((v) => !v)
-              recomecar()
-            }}
-          >
-            <Icone nome="swap_horiz" /> Minha câmera é invertida
+    <div className="tela-camera tela-simetria" data-camera={ligada ? 'ligada' : 'desligada'}>
+      <Palco
+        videoRef={videoRef}
+        canvasRef={canvasRef}
+        status={status}
+        erro={erro}
+        convite={CONVITE}
+        faixa={faixaDe(status, teste)}
+        passo={etapaAtual < ETAPAS.length ? `${etapaAtual + 1}/${ETAPAS.length}` : undefined}
+        aoLigar={ligarCamera}
+      >
+        {/* Em telas estreitas os ângulos vão sobre a imagem, grandes para ler de longe. */}
+        {ligada && !r ? (
+          <div className="marcadores">
+            <div className={destaque === 'esquerda' ? 'marcador marcador--e ativo' : 'marcador marcador--e'}>
+              <span>Esquerda</span>
+              <b>{Math.round(picoE)}°</b>
+            </div>
+            <div className={destaque === 'direita' ? 'marcador marcador--d ativo' : 'marcador marcador--d'}>
+              <span>Direita</span>
+              <b>{Math.round(picoD)}°</b>
+            </div>
+          </div>
+        ) : null}
+      </Palco>
+
+      <div className="controles">
+        {medindo ? (
+          <button className="botao" onClick={naoConsigo} title="Não consigo ir além: guardar e passar adiante">
+            <Icone nome="skip_next" tamanho={18} /> Não vou além
           </button>
-        </div>
+        ) : null}
+        {teste.fase !== 'enquadrar' ? (
+          <button className="botao" onClick={recomecar}>
+            <Icone nome="restart_alt" tamanho={18} /> Recomeçar
+          </button>
+        ) : null}
+        {ligada ? (
+          <button className="botao" onClick={desligar}>
+            <Icone nome="videocam_off" tamanho={18} /> Desligar
+          </button>
+        ) : null}
+        <button
+          className="botao"
+          aria-pressed={invertida}
+          title="Minha câmera é invertida"
+          onClick={() => {
+            setInvertida((v) => !v)
+            recomecar()
+          }}
+        >
+          <Icone nome="swap_horiz" tamanho={18} /> Inverter lados
+        </button>
       </div>
 
-      <div className="coluna">
-        <div className="cartao">
+      <aside className="lateral">
+        <div className="cartao cartao-gonio">
           <Goniometro
-            atual={status === 'ligada' && teste.base ? teste.inclinacao : 0}
+            atual={ligada && teste.base ? teste.inclinacao : 0}
             esquerda={picoE}
             direita={picoD}
-            destaque={medindo ? (teste.fase as 'esquerda' | 'direita') : null}
+            destaque={destaque}
           />
         </div>
 
@@ -240,8 +258,8 @@ export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
         ) : (
           <ol className="cartao passos">
             {ETAPAS.map((e, i) => (
-              <li key={e.titulo} className={i < etapaAtual ? 'feito' : i === etapaAtual && status === 'ligada' ? 'agora' : ''}>
-                <i>{i < etapaAtual ? <Icone nome="check_circle" tamanho={18} /> : i + 1}</i>
+              <li key={e.titulo} className={i < etapaAtual ? 'feito' : i === etapaAtual && ligada ? 'agora' : ''}>
+                <i>{i < etapaAtual ? <Icone nome="check_circle" tamanho={16} /> : i + 1}</i>
                 <span>
                   <b>{e.titulo}</b>
                   <small>{e.texto}</small>
@@ -250,7 +268,7 @@ export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
             ))}
           </ol>
         )}
-      </div>
+      </aside>
     </div>
   )
 }

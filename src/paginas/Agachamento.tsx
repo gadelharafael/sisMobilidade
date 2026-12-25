@@ -23,12 +23,19 @@ const DICAS: Record<Exclude<Dica, null>, string> = {
   peito: 'Levante o peito.',
 }
 
-function faixaDe(status: StatusCamera, a: Agachamento): Faixa {
+function faixaDe(status: StatusCamera, a: Agachamento, salvo: boolean): Faixa {
   if (status !== 'ligada') {
-    return { tom: 'guia', icone: 'info', texto: 'Câmera parada na altura do quadril, a uns 2 ou 3 metros.' }
+    return salvo
+      ? { tom: 'ok', icone: 'check_circle', texto: 'Série salva na Evolução.' }
+      : { tom: 'guia', icone: 'info', texto: 'Câmera parada na altura do quadril, a uns 2 ou 3 metros.' }
   }
   if (a.dica) return { tom: 'alerta', icone: 'warning', texto: DICAS[a.dica] }
   if (!a.pronto) return { tom: 'guia', icone: 'accessibility_new', texto: 'Fique de lado, em pé e parado.' }
+  const ultima = a.repeticoes.at(-1)
+  if (ultima && !a.atual) {
+    const icone = bemFeita(ultima) ? 'check_circle' : 'warning'
+    return { tom: 'ok', icone, texto: `Repetição ${a.repeticoes.length}: ${comentar(ultima)}` }
+  }
   return { tom: 'ok', icone: 'fitness_center', texto: 'Pode descer. Vá só até onde não doer.' }
 }
 
@@ -65,7 +72,7 @@ export function PaginaAgachamento() {
     }
   }
 
-  const { videoRef, status, erro, proporcao, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     estadoRef.current = novoAgachamento()
@@ -73,13 +80,16 @@ export function PaginaAgachamento() {
   }
   const ligarCamera = () => {
     falar('Fique de lado para a câmera, em pé.')
+    setSalvo(false)
     void ligar()
   }
 
   const { repeticoes } = estado
   const boas = repeticoes.filter(bemFeita).length
-  const ultima = repeticoes.at(-1)
-  const aoVivo = status === 'ligada' && estado.pronto
+  const ligada = status === 'ligada'
+  const aoVivo = ligada && estado.pronto
+  const joelho = aoVivo ? `${Math.round(180 - estado.joelho)}°` : '–'
+  const tronco = aoVivo ? `${Math.round(estado.tronco)}°` : '–'
 
   const salvar = () => {
     const flexao = Math.max(...repeticoes.map((r) => 180 - r.joelhoMin))
@@ -95,40 +105,53 @@ export function PaginaAgachamento() {
   }
 
   return (
-    <div className="duas-colunas">
-      <div className="coluna coluna--camera">
-        <Palco
-          videoRef={videoRef}
-          canvasRef={canvasRef}
-          status={status}
-          erro={erro}
-          proporcao={proporcao}
-          convite={CONVITE}
-          faixa={faixaDe(status, estado)}
-          aoLigar={ligarCamera}
-        />
-        <div className="acoes">
-          <button className="botao botao--principal" onClick={salvar} disabled={!repeticoes.length}>
-            <Icone nome="save" /> Salvar série
+    <div className="tela-camera" data-camera={ligada ? 'ligada' : 'desligada'}>
+      <Palco
+        videoRef={videoRef}
+        canvasRef={canvasRef}
+        status={status}
+        erro={erro}
+        convite={CONVITE}
+        faixa={faixaDe(status, estado, salvo)}
+        aoLigar={ligarCamera}
+      >
+        {ligada || repeticoes.length ? (
+          <div className="marcadores">
+            <div className="marcador marcador--reps">
+              <span>Repetições</span>
+              <b>{repeticoes.length}</b>
+              <small>{boas} bem {boas === 1 ? 'feita' : 'feitas'}</small>
+            </div>
+            <div className="marcador">
+              <span>Joelho</span>
+              <b>{joelho}</b>
+              <small>tronco {tronco}</small>
+            </div>
+          </div>
+        ) : null}
+      </Palco>
+
+      <div className="controles">
+        <button className="botao botao--principal" onClick={salvar} disabled={!repeticoes.length}>
+          <Icone nome="save" tamanho={18} /> Salvar série
+        </button>
+        <button className="botao" onClick={zerar}>
+          <Icone nome="restart_alt" tamanho={18} /> Zerar
+        </button>
+        {ligada ? (
+          <button
+            className="botao"
+            onClick={() => {
+              parar()
+              calar()
+            }}
+          >
+            <Icone nome="videocam_off" tamanho={18} /> Desligar
           </button>
-          <button className="botao" onClick={zerar}>
-            <Icone nome="restart_alt" /> Zerar
-          </button>
-          {status === 'ligada' ? (
-            <button
-              className="botao"
-              onClick={() => {
-                parar()
-                calar()
-              }}
-            >
-              <Icone nome="videocam_off" /> Desligar câmera
-            </button>
-          ) : null}
-        </div>
+        ) : null}
       </div>
 
-      <div className="coluna">
+      <aside className="lateral lateral--agachamento">
         <div className="cartao">
           <p className="contador">
             <b>{repeticoes.length}</b>
@@ -138,11 +161,11 @@ export function PaginaAgachamento() {
           </p>
           <div className="medidas">
             <div className="medida">
-              <b>{aoVivo ? `${Math.round(180 - estado.joelho)}°` : '–'}</b>
+              <b>{joelho}</b>
               <span>Dobra do joelho</span>
             </div>
             <div className="medida">
-              <b>{aoVivo ? `${Math.round(estado.tronco)}°` : '–'}</b>
+              <b>{tronco}</b>
               <span>Inclinação do tronco</span>
             </div>
           </div>
@@ -150,23 +173,20 @@ export function PaginaAgachamento() {
 
         <div className="cartao">
           <h3>Repetições</h3>
-          {ultima ? (
-            <>
-              <p className="destaque">{comentar(ultima)}</p>
-              <ul className="reps">
-                {repeticoes.map((r, i) => (
-                  <li key={i} className={bemFeita(r) ? 'rep' : 'rep rep--revisar'} title={comentar(r)}>
-                    <Icone nome={bemFeita(r) ? 'check_circle' : 'warning'} tamanho={14} />
-                    {i + 1}
-                  </li>
-                ))}
-              </ul>
-            </>
+          {repeticoes.length ? (
+            <ul className="reps">
+              {repeticoes.map((r, i) => (
+                <li key={i} className={bemFeita(r) ? 'rep' : 'rep rep--revisar'} title={comentar(r)}>
+                  <Icone nome={bemFeita(r) ? 'check_circle' : 'warning'} tamanho={14} />
+                  {i + 1}
+                </li>
+              ))}
+            </ul>
           ) : (
-            <p>{salvo ? 'Série salva na Evolução.' : 'Cada descida aparece aqui com um comentário.'}</p>
+            <p>Cada descida aparece aqui.</p>
           )}
         </div>
-      </div>
+      </aside>
     </div>
   )
 }

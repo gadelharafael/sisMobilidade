@@ -27,40 +27,37 @@ export function Exercicios() {
   const lista = EXERCICIOS.toSorted((a, b) => posicao(a) - posicao(b))
 
   return (
-    <>
+    <div className="tela-exercicios">
       <header className="titulo-pagina">
         <h2>Exercícios</h2>
         <p>{sugestao?.texto ?? 'Faça o teste de simetria para o app indicar por onde começar.'}</p>
-        <p className="nota">Comece leve. Pare se a dor aumentar ou descer para a perna.</p>
       </header>
       <ul className="cartoes">
         {lista.map((e) => {
           const sugerido = sugestao?.ids.includes(e.id)
           return (
-            <li key={e.id} className={sugerido ? 'cartao exercicio exercicio--sugerido' : 'cartao exercicio'}>
-              <header>
+            <li key={e.id}>
+              {/* O cartão inteiro é o botão; a explicação completa aparece no treino. */}
+              <button
+                className={sugerido ? 'cartao exercicio exercicio--sugerido' : 'cartao exercicio'}
+                onClick={() => setAberto(e)}
+                aria-label={`Começar ${e.nome}, ${resumoDose(e)}`}
+              >
                 <span className="selo">
-                  <Icone nome={ICONES[e.icone]} tamanho={24} />
+                  <Icone nome={ICONES[e.icone]} tamanho={22} />
                 </span>
-                <div>
-                  <h3>{e.nome}</h3>
-                  <small>{e.objetivo}</small>
-                </div>
-              </header>
-              <p>{e.como}</p>
-              <footer>
+                <b>{e.nome}</b>
+                <small>{e.objetivo}</small>
                 <span className="dose">
-                  <Icone nome="timer" tamanho={16} /> {resumoDose(e)}
+                  <Icone nome="play_arrow" tamanho={16} /> {resumoDose(e)}
                 </span>
-                <button className="botao botao--principal" onClick={() => setAberto(e)} aria-label={`Começar ${e.nome}`}>
-                  <Icone nome="play_arrow" /> Começar
-                </button>
-              </footer>
+              </button>
             </li>
           )
         })}
       </ul>
+      <p className="nota">Comece leve. Pare se a dor aumentar ou descer para a perna.</p>
       {aberto ? <Player key={aberto.id} exercicio={aberto} aoFechar={() => setAberto(null)} /> : null}
-    </>
+    </div>
   )
 }
