@@ -1,0 +1,63 @@
+// Tudo fica só no navegador deste aparelho (localStorage).
+import { useSyncExternalStore } from 'react'
+
+export type TesteSalvo = { id: string; data: string; esquerda: number; direita: number; ombros: number; quadris: number }
+export type TreinoSalvo = {
+  id: string
+  data: string
+  exercicio: string
+  detalhe: string
+  ladoDificil?: 'esquerdo' | 'direito' | 'iguais'
+}
+export type DorSalva = { id: string; data: string; nota: number }
+
+export type Dados = {
+  testes: TesteSalvo[]
+  treinos: TreinoSalvo[]
+  dores: DorSalva[]
+  triagem: { data: string; sinais: string[] } | null
+  voz: boolean
+}
+
+const CHAVE = 'sismobilidade:v1'
+const VAZIO: Dados = { testes: [], treinos: [], dores: [], triagem: null, voz: true }
+
+function carregar(): Dados {
+  try {
+    const bruto = localStorage.getItem(CHAVE)
+    return bruto ? { ...VAZIO, ...(JSON.parse(bruto) as Partial<Dados>) } : VAZIO
+  } catch {
+    return VAZIO
+  }
+}
+
+let atual = carregar()
+const ouvintes = new Set<() => void>()
+
+function assinar(avisar: () => void) {
+  ouvintes.add(avisar)
+  return () => {
+    ouvintes.delete(avisar)
+  }
+}
+
+export const lerDados = () => atual
+
+export function atualizar(mudar: (d: Dados) => Dados) {
+  atual = mudar(atual)
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(atual))
+  } catch {
+    // Sem espaço ou navegação privada: os dados valem só até fechar a página.
+  }
+  ouvintes.forEach((avisar) => avisar())
+}
+
+export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz }))
+
+export const useDados = () => useSyncExternalStore(assinar, lerDados)
+
+export const carimbo = () => ({
+  id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+  data: new Date().toISOString(),
+})

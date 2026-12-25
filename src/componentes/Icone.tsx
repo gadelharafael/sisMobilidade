@@ -1,0 +1,76 @@
+// Material Symbols Rounded preenchidos, como no painel de sistemas, mas embutidos (sem CDN).
+import accessibility_new from '@material-symbols/svg-500/rounded/accessibility_new-fill.svg?raw'
+import airline_seat_flat from '@material-symbols/svg-500/rounded/airline_seat_flat-fill.svg?raw'
+import arrow_forward from '@material-symbols/svg-500/rounded/arrow_forward-fill.svg?raw'
+import balance from '@material-symbols/svg-500/rounded/balance-fill.svg?raw'
+import check_circle from '@material-symbols/svg-500/rounded/check_circle-fill.svg?raw'
+import close from '@material-symbols/svg-500/rounded/close-fill.svg?raw'
+import deletar from '@material-symbols/svg-500/rounded/delete-fill.svg?raw'
+import directions_walk from '@material-symbols/svg-500/rounded/directions_walk-fill.svg?raw'
+import download from '@material-symbols/svg-500/rounded/download-fill.svg?raw'
+import fitness_center from '@material-symbols/svg-500/rounded/fitness_center-fill.svg?raw'
+import front_hand from '@material-symbols/svg-500/rounded/front_hand-fill.svg?raw'
+import health_and_safety from '@material-symbols/svg-500/rounded/health_and_safety-fill.svg?raw'
+import info from '@material-symbols/svg-500/rounded/info-fill.svg?raw'
+import monitoring from '@material-symbols/svg-500/rounded/monitoring-fill.svg?raw'
+import pause from '@material-symbols/svg-500/rounded/pause-fill.svg?raw'
+import pets from '@material-symbols/svg-500/rounded/pets-fill.svg?raw'
+import play_arrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?raw'
+import restart_alt from '@material-symbols/svg-500/rounded/restart_alt-fill.svg?raw'
+import save from '@material-symbols/svg-500/rounded/save-fill.svg?raw'
+import self_improvement from '@material-symbols/svg-500/rounded/self_improvement-fill.svg?raw'
+import settings_accessibility from '@material-symbols/svg-500/rounded/settings_accessibility-fill.svg?raw'
+import skip_next from '@material-symbols/svg-500/rounded/skip_next-fill.svg?raw'
+import swap_horiz from '@material-symbols/svg-500/rounded/swap_horiz-fill.svg?raw'
+import timer from '@material-symbols/svg-500/rounded/timer-fill.svg?raw'
+import videocam from '@material-symbols/svg-500/rounded/videocam-fill.svg?raw'
+import videocam_off from '@material-symbols/svg-500/rounded/videocam_off-fill.svg?raw'
+import volume_off from '@material-symbols/svg-500/rounded/volume_off-fill.svg?raw'
+import volume_up from '@material-symbols/svg-500/rounded/volume_up-fill.svg?raw'
+import warning from '@material-symbols/svg-500/rounded/warning-fill.svg?raw'
+
+const ICONES = {
+  accessibility_new,
+  airline_seat_flat,
+  arrow_forward,
+  balance,
+  check_circle,
+  close,
+  delete: deletar,
+  directions_walk,
+  download,
+  fitness_center,
+  front_hand,
+  health_and_safety,
+  info,
+  monitoring,
+  pause,
+  pets,
+  play_arrow,
+  restart_alt,
+  save,
+  self_improvement,
+  settings_accessibility,
+  skip_next,
+  swap_horiz,
+  timer,
+  videocam,
+  videocam_off,
+  volume_off,
+  volume_up,
+  warning,
+}
+
+export type NomeIcone = keyof typeof ICONES
+
+export function Icone({ nome, tamanho = 20 }: { nome: NomeIcone; tamanho?: number }) {
+  return (
+    <span
+      className="icone"
+      style={{ width: tamanho, height: tamanho }}
+      aria-hidden="true"
+      // SVGs vêm do pacote instalado, nunca de dados do usuário.
+      dangerouslySetInnerHTML={{ __html: ICONES[nome] }}
+    />
+  )
+}

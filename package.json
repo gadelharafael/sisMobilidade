@@ -1,0 +1,30 @@
+{
+  "name": "sismobilidade",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "celular": "vite --mode celular",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "publicar": "node scripts/publicar.mjs",
+    "test": "node --test \"tests/*.test.ts\"",
+    "postinstall": "node scripts/copiar-mediapipe.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@material-symbols/svg-500": "^0.51.0",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
