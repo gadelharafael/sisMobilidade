@@ -35,6 +35,19 @@ No treino do dia e no de músculo, a câmera acompanha os pontos do corpo, conta
 
 No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 no descanso). Se o aparelho não der conta, troca para o modelo leve; se o vídeo congelar, religa sozinho.
 
+## Voz
+
+Tudo é falado em português: os avisos de tempo (30, 20 e 10 segundos), a contagem final (5 a 1 no exercício, 3 a 1 no descanso), as repetições, as correções e os incentivos. O botão de volume no topo liga e desliga.
+
+Não ouviu? Toque em **Testar voz**, na janela que abre antes do treino ou da yoga, e aumente o volume do aparelho.
+
+No iPhone (Safari e Chrome usam o mesmo motor):
+
+- A primeira fala precisa sair de um toque; os botões de começar já fazem isso.
+- Para a voz sair também com o aparelho no silencioso, o app toca um áudio mudo junto. Isso pode pausar a música de outro app; o som é devolvido após 1 minuto sem fala, ao desligar a voz ou ao sair da tela.
+
+Base: [código de voz do WebKit](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp) · [Audio Session API, MDN](https://github.com/mdn/content/blob/main/files/en-us/web/api/audiosession/type/index.md). O comportamento no silencioso vem de relatos de desenvolvedores, não de documentação da Apple.
+
 ## Yoga e respiração
 
 Na aba Treino, ao lado do treino do dia:

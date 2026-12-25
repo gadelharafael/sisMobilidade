@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Icone, type NomeIcone } from './componentes/Icone.tsx'
 import { alertaDe, Triagem } from './componentes/Triagem.tsx'
-import { atualizar, lerDados, useDados } from './lib/armazenamento.ts'
-import { calar } from './lib/voz.ts'
+import { lerDados, useDados } from './lib/armazenamento.ts'
+import { alternarVoz } from './lib/voz.ts'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Exercicios } from './paginas/Exercicios.tsx'
@@ -36,11 +36,6 @@ export function App() {
     addEventListener('hashchange', mudou)
     return () => removeEventListener('hashchange', mudou)
   }, [])
-
-  const alternarVoz = () => {
-    calar()
-    atualizar((d) => ({ ...d, voz: !d.voz }))
-  }
 
   return (
     <div className="app">

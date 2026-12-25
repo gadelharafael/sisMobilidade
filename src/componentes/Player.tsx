@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { montarRoteiro } from '../analise/roteiro.ts'
 import { resumoDose, type Exercicio } from '../dados/exercicios.ts'
+import { falaDoTempo } from '../dados/treinos.ts'
 import { atualizar, carimbo, type TreinoSalvo } from '../lib/armazenamento.ts'
-import { calar, falar } from '../lib/voz.ts'
+import { calar, falar, falarSeLivre } from '../lib/voz.ts'
 import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
@@ -66,10 +67,14 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
     if (repeticao > 1) falar(String(repeticao))
   }, [repeticao])
 
-  const contarFim = treinando && segmento?.tipo === 'fazer' && exercicio.repeticoes === 1 && restante === 5
+  // Nas posturas seguradas e nas pausas o tempo é contado em voz alta; nas repetições, são elas que contam.
+  const tempo =
+    treinando && segmento && !(segmento.tipo === 'fazer' && exercicio.repeticoes > 1)
+      ? falaDoTempo({ tipo: segmento.tipo === 'fazer' ? 'trabalho' : segmento.tipo, segundos: segmento.segundos }, restante)
+      : null
   useEffect(() => {
-    if (contarFim) falar('Faltam cinco segundos.')
-  }, [contarFim])
+    if (tempo && !pausado) (segmento!.tipo === 'fazer' || restante <= 3 ? falar : falarSeLivre)(tempo)
+  }, [passo.indice, restante])
 
   const salvar = () => {
     atualizar((d) => ({

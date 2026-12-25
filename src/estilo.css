@@ -1825,6 +1825,11 @@ th:first-child {
   padding-inline: 12px;
 }
 
+/* Câmera e voz antes do treino: no celular o botão da voz desce de linha, sem cortar o texto. */
+.player .opcoes.escolhas {
+  flex-wrap: wrap;
+}
+
 .player-fim .selo {
   margin: 10px auto 6px;
 }

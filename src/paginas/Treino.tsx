@@ -177,6 +177,7 @@ export function PaginaTreino() {
   const [modo, setModo] = useState<Modo>('treino')
   const [previa, setPrevia] = useState<Bloco | null>(null)
   const [checando, setChecando] = useState(false)
+  const [testouVoz, setTestouVoz] = useState(false)
   const [verBase, setVerBase] = useState(false)
   const [dor, setDor] = useState<number | null>(null)
   const [sessao, setSessao] = useState<{ modo: Modo; leve: boolean; divisao: IdDivisao } | null>(null)
@@ -203,6 +204,13 @@ export function PaginaTreino() {
     if (dor !== null) atualizar((d) => ({ ...d, dores: [...d.dores, { ...carimbo(), nota: dor }] }))
     setChecando(false)
     setSessao({ modo, leve: forte, divisao })
+  }
+
+  // Tocar aqui libera a voz no iPhone e mostra se o som está saindo.
+  const testarVoz = () => {
+    atualizar((d) => ({ ...d, voz: true }))
+    falar(modo === 'yoga' ? 'A voz está funcionando. Boa prática!' : 'A voz está funcionando. Bom treino!')
+    setTestouVoz(true)
   }
 
   const comecarRespiracao = () => {
@@ -349,6 +357,7 @@ export function PaginaTreino() {
         onClick={() => {
           if (modo === 'respirar') return comecarRespiracao()
           setDor(null)
+          setTestouVoz(false)
           setChecando(true)
           // Adianta o download do modelo enquanto a pessoa responde.
           if (personal) carregarModelo().catch(() => {})
@@ -372,14 +381,19 @@ export function PaginaTreino() {
           <p className="dica-dor" role="status">
             {dor === null ? 'Toque num número' : forte ? 'Dor forte: hoje só o leve' : dor >= 3 ? 'Vá sem forçar' : modo === 'yoga' ? 'Boa prática!' : 'Bom treino!'}
           </p>
-          <div className="opcoes" role="group" aria-label="Personal com a câmera">
+          <div className="opcoes escolhas" role="group" aria-label="Câmera e voz">
             {([true, false] as const).map((v) => (
               <button key={String(v)} type="button" className="chip" aria-pressed={personal === v} onClick={() => atualizar((d) => ({ ...d, personal: v }))}>
                 {v ? 'Com câmera' : 'Sem câmera'}
               </button>
             ))}
+            <button type="button" className="chip" onClick={testarVoz}>
+              <Icone nome="volume_up" tamanho={14} /> Testar voz
+            </button>
           </div>
-          <p className="nota nota-camera">{personal ? (modo === 'yoga' ? 'A câmera corrige a postura' : 'A câmera corrige e conta') : 'Só vídeo e voz'}</p>
+          <p className="nota nota-camera">
+            {testouVoz ? 'Não ouviu? Aumente o volume' : personal ? (modo === 'yoga' ? 'A câmera corrige a postura' : 'A câmera corrige e conta') : 'Só vídeo e voz'}
+          </p>
           <button className="botao botao--principal botao--largo" disabled={dor === null} onClick={comecar}>
             <Icone nome="play_arrow" /> {forte ? 'Começar o leve' : 'Começar'}
           </button>

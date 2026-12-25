@@ -10,10 +10,10 @@ import {
   type Situacao,
   type Vista,
 } from '../analise/personal.ts'
-import { exercicio, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
+import { exercicio, falaDoTempo, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { alternarVoz, calar, falar, falarSeLivre } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
@@ -70,12 +70,14 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   const total = segundosDe(etapas)
   const feito = segundosDe(etapas.slice(0, passo.indice)) + (etapa ? passo.decorrido / 1000 : 0)
   const metade = etapa?.tipo === 'trabalho' && passo.decorrido >= etapa.segundos * 500
-  const contagem = etapa?.tipo === 'trabalho' && restante === 3
   const serie = musculo && etapa?.bloco.id === 'musculo'
-  const reta = serie && etapa?.tipo === 'trabalho' && restante === 10
+  const tempo = etapa ? falaDoTempo(etapa, restante, serie) : null
   const comCamera = personal && !fim
 
   const treinadorRef = useRef(novoTreinador())
+  // Quando foi o último aviso de tempo e a última correção, para uma fala não engolir a outra.
+  const avisoRef = useRef({ indice: -1, restante: 0 })
+  const correcaoRef = useRef(-Infinity)
   const registrosRef = useRef<Registro[]>([])
   const anteriorRef = useRef(0)
   const pintadoRef = useRef(0)
@@ -93,9 +95,17 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     const meio = etapa.segundos / 2
     const t = treinadorRef.current
     const fala = acompanhar(t, corpo, q.agora, avaliador, ex?.porLado && decorrido >= meio ? 1 : 0)
-    // Silêncio perto do "Vai!", da troca de lado e da contagem final.
-    const livre = decorrido > 2.5 && restante > 3 && !(ex?.porLado && Math.abs(decorrido - meio) < 2.5)
-    if (fala && livre) (fala.tipo === 'correcao' ? falar : falarSeLivre)(fala.texto)
+    // Silêncio perto do "Vai!", da troca de lado, dos avisos de tempo e da contagem final.
+    const avisou = avisoRef.current.indice === passo.indice && avisoRef.current.restante - restante < 2
+    const livre = decorrido > 2.5 && restante > 5 && !avisou && !(ex?.porLado && Math.abs(decorrido - meio) < 2.5)
+    if (fala && livre) {
+      // Correção e contagem interrompem a fala em andamento; o elogio espera a vez.
+      if (fala.tipo === 'correcao') {
+        correcaoRef.current = q.agora
+        falar(fala.texto)
+      } else if (fala.tipo === 'contagem' && q.agora - correcaoRef.current > 2000) falar(fala.texto)
+      else falarSeLivre(fala.texto)
+    }
 
     if (q.agora - pintadoRef.current > 150) {
       pintadoRef.current = q.agora
@@ -179,16 +189,19 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   }, [passo.indice, etapas])
 
   useEffect(() => {
-    if (metade && ex) falarSeLivre(ex.porLado ? 'Agora o lado esquerdo.' : `Metade. ${ex.dicas[2]}.`)
+    if (!metade || !ex) return
+    // A troca de lado não pode se perder; o lembrete da metade espera a vez.
+    if (ex.porLado) falar('Agora o lado esquerdo.')
+    else falarSeLivre(`Metade. ${ex.dicas[2]}.`)
   }, [metade])
 
+  // O cronômetro em voz alta: avisos pelo caminho e a contagem final, número por número.
   useEffect(() => {
-    if (contagem) falar('Três, dois, um.')
-  }, [contagem])
-
-  useEffect(() => {
-    if (reta) falarSeLivre('Dez segundos. Força!')
-  }, [reta])
+    if (!tempo || pausado) return
+    avisoRef.current = { indice: passo.indice, restante }
+    // A contagem passa na frente; no descanso, só o aviso de 10 segundos espera a explicação terminar.
+    ;(etapa!.tipo === 'trabalho' || restante <= 3 ? falar : falarSeLivre)(tempo)
+  }, [passo.indice, restante])
 
   // Na yoga, um lembrete de respiração de tempos em tempos, quando a voz está livre.
   const respiro = yoga && etapa?.tipo === 'trabalho' ? Math.floor(passo.decorrido / 1000 / 20) : 0
@@ -286,10 +299,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
           )}
           <button
             className="botao-icone"
-            onClick={() => {
-              calar()
-              atualizar((d) => ({ ...d, voz: !d.voz }))
-            }}
+            onClick={alternarVoz}
             aria-label={voz ? 'Desligar a narração' : 'Ligar a narração'}
           >
             <Icone nome={voz ? 'volume_up' : 'volume_off'} />

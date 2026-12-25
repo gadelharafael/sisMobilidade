@@ -553,6 +553,20 @@ export function montarSessao(plano: Bloco[]): Etapa[] {
   return etapas
 }
 
+/** O que a voz diz quando faltam `restante` segundos nesta etapa; null quando não é hora. */
+export function falaDoTempo(etapa: Pick<Etapa, 'tipo' | 'segundos'>, restante: number, forca = false): string | null {
+  const trabalho = etapa.tipo === 'trabalho'
+  // Contagem final, um número por segundo: cinco para acabar, três para começar.
+  if (restante >= 1 && restante <= (trabalho ? 5 : 3)) return String(restante)
+  if (!trabalho) return restante === 10 && etapa.segundos >= 20 ? 'Faltam 10 segundos.' : null
+  // No começo a voz ainda anuncia o exercício; na metade o aviso é outro.
+  if (restante > etapa.segundos - 6 || Math.abs(restante - etapa.segundos / 2) < 4) return null
+  if (restante === 10) return forca ? 'Dez segundos. Força!' : 'Faltam 10 segundos.'
+  if (etapa.segundos <= 75) return restante === 20 || restante === 30 ? `Faltam ${restante} segundos.` : null
+  if (restante === 60) return 'Falta 1 minuto.'
+  return restante === 30 ? 'Faltam 30 segundos.' : null
+}
+
 export const segundosDe = (etapas: Etapa[]) => etapas.reduce((total, e) => total + e.segundos, 0)
 
 /** Meta semanal mínima de atividade da OMS, em minutos. */

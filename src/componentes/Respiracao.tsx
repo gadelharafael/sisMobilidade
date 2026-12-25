@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cicloDe, ciclosEm, faseEm, type Tecnica } from '../dados/respiracao.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { calar, falar } from '../lib/voz.ts'
+import { alternarVoz, calar, falar } from '../lib/voz.ts'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
 
@@ -74,10 +74,7 @@ export function Respiracao({ tecnica, minutos, aoFechar }: Props) {
         <span className="botoes-janela">
           <button
             className="botao-icone"
-            onClick={() => {
-              calar()
-              atualizar((d) => ({ ...d, voz: !d.voz }))
-            }}
+            onClick={alternarVoz}
             aria-label={voz ? 'Desligar a narração' : 'Ligar a narração'}
           >
             <Icone nome={voz ? 'volume_up' : 'volume_off'} />
