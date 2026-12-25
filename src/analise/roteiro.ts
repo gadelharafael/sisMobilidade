@@ -32,7 +32,8 @@ export function montarRoteiro(e: Exercicio): Segmento[] {
         detalhe: e.series > 1 ? `Série ${serie} de ${e.series}` : '',
         segundos: e.repeticoes * e.segundosPorRepeticao,
         lado,
-        fala: lado ? `Lado ${lado}. Comece.` : 'Comece.',
+        // "Comece" vem primeiro, para soar junto com o cronômetro.
+        fala: lado ? `Comece. Lado ${lado}.` : 'Comece.',
       })
     }
   }

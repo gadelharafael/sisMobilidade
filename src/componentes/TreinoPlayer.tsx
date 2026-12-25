@@ -6,6 +6,7 @@ import {
   compararLados,
   falaDaSimetria,
   novoTreinador,
+  type Fala,
   type Simetria,
   type Situacao,
   type Vista,
@@ -13,7 +14,7 @@ import {
 import { exercicio, falaDoTempo, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { alternarVoz, calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { alternarVoz, atrasoDaVoz, calar, falar, falarSeLivre, narrar, vozOcupada } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
@@ -71,13 +72,22 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   const feito = segundosDe(etapas.slice(0, passo.indice)) + (etapa ? passo.decorrido / 1000 : 0)
   const metade = etapa?.tipo === 'trabalho' && passo.decorrido >= etapa.segundos * 500
   const serie = musculo && etapa?.bloco.id === 'musculo'
-  const tempo = etapa ? falaDoTempo(etapa, restante, serie) : null
+  // O instante em que uma fala pedida agora vai ser ouvida: a voz sai esse tanto antes da tela.
+  const ouvido = passo.decorrido + atrasoDaVoz()
+  const restanteFala = etapa ? Math.ceil(etapa.segundos - ouvido / 1000) : 0
+  const alvo = etapa && ouvido >= etapa.segundos * 1000 ? passo.indice + 1 : passo.indice
+  const metadeFala = etapa?.tipo === 'trabalho' && ouvido >= etapa.segundos * 500
+  const tempo = etapa ? falaDoTempo(etapa, restanteFala, serie) : null
   const comCamera = personal && !fim
 
   const treinadorRef = useRef(novoTreinador())
   // Quando foi o último aviso de tempo e a última correção, para uma fala não engolir a outra.
   const avisoRef = useRef({ indice: -1, restante: 0 })
   const correcaoRef = useRef(-Infinity)
+  // Etapa já narrada e as frases da explicação que não couberam no descanso.
+  const narradoRef = useRef({ indice: -1, alvo: -1 })
+  const sobrasRef = useRef<{ exercicio: string; frases: string[] } | null>(null)
+  const metadeRef = useRef(false)
   const registrosRef = useRef<Registro[]>([])
   const anteriorRef = useRef(0)
   const pintadoRef = useRef(0)
@@ -94,11 +104,14 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     const decorrido = passo.decorrido / 1000
     const meio = etapa.segundos / 2
     const t = treinadorRef.current
-    const fala = acompanhar(t, corpo, q.agora, avaliador, ex?.porLado && decorrido >= meio ? 1 : 0)
-    // Silêncio perto do "Vai!", da troca de lado, dos avisos de tempo e da contagem final.
-    const avisou = avisoRef.current.indice === passo.indice && avisoRef.current.restante - restante < 2
-    const livre = decorrido > 2.5 && restante > 5 && !avisou && !(ex?.porLado && Math.abs(decorrido - meio) < 2.5)
-    if (fala && livre) {
+    // Silêncio perto do "Vai!", da troca de lado e da contagem final.
+    const livre = decorrido > 2.5 && restanteFala > 5 && !(ex?.porLado && Math.abs(decorrido - meio) < 2.5)
+    // Logo após um aviso de tempo, só a correção passa, e só quando o aviso já terminou.
+    const avisou = avisoRef.current.indice === passo.indice && avisoRef.current.restante - restanteFala < 2
+    // O que não pode sair agora não é dado como dito: volta assim que houver brecha.
+    const pode = (tipo: Fala['tipo']) => livre && (!avisou || (tipo === 'correcao' && !vozOcupada()))
+    const fala = acompanhar(t, corpo, q.agora, avaliador, ex?.porLado && decorrido >= meio ? 1 : 0, pode)
+    if (fala) {
       // Correção e contagem interrompem a fala em andamento; o elogio espera a vez.
       if (fala.tipo === 'correcao') {
         correcaoRef.current = q.agora
@@ -128,7 +141,10 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
 
   useEffect(() => {
     ref.current?.showModal()
-    return () => calar()
+    return () => {
+      calar()
+      narradoRef.current = { indice: -1, alvo: -1 }
+    }
   }, [])
 
   useEffect(() => {
@@ -148,60 +164,96 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     return () => clearInterval(id)
   }, [pausado, fim, etapas])
 
-  // A cada etapa: fecha o exercício anterior e narra o próximo.
-  useEffect(() => {
-    let comentario = ''
-    const anterior = etapas[anteriorRef.current]
-    if (anteriorRef.current !== passo.indice && anterior?.tipo === 'trabalho') {
-      const feitoEx = exercicio(anterior.exercicio)
-      const t = treinadorRef.current
-      const simetria = compararLados(t, AVALIADORES[anterior.exercicio], !!feitoEx.porLado)
-      if (t.reps > 0 || simetria) {
-        registrosRef.current = [...registrosRef.current, { nome: feitoEx.nome, reps: t.reps, certas: t.certas, simetria }]
-      }
-      if (simetria) comentario = `${falaDaSimetria(simetria)} `
-      // Na força, diz quantas saíram; muitas repetições pedem mais resistência.
-      if (musculo && anterior.bloco.id === 'musculo' && t.reps > 0) {
-        const porVez = feitoEx.porLado ? t.reps / 2 : t.reps
-        const carga = porVez >= 15 ? ` ${feitoEx.progredir ?? 'Sobrou força? Use um elástico mais forte.'}` : ''
-        comentario = `${t.reps} repetições.${carga} ${comentario}`
-      }
-    }
-    anteriorRef.current = passo.indice
-    treinadorRef.current = novoTreinador()
-    setVisao(VISAO_INICIAL)
+  /** O que a câmera mediu no exercício que está terminando; null se não mediu nada. */
+  const medido = (indice: number): Registro | null => {
+    const e = etapas[indice]
+    if (e?.tipo !== 'trabalho') return null
+    const { nome, porLado } = exercicio(e.exercicio)
+    const t = treinadorRef.current
+    const simetria = compararLados(t, AVALIADORES[e.exercicio], !!porLado)
+    return t.reps > 0 || simetria ? { nome, reps: t.reps, certas: t.certas, simetria } : null
+  }
 
-    const e = etapas[passo.indice]
+  /** Narra a etapa `indice`, começando pelo que saiu do exercício que está acabando. */
+  const narrarEtapa = (indice: number) => {
+    const saindo = anteriorRef.current
+    const registro = saindo === indice ? null : medido(saindo)
+    const comentario: string[] = []
+    const anterior = etapas[saindo]
+    // Na força, diz quantas saíram; muitas repetições pedem mais resistência.
+    if (registro && registro.reps > 0 && musculo && anterior.bloco.id === 'musculo') {
+      const { porLado, progredir } = exercicio(anterior.exercicio)
+      comentario.push(`${registro.reps} repetições.`)
+      if ((porLado ? registro.reps / 2 : registro.reps) >= 15) comentario.push(progredir ?? 'Sobrou força? Use um elástico mais forte.')
+    }
+    if (registro?.simetria) comentario.push(falaDaSimetria(registro.simetria))
+
+    const e = etapas[indice]
     if (!e) {
-      setRegistros(registrosRef.current)
-      const { capriche } = resumir(registrosRef.current)
+      const { capriche } = resumir(registro ? [...registrosRef.current, registro] : registrosRef.current)
       const final = yoga ? 'Prática concluída. Muito bem.' : 'Treino concluído. Parabéns!'
-      falar(`${comentario}${final}${capriche ? ` Capriche no lado ${capriche} na próxima.` : ''}`)
+      narrar([...comentario, final, ...(capriche ? [`Capriche no lado ${capriche} na próxima.`] : [])])
       return
     }
     const { nome: proximo, dicas, porLado } = exercicio(e.exercicio)
     const a = AVALIADORES[e.exercicio]
-    const posicao = personalRef.current && a ? `${POSICAO[a.vista]} para a câmera. ` : ''
-    const como = `${dicas.join('. ')}.`
-    if (e.tipo === 'preparo') falar(`Vamos começar. Primeiro: ${proximo}. ${posicao}${como}`)
-    else if (e.tipo === 'descanso') falar(`${comentario}${yoga ? 'Respire' : 'Descanse'}. A seguir: ${proximo}. ${posicao}${como}`)
-    else falar(`${comentario}${proximo}.${porLado ? ' Comece pelo lado direito.' : ''} ${yoga ? 'Pode começar.' : 'Vai!'}`)
+    const posicao = personalRef.current && a ? [`${POSICAO[a.vista]} para a câmera.`] : []
+    const explicacao = [...posicao, ...dicas.map((d) => `${d}.`)]
+    if (e.tipo === 'trabalho') {
+      // "Vai!" vem primeiro, para soar junto com o cronômetro; depois o que não coube no descanso.
+      const sobras = sobrasRef.current?.exercicio === e.exercicio ? sobrasRef.current.frases.filter((f) => explicacao.includes(f)) : []
+      const lado = porLado ? ['Comece pelo lado direito.'] : []
+      narrar([...comentario, yoga ? 'Pode começar.' : 'Vai!', `${proximo}.`, ...lado, ...sobras])
+      return
+    }
+    const abertura = e.tipo === 'preparo' ? `Vamos começar. Primeiro: ${proximo}.` : `${yoga ? 'Respire' : 'Descanse'}. A seguir: ${proximo}.`
+    // A explicação vai até onde couber antes da contagem "3, 2, 1". Narrada sem adiantamento
+    // (primeira etapa ou "Pular"), a etapa já começou a correr.
+    const prazo = (e.segundos - 3) * 1000 - (indice === passo.indice ? ouvido : 0)
+    const frases = narrar([...comentario, abertura, ...explicacao], performance.now() + prazo)
+    sobrasRef.current = { exercicio: e.exercicio, frases }
+  }
+
+  // A narração sai um pouco antes da troca, no tempo que a voz leva para começar.
+  useEffect(() => {
+    const antes = narradoRef.current
+    // Já narrada, ou a estimativa de atraso recuou um instante: não repete.
+    const repetida = alvo === antes.alvo || (passo.indice === antes.indice && alvo < antes.alvo)
+    narradoRef.current = { indice: passo.indice, alvo: repetida ? antes.alvo : alvo }
+    if (!repetida) narrarEtapa(alvo)
+  }, [alvo, passo.indice])
+
+  // A cada etapa: guarda o resultado do exercício anterior e zera o personal.
+  useEffect(() => {
+    const registro = anteriorRef.current === passo.indice ? null : medido(anteriorRef.current)
+    if (registro) registrosRef.current = [...registrosRef.current, registro]
+    anteriorRef.current = passo.indice
+    treinadorRef.current = novoTreinador()
+    avisoRef.current = { indice: -1, restante: 0 }
+    metadeRef.current = false
+    setVisao(VISAO_INICIAL)
+    if (!etapas[passo.indice]) setRegistros(registrosRef.current)
   }, [passo.indice, etapas])
 
   useEffect(() => {
-    if (!metade || !ex) return
+    if (!metadeFala || !ex || metadeRef.current) return
+    metadeRef.current = true
     // A troca de lado não pode se perder; o lembrete da metade espera a vez.
     if (ex.porLado) falar('Agora o lado esquerdo.')
     else falarSeLivre(`Metade. ${ex.dicas[2]}.`)
-  }, [metade])
+  }, [metadeFala])
 
   // O cronômetro em voz alta: avisos pelo caminho e a contagem final, número por número.
   useEffect(() => {
     if (!tempo || pausado) return
-    avisoRef.current = { indice: passo.indice, restante }
+    // A estimativa de atraso pode oscilar 1 s: cada número sai uma vez só. Um salto maior é a
+    // etapa recomeçando ("Voltar" no preparo), e aí a contagem vale de novo.
+    const recuo = restanteFala - avisoRef.current.restante
+    if (avisoRef.current.indice === passo.indice && recuo >= 0 && recuo <= 1) return
+    avisoRef.current = { indice: passo.indice, restante: restanteFala }
     // A contagem passa na frente; no descanso, só o aviso de 10 segundos espera a explicação terminar.
-    ;(etapa!.tipo === 'trabalho' || restante <= 3 ? falar : falarSeLivre)(tempo)
-  }, [passo.indice, restante])
+    ;(etapa!.tipo === 'trabalho' || restanteFala <= 3 ? falar : falarSeLivre)(tempo)
+  }, [passo.indice, restanteFala])
 
   // Na yoga, um lembrete de respiração de tempos em tempos, quando a voz está livre.
   const respiro = yoga && etapa?.tipo === 'trabalho' ? Math.floor(passo.decorrido / 1000 / 20) : 0

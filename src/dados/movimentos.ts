@@ -1315,6 +1315,17 @@ const suave = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2)
 export const duracaoDe = (m: Movimento) =>
   m.ciclo ? m.chaves.length * 2800 : m.chaves.reduce((total, c) => total + c.mover + c.segurar, 0)
 
+/** Fim (em ms) do trecho em que a legenda do instante `tempo` fica na tela. */
+export function fimDoTrecho(m: Movimento, tempo: number) {
+  if (m.ciclo) return (Math.floor(tempo / 2800) + 1) * 2800
+  let fim = Math.floor(tempo / duracaoDe(m)) * duracaoDe(m)
+  for (const c of m.chaves) {
+    fim += c.mover + c.segurar
+    if (fim > tempo) break
+  }
+  return fim
+}
+
 /** Posição e legenda da demonstração num instante (em ms); repete sem parar. */
 export function quadroEm(m: Movimento, tempo: number) {
   if (m.ciclo) {

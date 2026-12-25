@@ -29,7 +29,7 @@ export const TECNICAS: Tecnica[] = [
     preparo: 'Sente ou deite, ombros soltos. Puxe o ar pelo nariz em duas vezes e solte devagar pela boca.',
     fases: [
       { segundos: 3, voz: 'Puxe o ar', tela: 'Puxe pelo nariz', folego: 0.85 },
-      { segundos: 1.5, voz: 'Mais um pouco', tela: 'Mais um pouco', folego: CHEIO },
+      { segundos: 1.5, voz: 'Puxe mais', tela: 'Mais um pouco', folego: CHEIO },
       { segundos: 6.5, voz: 'Solte devagar', tela: 'Solte pela boca', folego: VAZIO },
     ],
   },

@@ -39,6 +39,8 @@ No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 n
 
 Tudo é falado em português: os avisos de tempo (30, 20 e 10 segundos), a contagem final (5 a 1 no exercício, 3 a 1 no descanso), as repetições, as correções e os incentivos. O botão de volume no topo liga e desliga.
 
+A voz anda junto com a tela. O app mede quanto ela demora para começar no aparelho e pede as falas com hora marcada esse tanto antes. A explicação vai em frases e para antes da contagem final (o que faltar vem depois do "Vai!"), e os vídeos narrados esperam a voz terminar cada legenda.
+
 Não ouviu? Toque em **Testar voz**, na janela que abre antes do treino ou da yoga, e aumente o volume do aparelho.
 
 No iPhone (Safari e Chrome usam o mesmo motor):

@@ -1,7 +1,7 @@
 // Toca a demonstração animada de um movimento, com legenda e, se pedido, narração.
-import { useEffect, useState } from 'react'
-import { MOVIMENTOS, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
-import { falar } from '../lib/voz.ts'
+import { useEffect, useRef, useState } from 'react'
+import { fimDoTrecho, MOVIMENTOS, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
+import { falar, vozLigada, vozOcupada } from '../lib/voz.ts'
 import { Icone } from './Icone.tsx'
 
 const CORES: Record<Cor, string> = { corpo: '#dbeafe', apoio: '#8fb0e8', esq: 'var(--esq)', dir: 'var(--dir)' }
@@ -29,16 +29,22 @@ function desenhar(peca: Peca, i: number) {
 type Props = { movimento: NomeMovimento; titulo: string; narrar?: boolean }
 
 export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
-  const [tempo, setTempo] = useState(0)
+  // Dois relógios: o da imagem e o da legenda, que na narração anda no ritmo da voz.
+  const [tempos, setTempos] = useState({ imagem: 0, legenda: 0 })
+  const temposRef = useRef(tempos)
   const [pausado, setPausado] = useState(false)
   const m: Movimento = MOVIMENTOS[movimento]
-  const { p, indice, legenda } = quadroEm(m, tempo)
+  const { p } = quadroEm(m, tempos.imagem)
+  const { indice, legenda } = quadroEm(m, tempos.legenda)
 
   useEffect(() => {
     if (pausado) return
     let pedido = 0
     let antes = performance.now()
     let acumulado = 0
+    // Legenda seguinte já pedida à voz, à espera de começar a soar.
+    type Espera = { desde: number; soando: boolean }
+    let proxima: Espera | null = null
     const passo = (agora: number) => {
       acumulado += Math.max(0, Math.min(100, agora - antes))
       antes = agora
@@ -46,13 +52,36 @@ export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
       if (acumulado >= 32) {
         const avanco = acumulado
         acumulado = 0
-        setTempo((t) => t + avanco)
+        let { imagem, legenda } = temposRef.current
+        if (!narrar || !vozLigada()) legenda = imagem += avanco
+        else {
+          const fim = fimDoTrecho(m, legenda)
+          const texto = quadroEm(m, fim).legenda
+          if (legenda + avanco < fim) legenda += avanco
+          else if (texto === quadroEm(m, legenda).legenda) legenda = fim
+          else if (proxima && (proxima.soando || agora - proxima.desde > 1500)) {
+            // A voz começou (ou não respondeu): a tela passa junto para a legenda nova.
+            legenda = fim
+            proxima = null
+          } else {
+            legenda = fim - 1
+            if (!proxima && !vozOcupada()) {
+              const pedida: Espera = { desde: agora, soando: false }
+              proxima = pedida
+              falar(texto, () => (pedida.soando = true))
+            }
+          }
+          // Caminhada e marcha não param para a voz; nos outros, a imagem espera junto.
+          imagem = m.ciclo ? imagem + avanco : legenda
+        }
+        temposRef.current = { imagem, legenda }
+        setTempos(temposRef.current)
       }
       pedido = requestAnimationFrame(passo)
     }
     pedido = requestAnimationFrame(passo)
     return () => cancelAnimationFrame(pedido)
-  }, [pausado])
+  }, [pausado, narrar, m])
 
   useEffect(() => {
     if (narrar && !pausado) falar(legenda)

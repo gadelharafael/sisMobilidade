@@ -3,7 +3,7 @@ import test, { after } from 'node:test'
 import { falaDoTempo } from '../src/dados/treinos.ts'
 
 /* Um iPhone de mentira: a voz, o áudio e a sessão de áudio só anotam o que receberam. */
-type Fala = { text: string; lang: string; voice: { name: string } | null }
+type Fala = { text: string; lang: string; rate: number; voice: { name: string } | null; onstart?: () => void }
 const ditas: Fala[] = []
 const sintese = {
   speaking: false,
@@ -25,6 +25,7 @@ Object.assign(globalThis, {
   SpeechSynthesisUtterance: class {
     text: string
     lang = ''
+    rate = 1
     voice = null
     constructor(text: string) {
       this.text = text
@@ -51,7 +52,7 @@ aparelho({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Cr
 const voz = await import('../src/lib/voz.ts')
 after(() => voz.soltarSom())
 
-const espera = () => new Promise((ok) => setTimeout(ok, 150))
+const espera = (ms = 150) => new Promise((ok) => setTimeout(ok, ms))
 const textos = () => ditas.map((f) => f.text)
 
 test('no iPhone a fala sai na hora do toque, com áudio mudo tocando junto', () => {
@@ -111,6 +112,64 @@ test('uma fala que nunca avisa que terminou não cala as próximas', async () =>
   await espera()
   assert.equal(textos().at(-1), 'destravou')
   assert.ok(!textos().includes('ignorada'))
+})
+
+/** Silêncio e nenhuma explicação pendente. */
+const recomecar = async () => {
+  // Um corte "agora" desfaz o relógio adiantado do teste anterior.
+  sintese.speaking = true
+  voz.calar()
+  await espera()
+}
+
+test('a mesma frase já saindo não recomeça, e quem espera é avisado quando ela soa', async () => {
+  await recomecar()
+  voz.falar('Empurre e suba')
+  const antes = textos().length
+  sintese.speaking = true
+  let soou = false
+  voz.falar('Empurre e suba', () => (soou = true))
+  assert.equal(textos().length, antes)
+  assert.equal(soou, false)
+  ditas.at(-1)!.onstart!()
+  assert.equal(soou, true)
+})
+
+test('a demora para começar é aprendida, para adiantar as falas com hora marcada', async () => {
+  await recomecar()
+  voz.falar('Puxe o ar')
+  await espera(120)
+  ditas.at(-1)!.onstart!()
+  assert.ok(voz.atrasoDaVoz() > 0 && voz.atrasoDaVoz() <= 800, String(voz.atrasoDaVoz()))
+})
+
+test('os números da contagem são ditos mais rápido', async () => {
+  await recomecar()
+  voz.falar('5')
+  assert.equal(ditas.at(-1)!.rate, 1.25)
+  await recomecar()
+  voz.falar('Faltam 10 segundos.')
+  assert.equal(ditas.at(-1)!.rate, 1)
+})
+
+test('a explicação vai em frases e só enquanto couber no prazo', async () => {
+  await recomecar()
+  const longa = 'Uma instrução comprida demais para caber no pouco tempo que ainda sobrou.'
+  const resto = voz.narrar(['Descanse.', 'Pés firmes.', longa], performance.now() + 2500)
+  assert.equal(textos().at(-1), 'Descanse.')
+  await espera(400)
+  assert.equal(textos().at(-1), 'Pés firmes.')
+  assert.deepEqual(resto, [longa])
+})
+
+test('outra fala encerra a explicação, e o elogio não entra no meio dela', async () => {
+  await recomecar()
+  voz.narrar(['Vai!', 'Cotovelos junto ao corpo.'])
+  voz.falarSeLivre('Ótimo!')
+  assert.equal(textos().at(-1), 'Vai!')
+  voz.falar('1')
+  await espera(300)
+  assert.equal(textos().at(-1), '1')
 })
 
 test('o áudio mudo é um WAV de silêncio', () => {

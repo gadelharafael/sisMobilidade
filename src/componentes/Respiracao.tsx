@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cicloDe, ciclosEm, faseEm, type Tecnica } from '../dados/respiracao.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { alternarVoz, calar, falar } from '../lib/voz.ts'
+import { alternarVoz, atrasoDaVoz, calar, falar, vozOcupada } from '../lib/voz.ts'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
 
@@ -27,7 +27,12 @@ export function Respiracao({ tecnica, minutos, aoFechar }: Props) {
   const fim = ms >= total
   const { indice, ciclo, restante } = faseEm(tecnica, Math.max(0, ms))
   const fase = ms < 0 || fim ? null : tecnica.fases[indice]
-  const passo = fase ? `${ciclo}:${indice}` : fim ? 'fim' : 'preparo'
+  // A voz sai um pouco antes do círculo, no tempo que leva para começar a soar.
+  const msFala = ms + atrasoDaVoz()
+  const dita = faseEm(tecnica, Math.max(0, msFala))
+  // Cresce a cada fase (-1 no preparo), para nada sair duas vezes.
+  const marco = msFala < 0 ? -1 : msFala >= total ? Infinity : dita.ciclo * tecnica.fases.length + dita.indice
+  const faladoRef = useRef(-1)
   const duracao = Math.max(1, Math.round(total / 60000))
 
   useTelaLigada()
@@ -44,16 +49,23 @@ export function Respiracao({ tecnica, minutos, aoFechar }: Props) {
       const agora = performance.now()
       const delta = agora - antes
       antes = agora
-      setDecorrido((d) => d + delta)
+      setDecorrido((d) => {
+        const novo = d + delta
+        // O primeiro "Puxe o ar" espera a explicação terminar (no máximo até 20 s).
+        const esperar = faladoRef.current < 0 && d < 20000 && novo + atrasoDaVoz() >= PREPARO && vozOcupada()
+        return esperar ? d : novo
+      })
     }, 100)
     return () => clearInterval(id)
   }, [pausado, fim])
 
   // A explicação do preparo é falada no toque em "Começar", para liberar a voz no iPhone.
   useEffect(() => {
-    if (fase?.voz) falar(fase.voz)
-    if (fim) falar('Muito bem. Respiração concluída.')
-  }, [passo])
+    if (marco <= faladoRef.current) return
+    faladoRef.current = marco
+    if (marco === Infinity) falar('Muito bem. Respiração concluída.')
+    else if (tecnica.fases[dita.indice].voz) falar(tecnica.fases[dita.indice].voz)
+  }, [marco])
 
   const salvar = () => {
     atualizar((d) => ({

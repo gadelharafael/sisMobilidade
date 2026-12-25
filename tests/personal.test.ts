@@ -173,6 +173,18 @@ test('no desenvolvimento, conta cada vez que os dois braços chegam ao alto', ()
   assert.equal(t.certas, 3)
 })
 
+test('a correção que não pode sair agora volta assim que houver brecha', () => {
+  const t = novoTreinador()
+  const torto = emPe({ joelhoE: [500, 930] })
+  const ditas: number[] = []
+  for (let i = 0; i < 200; i++) {
+    // A voz só aceita a partir do quadro 90 (3 s), como depois de um aviso de tempo.
+    const fala = acompanhar(t, torto, 1000 + i * 33, AVALIADORES.guerreiro2, 0, () => i >= 90)
+    if (fala?.tipo === 'correcao') ditas.push(i)
+  }
+  assert.equal(ditas[0], 90)
+})
+
 test('toda frase do personal cabe em uma linha', () => {
   for (const id of Object.keys(AVALIADORES)) {
     assert.ok(id in EXERCICIOS_TREINO, `${id} não existe no treino`)

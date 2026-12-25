@@ -4,7 +4,7 @@ import { avancarAgachamento, novoAgachamento } from '../src/analise/agachamento.
 import { avancar, comparar, novoTeste, resultado, type Teste } from '../src/analise/inclinacao.ts'
 import { montarRoteiro } from '../src/analise/roteiro.ts'
 import { EXERCICIOS } from '../src/dados/exercicios.ts'
-import { duracaoDe, MOVIMENTOS, quadroEm, type Movimento } from '../src/dados/movimentos.ts'
+import { duracaoDe, fimDoTrecho, MOVIMENTOS, quadroEm, type Movimento } from '../src/dados/movimentos.ts'
 import { diaDe, EXERCICIOS_TREINO, montarSessao, planoDo, segundosDe } from '../src/dados/treinos.ts'
 import { lerCorpo, P, type Marco } from '../src/pose/geometria.ts'
 
@@ -199,4 +199,14 @@ test('roteiro alterna os lados e põe descanso entre eles', () => {
   )
   assert.equal(roteiro.filter((s) => s.tipo === 'descanso').length, 3)
   assert.equal(roteiro[0].tipo, 'preparo')
+})
+
+test('o vídeo sabe onde cada legenda termina, para esperar a voz', () => {
+  for (const [nome, m] of Object.entries(MOVIMENTOS) as [string, Movimento][]) {
+    for (let t = 0; t < 2 * duracaoDe(m); t += 170) {
+      const fim = fimDoTrecho(m, t)
+      assert.ok(fim > t, `${nome}: fim ${fim} antes de ${t}`)
+      assert.equal(quadroEm(m, fim - 1).legenda, quadroEm(m, t).legenda, nome)
+    }
+  }
 })

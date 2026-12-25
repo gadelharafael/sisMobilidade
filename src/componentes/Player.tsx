@@ -4,7 +4,7 @@ import { montarRoteiro } from '../analise/roteiro.ts'
 import { resumoDose, type Exercicio } from '../dados/exercicios.ts'
 import { falaDoTempo } from '../dados/treinos.ts'
 import { atualizar, carimbo, type TreinoSalvo } from '../lib/armazenamento.ts'
-import { calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { atrasoDaVoz, calar, falar, falarSeLivre } from '../lib/voz.ts'
 import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
@@ -26,10 +26,21 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
   const segmento = roteiro[passo.indice]
   const fim = !segmento
   const restante = segmento ? Math.ceil(segmento.segundos - passo.decorrido / 1000) : 0
-  const repeticao =
+  const repeticaoEm = (ms: number) =>
     treinando && segmento?.tipo === 'fazer' && exercicio.repeticoes > 1
-      ? Math.min(exercicio.repeticoes, Math.floor(passo.decorrido / 1000 / exercicio.segundosPorRepeticao) + 1)
+      ? Math.min(exercicio.repeticoes, Math.floor(ms / 1000 / exercicio.segundosPorRepeticao) + 1)
       : 0
+  const repeticao = repeticaoEm(passo.decorrido)
+
+  // O instante em que uma fala pedida agora vai ser ouvida: a voz sai esse tanto antes da tela.
+  const ouvido = passo.decorrido + atrasoDaVoz()
+  const alvo = treinando && segmento && ouvido >= segmento.segundos * 1000 ? passo.indice + 1 : passo.indice
+  const restanteFala = segmento ? Math.ceil(segmento.segundos - ouvido / 1000) : 0
+  const repeticaoFala = repeticaoEm(ouvido)
+  // O que já foi dito: a estimativa de atraso oscila e nada pode sair duas vezes.
+  const narradoRef = useRef({ indice: -1, alvo: -1 })
+  const repeticaoRef = useRef({ indice: -1, n: 1 })
+  const tempoRef = useRef({ indice: -1, restante: 0 })
 
   useEffect(() => {
     ref.current?.showModal()
@@ -60,21 +71,32 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
   }, [treinando, pausado, fim, roteiro])
 
   useEffect(() => {
-    if (treinando) falar(roteiro[passo.indice]?.fala ?? 'Concluído. Muito bem.')
-  }, [treinando, passo.indice, roteiro])
+    if (!treinando) return
+    const antes = narradoRef.current
+    // Já narrada, ou a estimativa de atraso recuou um instante: não repete.
+    const repetida = alvo === antes.alvo || (passo.indice === antes.indice && alvo < antes.alvo)
+    narradoRef.current = { indice: passo.indice, alvo: repetida ? antes.alvo : alvo }
+    if (!repetida) falar(roteiro[alvo]?.fala ?? 'Concluído. Muito bem.')
+  }, [treinando, alvo, passo.indice])
 
   useEffect(() => {
-    if (repeticao > 1) falar(String(repeticao))
-  }, [repeticao])
+    const antes = repeticaoRef.current
+    if (repeticaoFala < 2 || (antes.indice === passo.indice && repeticaoFala <= antes.n)) return
+    repeticaoRef.current = { indice: passo.indice, n: repeticaoFala }
+    falar(String(repeticaoFala))
+  }, [repeticaoFala])
 
   // Nas posturas seguradas e nas pausas o tempo é contado em voz alta; nas repetições, são elas que contam.
   const tempo =
     treinando && segmento && !(segmento.tipo === 'fazer' && exercicio.repeticoes > 1)
-      ? falaDoTempo({ tipo: segmento.tipo === 'fazer' ? 'trabalho' : segmento.tipo, segundos: segmento.segundos }, restante)
+      ? falaDoTempo({ tipo: segmento.tipo === 'fazer' ? 'trabalho' : segmento.tipo, segundos: segmento.segundos }, restanteFala)
       : null
   useEffect(() => {
-    if (tempo && !pausado) (segmento!.tipo === 'fazer' || restante <= 3 ? falar : falarSeLivre)(tempo)
-  }, [passo.indice, restante])
+    const antes = tempoRef.current
+    if (!tempo || pausado || (antes.indice === passo.indice && restanteFala >= antes.restante)) return
+    tempoRef.current = { indice: passo.indice, restante: restanteFala }
+    ;(segmento!.tipo === 'fazer' || restanteFala <= 3 ? falar : falarSeLivre)(tempo)
+  }, [passo.indice, restanteFala])
 
   const salvar = () => {
     atualizar((d) => ({

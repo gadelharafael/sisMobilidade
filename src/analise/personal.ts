@@ -739,7 +739,15 @@ export const novoTreinador = (): Treinador => ({
 })
 
 /** Analisa um quadro. Altera o treinador e devolve o que falar agora, se houver algo. */
-export function acompanhar(t: Treinador, corpo: Corpo | null, agora: number, a: Avaliador | undefined, parte: 0 | 1): Fala | null {
+/** `pode` diz se a voz aceita aquele tipo de fala agora; o que é recusado não conta como dito. */
+export function acompanhar(
+  t: Treinador,
+  corpo: Corpo | null,
+  agora: number,
+  a: Avaliador | undefined,
+  parte: 0 | 1,
+  pode: (tipo: Fala['tipo']) => boolean = () => true,
+): Fala | null {
   const dt = t.ultimoQuadro ? Math.min(250, agora - t.ultimoQuadro) : 0
   t.ultimoQuadro = agora
   if (!a) {
@@ -748,7 +756,8 @@ export function acompanhar(t: Treinador, corpo: Corpo | null, agora: number, a: 
     return null
   }
 
-  const falar = (tipo: Fala['tipo'], texto: string): Fala => {
+  const falar = (tipo: Fala['tipo'], texto: string): Fala | null => {
+    if (!pode(tipo)) return null
     t.ultimaFala = agora
     t.ultimas[texto] = agora
     return { tipo, texto }
@@ -787,7 +796,8 @@ export function acompanhar(t: Treinador, corpo: Corpo | null, agora: number, a: 
       t.situacao = 'corrigir'
       t.aviso = medida.erro
       t.erroNaRep = true
-      if (podeRepetir(medida.erro, 7000) && agora - t.ultimaFala > 2500) fala = falar('correcao', medida.erro)
+      // Contagem e elogio são curtos: a correção não precisa esperar muito por eles.
+      if (podeRepetir(medida.erro, 7000) && agora - t.ultimaFala > 1200) fala = falar('correcao', medida.erro)
     }
   } else {
     t.erro = null
@@ -829,8 +839,8 @@ export function acompanhar(t: Treinador, corpo: Corpo | null, agora: number, a: 
   const certoHa = t.certoDesde === null ? 0 : agora - t.certoDesde
   const merece = a.tipo === 'sustentar' ? certoHa > 5000 : certoHa > 6000 && t.reps >= 3 && !a.contar
   if (!fala && merece && agora - t.ultimoElogio > (a.calma ? 24000 : 11000) && agora - t.ultimaFala > 3500) {
-    t.ultimoElogio = agora
     fala = falar('elogio', ELOGIOS[t.elogios++ % ELOGIOS.length])
+    if (fala) t.ultimoElogio = agora
   }
   return fala
 }
