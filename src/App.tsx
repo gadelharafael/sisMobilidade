@@ -73,8 +73,8 @@ export function App() {
 
       {alerta ? (
         <p className="banner" role="alert">
-          <Icone nome="warning" tamanho={24} />
-          {alerta.texto}
+          <Icone nome="warning" tamanho={20} />
+          <span>{alerta.texto}</span>
         </p>
       ) : null}
 

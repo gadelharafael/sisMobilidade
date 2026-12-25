@@ -7,10 +7,10 @@ export type StatusCamera = 'desligada' | 'carregando' | 'ligada' | 'erro'
 
 function mensagemDaCamera(erro: unknown) {
   const nome = erro instanceof DOMException ? erro.name : ''
-  if (nome === 'NotAllowedError') return 'A câmera foi bloqueada. Libere no ícone de câmera da barra de endereço e tente de novo.'
-  if (nome === 'NotFoundError') return 'Nenhuma câmera foi encontrada neste aparelho.'
-  if (nome === 'NotReadableError') return 'A câmera está em uso por outro programa. Feche-o e tente de novo.'
-  return 'Não foi possível abrir a câmera. Tente de novo.'
+  if (nome === 'NotAllowedError') return 'Câmera bloqueada: libere-a'
+  if (nome === 'NotFoundError') return 'Nenhuma câmera encontrada'
+  if (nome === 'NotReadableError') return 'Câmera em uso por outro app'
+  return 'Não abriu. Tente de novo'
 }
 
 /** Liga a câmera, roda o modelo a cada quadro novo e entrega os marcos ao chamador. */
@@ -49,7 +49,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
     }
     setErro('')
     if (!navigator.mediaDevices?.getUserMedia) {
-      falhar('A câmera só funciona em localhost ou HTTPS. No celular, use o "Iniciar no celular".')
+      falhar('Use o endereço https')
       return
     }
     setStatus('carregando')
@@ -75,7 +75,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
       modelo = await modeloPromessa
     } catch {
       soltarFluxo()
-      falhar('Não consegui carregar o modelo de movimento. Confira a internet e tente de novo.')
+      falhar('Sem internet? Tente de novo')
       return
     }
 
@@ -102,7 +102,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
     try {
       await video.play()
     } catch {
-      falhar('O navegador não deixou o vídeo iniciar. Tente ligar a câmera de novo.')
+      falhar('O vídeo não abriu')
       return
     }
     if (!vivo) return
@@ -126,7 +126,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void) {
           saida = modelo.detectForVideo(video, agora)
         } catch {
           encerrarRef.current?.()
-          falhar('A análise do movimento parou. Ligue a câmera de novo.')
+          falhar('Análise parou. Religue')
           return
         }
         aoReceberRef.current({

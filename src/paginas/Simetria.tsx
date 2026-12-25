@@ -21,14 +21,15 @@ import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
 
-const CONVITE = 'Compare quanto você inclina para a direita e para a esquerda.'
+// Todo texto que aparece na tela precisa caber em uma linha no celular: até ~28 letras na faixa.
+const CONVITE = 'Compare direita e esquerda'
 
 const ETAPAS: { fases: Fase[]; titulo: string; texto: string }[] = [
-  { fases: ['enquadrar'], titulo: 'Apareça na câmera', texto: 'De frente, da cabeça até os joelhos' },
-  { fases: ['mao', 'baixar'], titulo: 'Levante a mão direita', texto: 'Confirma que os lados estão certos' },
-  { fases: ['neutro'], titulo: 'Fique parado', texto: 'Mede sua postura de partida' },
-  { fases: ['esquerda'], titulo: 'Incline para a esquerda', texto: 'Duas vezes, devagar, sem forçar' },
-  { fases: ['direita'], titulo: 'Incline para a direita', texto: 'Duas vezes, devagar, sem forçar' },
+  { fases: ['enquadrar'], titulo: 'Apareça na câmera', texto: 'De frente, até os joelhos' },
+  { fases: ['mao', 'baixar'], titulo: 'Levante a mão direita', texto: 'Confirma os lados' },
+  { fases: ['neutro'], titulo: 'Fique parado', texto: 'Mede a postura de partida' },
+  { fases: ['esquerda'], titulo: 'Incline para a esquerda', texto: '2 vezes, devagar' },
+  { fases: ['direita'], titulo: 'Incline para a direita', texto: '2 vezes, devagar' },
 ]
 
 const FALAS: Record<Exclude<Fase, 'fim' | 'enquadrar'>, string> = {
@@ -42,33 +43,33 @@ const FALAS: Record<Exclude<Fase, 'fim' | 'enquadrar'>, string> = {
 function instrucao(t: Teste): [NomeIcone, string] {
   switch (t.fase) {
     case 'enquadrar':
-      return ['accessibility_new', 'Fique de frente, a uns 2 metros, braços soltos.']
+      return ['accessibility_new', 'De frente, a uns 2 metros']
     case 'mao':
-      return ['front_hand', 'Levante a mão direita acima do ombro.']
+      return ['front_hand', 'Levante a mão direita']
     case 'baixar':
-      return ['check_circle', 'Isso. Abaixe o braço.']
+      return ['check_circle', 'Isso. Abaixe o braço']
     case 'neutro':
-      return ['timer', 'Fique parado, olhando para a frente.']
+      return ['timer', 'Fique parado, olhe à frente']
     case 'esquerda':
-      return ['balance', `Incline para a esquerda e volte. ${t.picosE.length} de ${REPETICOES}.`]
+      return ['balance', `Incline à esquerda · ${t.picosE.length} de ${REPETICOES}`]
     case 'direita':
-      return ['balance', `Incline para a direita e volte. ${t.picosD.length} de ${REPETICOES}.`]
+      return ['balance', `Incline à direita · ${t.picosD.length} de ${REPETICOES}`]
     case 'fim':
-      return ['check_circle', 'Teste concluído.']
+      return ['check_circle', 'Teste concluído']
   }
 }
 
 function textoAviso(aviso: Exclude<Aviso, null>, fase: Fase) {
-  if (aviso === 'aparecer') return 'Afaste-se até aparecer dos ombros ao quadril, com boa luz.'
-  if (aviso === 'de-frente') return 'Vire de frente para a câmera.'
-  if (aviso === 'mao-errada') return 'Essa parece ser a mão esquerda. Levante a direita.'
-  if (aviso === 'quadril') return 'Deixe o quadril no lugar e incline só o tronco.'
-  return `Esse é o outro lado. Incline para a ${fase}.`
+  if (aviso === 'aparecer') return 'Afaste-se: mostre o tronco'
+  if (aviso === 'de-frente') return 'Vire de frente'
+  if (aviso === 'mao-errada') return 'É a esquerda. Use a direita'
+  if (aviso === 'quadril') return 'Não mova o quadril'
+  return `Outro lado: vá à ${fase}`
 }
 
 function faixaDe(status: StatusCamera, t: Teste): Faixa {
   if (status !== 'ligada') {
-    return { tom: 'guia', icone: 'info', texto: 'Aparelho parado e nivelado, na altura da cintura.' }
+    return { tom: 'guia', icone: 'info', texto: 'Apoie na altura da cintura' }
   }
   if (t.aviso) return { tom: 'alerta', icone: 'warning', texto: textoAviso(t.aviso, t.fase) }
   const [icone, texto] = instrucao(t)
@@ -79,10 +80,11 @@ const NIVEIS = { equilibrado: 'Equilibrado', leve: 'Diferença leve', marcante: 
 
 const desnivelTexto = (parte: string, graus: number) =>
   Math.abs(graus) < 2
-    ? `${parte} nivelados`
-    : `${parte}: direito ${Math.abs(Math.round(graus))}° mais ${graus > 0 ? 'alto' : 'baixo'}`
+    ? `${parte} parados: nivelados`
+    : `${parte}: direito ${Math.abs(Math.round(graus))}° ${graus > 0 ? 'acima' : 'abaixo'}`
 
 function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (aba: Aba) => void }) {
+  const sugestao = sugerir(r)
   return (
     <div className="cartao resultado">
       <div className="resultado-topo">
@@ -94,11 +96,11 @@ function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (aba: Aba) => vo
           <i className="cor cor--e" /> {r.esquerda}° <i className="cor cor--d" /> {r.direita}°
         </span>
       </div>
-      <p className="destaque">{sugerir(r).texto}</p>
-      <p className="postura">
-        Parado: {desnivelTexto('ombros', r.ombros)} · {desnivelTexto('quadris', r.quadris)}.
-      </p>
-      <p className="nota">Referência do app, não é critério clínico. Compare sempre com a câmera no mesmo lugar.</p>
+      <p className="destaque">{sugestao.titulo}</p>
+      <p className="dica-resultado">{sugestao.dica}</p>
+      <p className="postura">{desnivelTexto('Ombros', r.ombros)}</p>
+      <p className="postura">{desnivelTexto('Quadris', r.quadris)}</p>
+      <p className="nota">Referência do app, não clínica</p>
       <button className="botao botao--principal botao--largo" onClick={() => irPara('exercicios')}>
         Ver exercícios <Icone nome="arrow_forward" />
       </button>
@@ -239,7 +241,7 @@ export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
             recomecar()
           }}
         >
-          <Icone nome="swap_horiz" tamanho={18} /> Inverter lados
+          <Icone nome="swap_horiz" tamanho={18} /> Inverter
         </button>
       </div>
 

@@ -202,6 +202,64 @@ main {
   font-size: 12px;
 }
 
+/* Toda mensagem ocupa uma linha só; os textos são curtos para isso caber.
+   As reticências são a última proteção (registros antigos, telas muito estreitas). */
+.faixa span:not(.icone),
+.faixa b,
+.palco-vazio p,
+.banner span,
+.passos b,
+.passos small,
+.destaque,
+.dica-resultado,
+.postura,
+.nota,
+.titulo-pagina p,
+.exercicio b,
+.exercicio small,
+.dose,
+.sinais label span,
+.modal p,
+.player-titulo,
+.player-como li,
+.aviso-dor,
+.historico b,
+.historico small,
+.historico time,
+.kpi b,
+.kpi span,
+.grafico h3,
+.legenda li,
+.botao,
+.chip,
+.aba span,
+.marcador span,
+.marcador small,
+.medida span,
+.contador span,
+.selo-nivel,
+.placar-linha,
+legend,
+h2,
+h3 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sem isto, um item flexível não encolhe e o texto vaza em vez de ser contido. */
+.faixa span:not(.icone),
+.banner span,
+.sinais label span {
+  min-width: 0;
+}
+
+.palco-vazio p,
+.passos span {
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* ---------- Botões e selos ---------- */
 
 .selo {
@@ -407,10 +465,6 @@ main {
   padding: 72px 16px 14px;
   overflow: auto;
   text-align: center;
-}
-
-.palco-vazio p {
-  max-width: 36ch;
 }
 
 .palco-vazio .botao {
@@ -646,13 +700,18 @@ main {
 }
 
 .destaque {
-  margin: 8px 0 6px;
+  margin-top: 8px;
   color: var(--texto);
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dica-resultado {
+  margin-bottom: 6px;
+  color: var(--texto);
 }
 
 .postura {
-  margin-bottom: 4px;
   font-size: 12.5px;
 }
 
@@ -926,7 +985,7 @@ main {
 
 .grafico figcaption {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -1207,7 +1266,17 @@ th:first-child {
 
 .player-como {
   margin-top: 6px;
+  color: var(--suave);
   font-size: 13px;
+  list-style: none;
+}
+
+.player .opcoes {
+  flex-wrap: nowrap;
+}
+
+.player .opcoes .botao {
+  padding-inline: 12px;
 }
 
 .player-fim .selo {
@@ -1327,8 +1396,11 @@ fieldset .opcoes {
     gap: 6px;
   }
 
+  /* A letra acompanha a largura do aparelho para a frase continuar numa linha. */
   .faixa {
-    font-size: 16px;
+    gap: 8px;
+    padding: 9px 10px;
+    font-size: clamp(13px, 3.9vw, 17px);
   }
 
   .controles {

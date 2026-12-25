@@ -10,6 +10,7 @@ import { Icone } from './Icone.tsx'
 const RAIO = 70
 const VOLTA = 2 * Math.PI * RAIO
 const LADOS = ['esquerdo', 'direito', 'iguais'] as const
+const NOME_LADO = { esquerdo: 'Esquerdo', direito: 'Direito', iguais: 'Iguais' }
 
 const relogio = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s))
 
@@ -100,7 +101,7 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
               <div className="opcoes">
                 {LADOS.map((l) => (
                   <button type="button" key={l} className="chip" aria-pressed={ladoDificil === l} onClick={() => setLadoDificil(l)}>
-                    {l === 'iguais' ? 'Os dois iguais' : `Lado ${l}`}
+                    {NOME_LADO[l]}
                   </button>
                 ))}
               </div>
@@ -134,19 +135,23 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
           <p className="player-detalhe">
             {[segmento.detalhe, repeticao ? `repetição ${repeticao} de ${exercicio.repeticoes}` : ''].filter(Boolean).join(' · ')}
           </p>
-          {segmento.tipo === 'preparo' ? null : <p className="player-como">{exercicio.como}</p>}
+          <ul className="player-como">
+            {exercicio.como.map((linha) => (
+              <li key={linha}>{linha}</li>
+            ))}
+          </ul>
           <div className="opcoes">
             <button className="botao botao--principal" onClick={() => setPausado((p) => !p)}>
               <Icone nome={pausado ? 'play_arrow' : 'pause'} /> {pausado ? 'Continuar' : 'Pausar'}
             </button>
             <button className="botao" onClick={() => setPasso((p) => ({ indice: p.indice + 1, decorrido: 0 }))}>
-              <Icone nome="skip_next" /> Pular etapa
+              <Icone nome="skip_next" /> Pular
             </button>
             <button className="botao" onClick={() => setPasso({ indice: roteiro.length, decorrido: 0 })}>
               <Icone nome="check_circle" /> Terminei
             </button>
           </div>
-          <p className="aviso-dor">Pare se a dor aumentar ou descer para a perna.</p>
+          <p className="aviso-dor">Pare se a dor aumentar</p>
         </>
       )}
     </dialog>

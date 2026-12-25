@@ -15,7 +15,7 @@ const DESCANSO = 10
 
 export function montarRoteiro(e: Exercicio): Segmento[] {
   const roteiro: Segmento[] = [
-    { tipo: 'preparo', titulo: 'Prepare-se', detalhe: e.como, segundos: PREPARO, lado: null, fala: `Prepare-se. ${e.nome}.` },
+    { tipo: 'preparo', titulo: 'Prepare-se', detalhe: '', segundos: PREPARO, lado: null, fala: `Prepare-se. ${e.nome}.` },
   ]
   const lados = e.porLado ? (['esquerdo', 'direito'] as const) : ([null] as const)
 

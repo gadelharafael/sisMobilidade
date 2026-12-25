@@ -107,8 +107,8 @@ export function avancarAgachamento(a: Agachamento, corpo: Corpo | null, agora: n
 export const bemFeita = (r: Repeticao) => r.tronco === 'ok' && r.ritmo === 'ok'
 
 export function comentar(r: Repeticao) {
-  if (r.tronco === 'inclinado') return 'Abra o peito, o tronco inclinou muito.'
-  if (r.ritmo === 'rapido') return 'Vá mais devagar.'
-  if (r.profundidade === 'parcial') return 'Se não doer, desça um pouco mais.'
-  return 'Boa.'
+  if (r.tronco === 'inclinado') return 'Abra o peito'
+  if (r.ritmo === 'rapido') return 'Mais devagar'
+  if (r.profundidade === 'parcial') return 'Desça mais, sem dor'
+  return 'Boa!'
 }

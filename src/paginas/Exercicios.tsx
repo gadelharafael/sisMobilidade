@@ -30,7 +30,7 @@ export function Exercicios() {
     <div className="tela-exercicios">
       <header className="titulo-pagina">
         <h2>Exercícios</h2>
-        <p>{sugestao?.texto ?? 'Faça o teste de simetria para o app indicar por onde começar.'}</p>
+        <p>{sugestao?.titulo ?? 'Faça o teste para ver sugestões'}</p>
       </header>
       <ul className="cartoes">
         {lista.map((e) => {
@@ -56,7 +56,7 @@ export function Exercicios() {
           )
         })}
       </ul>
-      <p className="nota">Comece leve. Pare se a dor aumentar ou descer para a perna.</p>
+      <p className="nota">Pare se a dor aumentar</p>
       {aberto ? <Player key={aberto.id} exercicio={aberto} aoFechar={() => setAberto(null)} /> : null}
     </div>
   )

@@ -15,28 +15,29 @@ import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
 
-const CONVITE = 'Fique de lado. O app conta os agachamentos e avisa sobre tronco e ritmo.'
+// Todo texto que aparece na tela precisa caber em uma linha no celular: até ~28 letras na faixa.
+const CONVITE = 'Fique de lado para contar'
 
 const DICAS: Record<Exclude<Dica, null>, string> = {
-  aparecer: 'Afaste-se até o corpo inteiro aparecer, dos ombros aos pés.',
-  'de-lado': 'Vire de lado para a câmera.',
-  peito: 'Levante o peito.',
+  aparecer: 'Afaste-se: corpo inteiro',
+  'de-lado': 'Vire de lado',
+  peito: 'Levante o peito',
 }
 
 function faixaDe(status: StatusCamera, a: Agachamento, salvo: boolean): Faixa {
   if (status !== 'ligada') {
     return salvo
-      ? { tom: 'ok', icone: 'check_circle', texto: 'Série salva na Evolução.' }
-      : { tom: 'guia', icone: 'info', texto: 'Câmera parada na altura do quadril, a uns 2 ou 3 metros.' }
+      ? { tom: 'ok', icone: 'check_circle', texto: 'Série salva na Evolução' }
+      : { tom: 'guia', icone: 'info', texto: 'Apoie na altura do quadril' }
   }
   if (a.dica) return { tom: 'alerta', icone: 'warning', texto: DICAS[a.dica] }
-  if (!a.pronto) return { tom: 'guia', icone: 'accessibility_new', texto: 'Fique de lado, em pé e parado.' }
+  if (!a.pronto) return { tom: 'guia', icone: 'accessibility_new', texto: 'De lado, em pé e parado' }
   const ultima = a.repeticoes.at(-1)
   if (ultima && !a.atual) {
     const icone = bemFeita(ultima) ? 'check_circle' : 'warning'
-    return { tom: 'ok', icone, texto: `Repetição ${a.repeticoes.length}: ${comentar(ultima)}` }
+    return { tom: 'ok', icone, texto: `Rep. ${a.repeticoes.length}: ${comentar(ultima)}` }
   }
-  return { tom: 'ok', icone: 'fitness_center', texto: 'Pode descer. Vá só até onde não doer.' }
+  return { tom: 'ok', icone: 'fitness_center', texto: 'Desça só até onde não doer' }
 }
 
 export function PaginaAgachamento() {
@@ -97,7 +98,7 @@ export function PaginaAgachamento() {
       ...d,
       treinos: [
         ...d.treinos,
-        { ...carimbo(), exercicio: 'Agachamento', detalhe: `${repeticoes.length} repetições, ${boas} bem feitas, joelho até ${flexao}°` },
+        { ...carimbo(), exercicio: 'Agachamento', detalhe: `${repeticoes.length} reps · ${boas} boas · ${flexao}°` },
       ],
     }))
     zerar()

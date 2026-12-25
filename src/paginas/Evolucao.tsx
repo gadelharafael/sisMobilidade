@@ -5,7 +5,7 @@ import { EscalaDor } from '../componentes/EscalaDor.tsx'
 import { Grafico } from '../componentes/Grafico.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { apagarTudo, atualizar, carimbo, useDados, type Dados } from '../lib/armazenamento.ts'
-import { baixarCsv, dia, diaHora, gerarCsv } from '../lib/formato.ts'
+import { baixarCsv, dia, gerarCsv } from '../lib/formato.ts'
 import { COR_DIREITA, COR_ESQUERDA } from '../pose/desenho.ts'
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000
@@ -33,7 +33,7 @@ function historico({ testes, treinos, dores }: Dados) {
       data: t.data,
       icone: 'fitness_center' as const,
       titulo: t.exercicio,
-      texto: t.ladoDificil && t.ladoDificil !== 'iguais' ? `${t.detalhe} · mais difícil: lado ${t.ladoDificil}` : t.detalhe,
+      texto: t.ladoDificil && t.ladoDificil !== 'iguais' ? `${t.detalhe} · pior ${t.ladoDificil}` : t.detalhe,
     })),
     ...dores.map((r) => ({ id: r.id, data: r.data, icone: 'health_and_safety' as const, titulo: 'Dor', texto: `${r.nota} de 10` })),
   ]
@@ -101,7 +101,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
             <h3>Como está sua dor agora?</h3>
             <EscalaDor valor={dorAgora} aoEscolher={registrarDor} />
             <p className="nota" role="status">
-              {dorAgora === null ? 'Toque num número para registrar.' : `Dor ${dorAgora} registrada.`}
+              {dorAgora === null ? 'Toque num número' : `Dor ${dorAgora} registrada`}
             </p>
           </section>
 
@@ -110,7 +110,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
               <Icone nome="balance" /> Fazer o primeiro teste
             </button>
           )}
-          <p className="nota">Os registros ficam salvos só neste aparelho.</p>
+          <p className="nota">Salvo só neste aparelho</p>
         </div>
       ) : null}
 
@@ -120,7 +120,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
             {testes.length ? (
               <section className="cartao">
                 <Grafico
-                  titulo="Quanto cada lado inclina"
+                  titulo="Inclinação"
                   unidade="°"
                   rotulos={testesRecentes.map((t) => dia(t.data))}
                   series={[
@@ -133,7 +133,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
             {dores.length ? (
               <section className="cartao">
                 <Grafico
-                  titulo="Dor, de 0 a 10"
+                  titulo="Dor (0 a 10)"
                   unidade=""
                   rotulos={doresRecentes.map((r) => dia(r.data))}
                   series={[{ nome: 'Dor', cor: COR_DOR, valores: doresRecentes.map((r) => r.nota) }]}
@@ -142,7 +142,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
             ) : null}
           </div>
         ) : (
-          <p className="cartao">Os gráficos aparecem depois do primeiro teste ou registro de dor.</p>
+          <p className="cartao">Sem dados ainda</p>
         )
       ) : null}
 
@@ -160,12 +160,12 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
                       <b>{i.titulo}</b>
                       <small>{i.texto}</small>
                     </div>
-                    <time dateTime={i.data}>{diaHora(i.data)}</time>
+                    <time dateTime={i.data}>{dia(i.data)}</time>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>Nada registrado ainda.</p>
+              <p>Nada registrado ainda</p>
             )}
           </section>
           {itens.length ? (
@@ -181,7 +181,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
                 }}
                 onBlur={() => setConfirmar(false)}
               >
-                <Icone nome="delete" /> {confirmar ? 'Toque de novo para apagar' : 'Apagar registros'}
+                <Icone nome="delete" /> {confirmar ? 'Apagar mesmo?' : 'Apagar registros'}
               </button>
             </div>
           ) : null}
