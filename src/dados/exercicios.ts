@@ -2,14 +2,17 @@
 // (de preferência com a orientação do fisioterapeuta).
 // Todo texto que aparece na tela precisa caber em uma linha no celular: até ~30 letras.
 import type { Resultado } from '../analise/inclinacao.ts'
+import type { NomeMovimento } from './movimentos.ts'
 
 export type Exercicio = {
   id: string
   nome: string
   icone: 'pets' | 'exercicio' | 'equilibrio' | 'prancha' | 'alongar' | 'caminhar'
   objetivo: string
-  /** Um passo curto por linha. */
-  como: string[]
+  /** Demonstração animada, em movimentos.ts. */
+  movimento: NomeMovimento
+  /** Aviso curto sobre qual lado trabalhar. */
+  nota?: string
   series: number
   repeticoes: number
   segundosPorRepeticao: number
@@ -22,7 +25,7 @@ export const EXERCICIOS: Exercicio[] = [
     nome: 'Gato-camelo',
     icone: 'pets',
     objetivo: 'Solta a coluna sem carga',
-    como: ['Fique em quatro apoios', 'Arredonde as costas devagar', 'Depois deixe a barriga descer'],
+    movimento: 'gato-camelo',
     series: 1,
     repeticoes: 10,
     segundosPorRepeticao: 5,
@@ -33,7 +36,7 @@ export const EXERCICIOS: Exercicio[] = [
     nome: 'Ponte de glúteo',
     icone: 'exercicio',
     objetivo: 'Fortalece os glúteos',
-    como: ['Deite com os joelhos dobrados', 'Aperte os glúteos e suba', 'Segure um pouco e desça'],
+    movimento: 'ponte',
     series: 2,
     repeticoes: 10,
     segundosPorRepeticao: 5,
@@ -44,7 +47,8 @@ export const EXERCICIOS: Exercicio[] = [
     nome: 'Perdigueiro',
     icone: 'equilibrio',
     objetivo: 'Estabiliza o tronco',
-    como: ['Fique em quatro apoios', 'Estique braço e perna opostos', 'Não gire o quadril', 'O lado indicado é o da perna'],
+    movimento: 'perdigueiro',
+    nota: 'O lado indicado é o da perna',
     series: 2,
     repeticoes: 6,
     segundosPorRepeticao: 6,
@@ -55,7 +59,8 @@ export const EXERCICIOS: Exercicio[] = [
     nome: 'Prancha lateral',
     icone: 'prancha',
     objetivo: 'Fortalece a lateral',
-    como: ['Apoie antebraço e joelhos', 'Suba o quadril e segure', 'O lado indicado fica embaixo'],
+    movimento: 'prancha-lateral',
+    nota: 'O lado indicado fica embaixo',
     series: 2,
     repeticoes: 1,
     segundosPorRepeticao: 15,
@@ -66,7 +71,7 @@ export const EXERCICIOS: Exercicio[] = [
     nome: 'Inclinação suave',
     icone: 'alongar',
     objetivo: 'Alonga sem dor',
-    como: ['Em pé, incline para o lado', 'Deslize a mão pela coxa', 'Respire, segure e volte'],
+    movimento: 'inclinacao',
     series: 1,
     repeticoes: 5,
     segundosPorRepeticao: 10,
@@ -77,7 +82,7 @@ export const EXERCICIOS: Exercicio[] = [
     nome: 'Caminhada',
     icone: 'caminhar',
     objetivo: 'Condicionamento',
-    como: ['Ritmo em que dê para conversar'],
+    movimento: 'caminhada',
     series: 1,
     repeticoes: 1,
     segundosPorRepeticao: 20 * 60,

@@ -22,6 +22,10 @@ Requer Node 24. No primeiro uso da câmera o navegador baixa o modelo de movimen
 | Exercícios | Treino guiado por voz e cronômetro, com sugestões a partir do último teste |
 | Evolução | Gráficos dos lados e da dor, histórico e planilha para o fisioterapeuta |
 
+## Vídeos de demonstração
+
+São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narração), que rodam dentro dele. Os movimentos ficam em `src/dados/movimentos.ts`.
+
 ## Limites
 
 - Não é diagnóstico nem substitui avaliação profissional.

@@ -1,14 +1,13 @@
-// Treino guiado: cronômetro com voz para os exercícios que a câmera não acompanha bem.
+// Treino guiado: primeiro mostra como fazer, depois cronometra com voz.
 import { useEffect, useRef, useState } from 'react'
 import { montarRoteiro } from '../analise/roteiro.ts'
 import { resumoDose, type Exercicio } from '../dados/exercicios.ts'
 import { atualizar, carimbo, type TreinoSalvo } from '../lib/armazenamento.ts'
 import { calar, falar } from '../lib/voz.ts'
+import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
 
-const RAIO = 70
-const VOLTA = 2 * Math.PI * RAIO
 const LADOS = ['esquerdo', 'direito', 'iguais'] as const
 const NOME_LADO = { esquerdo: 'Esquerdo', direito: 'Direito', iguais: 'Iguais' }
 
@@ -17,6 +16,7 @@ const relogio = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60
 export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [roteiro] = useState(() => montarRoteiro(exercicio))
+  const [treinando, setTreinando] = useState(false)
   const [passo, setPasso] = useState({ indice: 0, decorrido: 0 })
   const [pausado, setPausado] = useState(false)
   const [ladoDificil, setLadoDificil] = useState<TreinoSalvo['ladoDificil']>()
@@ -26,7 +26,7 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
   const fim = !segmento
   const restante = segmento ? Math.ceil(segmento.segundos - passo.decorrido / 1000) : 0
   const repeticao =
-    segmento?.tipo === 'fazer' && exercicio.repeticoes > 1
+    treinando && segmento?.tipo === 'fazer' && exercicio.repeticoes > 1
       ? Math.min(exercicio.repeticoes, Math.floor(passo.decorrido / 1000 / exercicio.segundosPorRepeticao) + 1)
       : 0
 
@@ -42,7 +42,7 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
   }, [])
 
   useEffect(() => {
-    if (pausado || fim) return
+    if (!treinando || pausado || fim) return
     let antes = performance.now()
     const id = setInterval(() => {
       const agora = performance.now()
@@ -56,17 +56,17 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
       })
     }, 100)
     return () => clearInterval(id)
-  }, [pausado, fim, roteiro])
+  }, [treinando, pausado, fim, roteiro])
 
   useEffect(() => {
-    falar(roteiro[passo.indice]?.fala ?? 'Concluído. Muito bem.')
-  }, [passo.indice, roteiro])
+    if (treinando) falar(roteiro[passo.indice]?.fala ?? 'Concluído. Muito bem.')
+  }, [treinando, passo.indice, roteiro])
 
   useEffect(() => {
     if (repeticao > 1) falar(String(repeticao))
   }, [repeticao])
 
-  const contarFim = segmento?.tipo === 'fazer' && exercicio.repeticoes === 1 && restante === 5
+  const contarFim = treinando && segmento?.tipo === 'fazer' && exercicio.repeticoes === 1 && restante === 5
   useEffect(() => {
     if (contarFim) falar('Faltam cinco segundos.')
   }, [contarFim])
@@ -117,40 +117,52 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
         </div>
       ) : (
         <>
-          <div className={`anel anel--${segmento.tipo}`}>
-            <svg viewBox="0 0 160 160" aria-hidden="true">
-              <circle className="anel-trilho" cx="80" cy="80" r={RAIO} />
-              <circle
-                className="anel-progresso"
-                cx="80"
-                cy="80"
-                r={RAIO}
-                strokeDasharray={VOLTA}
-                strokeDashoffset={VOLTA * Math.min(1, passo.decorrido / (segmento.segundos * 1000))}
-              />
-            </svg>
-            <b role="timer">{relogio(restante)}</b>
-          </div>
-          <p className="player-titulo">{segmento.titulo}</p>
-          <p className="player-detalhe">
-            {[segmento.detalhe, repeticao ? `repetição ${repeticao} de ${exercicio.repeticoes}` : ''].filter(Boolean).join(' · ')}
-          </p>
-          <ul className="player-como">
-            {exercicio.como.map((linha) => (
-              <li key={linha}>{linha}</li>
-            ))}
-          </ul>
-          <div className="opcoes">
-            <button className="botao botao--principal" onClick={() => setPausado((p) => !p)}>
-              <Icone nome={pausado ? 'play_arrow' : 'pause'} /> {pausado ? 'Continuar' : 'Pausar'}
+          <Demonstracao movimento={exercicio.movimento} titulo={exercicio.nome} narrar={!treinando} />
+
+          {treinando ? (
+            <>
+              <div className="player-tempo">
+                <b role="timer">{relogio(restante)}</b>
+                <span>
+                  <strong>{segmento.titulo}</strong>
+                  <small>
+                    {[segmento.detalhe, repeticao ? `repetição ${repeticao} de ${exercicio.repeticoes}` : ''].filter(Boolean).join(' · ')}
+                  </small>
+                </span>
+              </div>
+              <div className="barra" aria-hidden="true">
+                <i style={{ width: `${Math.min(100, (passo.decorrido / (segmento.segundos * 1000)) * 100)}%` }} />
+              </div>
+            </>
+          ) : (
+            <p className="player-dose">{resumoDose(exercicio)}</p>
+          )}
+
+          {exercicio.nota ? <p className="player-nota">{exercicio.nota}</p> : null}
+
+          {treinando ? (
+            <div className="opcoes">
+              <button className="botao botao--principal" onClick={() => setPausado((p) => !p)}>
+                <Icone nome={pausado ? 'play_arrow' : 'pause'} /> {pausado ? 'Continuar' : 'Pausar'}
+              </button>
+              <button className="botao" onClick={() => setPasso((p) => ({ indice: p.indice + 1, decorrido: 0 }))}>
+                <Icone nome="skip_next" /> Pular
+              </button>
+              <button className="botao" onClick={() => setPasso({ indice: roteiro.length, decorrido: 0 })}>
+                <Icone nome="check_circle" /> Terminei
+              </button>
+            </div>
+          ) : (
+            <button
+              className="botao botao--principal botao--largo"
+              onClick={() => {
+                falar(roteiro[0].fala)
+                setTreinando(true)
+              }}
+            >
+              <Icone nome="play_arrow" /> Começar treino
             </button>
-            <button className="botao" onClick={() => setPasso((p) => ({ indice: p.indice + 1, decorrido: 0 }))}>
-              <Icone nome="skip_next" /> Pular
-            </button>
-            <button className="botao" onClick={() => setPasso({ indice: roteiro.length, decorrido: 0 })}>
-              <Icone nome="check_circle" /> Terminei
-            </button>
-          </div>
+          )}
           <p className="aviso-dor">Pare se a dor aumentar</p>
         </>
       )}

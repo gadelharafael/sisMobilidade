@@ -3,7 +3,9 @@ import { comparar } from '../analise/inclinacao.ts'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { Player } from '../componentes/Player.tsx'
 import { EXERCICIOS, resumoDose, sugerir, type Exercicio } from '../dados/exercicios.ts'
+import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { useDados } from '../lib/armazenamento.ts'
+import { falar } from '../lib/voz.ts'
 
 const ICONES: Record<Exercicio['icone'], NomeIcone> = {
   pets: 'pets',
@@ -37,10 +39,14 @@ export function Exercicios() {
           const sugerido = sugestao?.ids.includes(e.id)
           return (
             <li key={e.id}>
-              {/* O cartão inteiro é o botão; a explicação completa aparece no treino. */}
+              {/* O cartão inteiro é o botão; a demonstração aparece antes do treino. */}
               <button
                 className={sugerido ? 'cartao exercicio exercicio--sugerido' : 'cartao exercicio'}
-                onClick={() => setAberto(e)}
+                onClick={() => {
+                  // Falar dentro do toque libera a narração no iPhone.
+                  falar(MOVIMENTOS[e.movimento].chaves[0].legenda)
+                  setAberto(e)
+                }}
                 aria-label={`Começar ${e.nome}, ${resumoDose(e)}`}
               >
                 <span className="selo">

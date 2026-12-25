@@ -7,6 +7,7 @@ import {
   type Agachamento,
   type Dica,
 } from '../analise/agachamento.ts'
+import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
 import { atualizar, carimbo } from '../lib/armazenamento.ts'
@@ -113,6 +114,7 @@ export function PaginaAgachamento() {
         status={status}
         erro={erro}
         convite={CONVITE}
+        demo={<Demonstracao movimento="agachamento" titulo="Agachamento" />}
         faixa={faixaDe(status, estado, salvo)}
         aoLigar={ligarCamera}
       >

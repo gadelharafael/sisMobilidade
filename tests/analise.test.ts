@@ -4,6 +4,7 @@ import { avancarAgachamento, novoAgachamento } from '../src/analise/agachamento.
 import { avancar, comparar, novoTeste, resultado, type Teste } from '../src/analise/inclinacao.ts'
 import { montarRoteiro } from '../src/analise/roteiro.ts'
 import { EXERCICIOS } from '../src/dados/exercicios.ts'
+import { duracaoDe, MOVIMENTOS, quadroEm, type Movimento } from '../src/dados/movimentos.ts'
 import { lerCorpo, P, type Marco } from '../src/pose/geometria.ts'
 
 const W = 1280
@@ -147,6 +148,23 @@ test('conta agachamentos, aponta tronco inclinado e ignora descida curta', () =>
   assert.equal(a.repeticoes[0].tronco, 'ok')
   assert.equal(a.repeticoes[0].ritmo, 'ok')
   assert.equal(a.repeticoes[1].tronco, 'inclinado')
+})
+
+test('cada exercício tem demonstração que fica no quadro, com legendas curtas', () => {
+  for (const e of EXERCICIOS) assert.ok(MOVIMENTOS[e.movimento], e.id)
+
+  for (const [nome, m] of Object.entries(MOVIMENTOS) as [string, Movimento][]) {
+    for (let t = 0; t <= duracaoDe(m); t += 50) {
+      const { p, legenda } = quadroEm(m, t)
+      assert.ok(legenda.length <= 28, `${nome}: legenda longa "${legenda}"`)
+      for (const peca of m.desenhar(p)) {
+        const pontos = peca.tipo === 'membro' ? peca.pontos : peca.tipo === 'tronco' ? [peca.de, peca.ate] : [peca.centro]
+        for (const [x, y] of pontos) {
+          assert.ok(x >= 0 && x <= 320 && y >= 0 && y <= 200, `${nome} em ${t} ms: ponto fora (${x.toFixed(0)}, ${y.toFixed(0)})`)
+        }
+      }
+    }
+  }
 })
 
 test('roteiro alterna os lados e põe descanso entre eles', () => {

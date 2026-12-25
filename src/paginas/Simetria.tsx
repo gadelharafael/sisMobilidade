@@ -11,6 +11,7 @@ import {
   type Teste,
 } from '../analise/inclinacao.ts'
 import type { Aba } from '../App.tsx'
+import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { Goniometro } from '../componentes/Goniometro.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
@@ -198,6 +199,7 @@ export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
         erro={erro}
         convite={CONVITE}
         faixa={faixaDe(status, teste)}
+        demo={<Demonstracao movimento="inclinacao" titulo="Inclinação lateral" />}
         passo={etapaAtual < ETAPAS.length ? `${etapaAtual + 1}/${ETAPAS.length}` : undefined}
         aoLigar={ligarCamera}
       >

@@ -12,13 +12,15 @@ type Props = {
   convite: string
   faixa: Faixa
   passo?: string
+  /** Demonstração do movimento, mostrada antes de ligar a câmera. */
+  demo?: ReactNode
   aoLigar: () => void
   /** Informações desenhadas sobre a imagem. */
   children?: ReactNode
 }
 
 /** Câmera espelhada, sempre inteira (sem corte), com a instrução e a grade do simetrógrafo por cima. */
-export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, passo, aoLigar, children }: Props) {
+export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, passo, demo, aoLigar, children }: Props) {
   const ligada = status === 'ligada'
   return (
     <section className="palco" aria-label="Câmera">
@@ -32,9 +34,11 @@ export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, passo
       </p>
       {ligada ? null : (
         <div className="palco-vazio">
-          <span className="selo selo--grande">
-            <Icone nome="videocam" tamanho={28} />
-          </span>
+          {demo ?? (
+            <span className="selo selo--grande">
+              <Icone nome="videocam" tamanho={28} />
+            </span>
+          )}
           <p>{convite}</p>
           {status === 'erro' ? (
             <p className="erro" role="alert">

@@ -221,7 +221,11 @@ main {
 .sinais label span,
 .modal p,
 .player-titulo,
-.player-como li,
+.player-nota,
+.player-dose,
+.player-tempo strong,
+.player-tempo small,
+.demo figcaption b,
 .aviso-dor,
 .historico b,
 .historico small,
@@ -1216,59 +1220,172 @@ th:first-child {
   margin: 0;
 }
 
-.anel {
-  position: relative;
-  width: min(180px, 28vh);
-  margin: 12px auto;
+/* ---------- Demonstração animada ---------- */
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 8px;
 }
 
-.anel svg {
+.demo-tela {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  background: radial-gradient(70% 90% at 50% 40%, rgba(18, 48, 107, 0.7), #050b1a);
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.demo-tela svg {
   display: block;
   width: 100%;
-  transform: rotate(-90deg);
+  height: auto;
+  max-height: 30vh;
 }
 
-.anel circle {
-  fill: none;
-  stroke-width: 12;
+.demo-estado {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
 }
 
-.anel-trilho {
-  stroke: rgba(255, 255, 255, 0.08);
-}
-
-.anel-progresso {
-  stroke: var(--azul);
+.demo-chao {
+  stroke: rgba(147, 197, 253, 0.4);
+  stroke-width: 2;
   stroke-linecap: round;
 }
 
-.anel--descanso .anel-progresso,
-.anel--preparo .anel-progresso {
-  stroke: var(--suave);
+.demo-membro {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.anel b {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: min(48px, 8vh);
+.demo-membro--longe {
+  opacity: 0.45;
+}
+
+.demo-tronco {
+  fill: none;
+  stroke: #dbeafe;
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+
+.demo-cabeca {
+  fill: #dbeafe;
+}
+
+.demo figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.demo figcaption b {
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.demo-pontos {
+  display: flex;
+  gap: 5px;
+}
+
+.demo-pontos i {
+  width: 6px;
+  height: 6px;
+  background: rgba(183, 198, 232, 0.35);
+  border-radius: 3px;
+}
+
+.demo-pontos i.atual {
+  width: 18px;
+  background: var(--azul);
+}
+
+.palco-vazio .demo {
+  flex: none;
+  width: min(100%, 340px);
+  margin-top: 0;
+}
+
+.palco-vazio .demo-tela svg {
+  max-height: 24vh;
+}
+
+.player-dose {
+  margin: 8px 0;
+  color: var(--texto);
+  font-weight: 800;
+}
+
+.player-nota {
+  margin: 6px 0;
+  font-size: 12.5px;
+}
+
+.player-tempo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.player-tempo b {
+  min-width: 2.2ch;
+  font-size: 40px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
+  text-align: right;
+}
+
+.player-tempo strong,
+.player-tempo small {
+  display: block;
+}
+
+.player-tempo strong {
+  font-size: 17px;
+}
+
+.barra {
+  height: 7px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+.barra i {
+  display: block;
+  height: 100%;
+  background: var(--grad);
 }
 
 .player-titulo {
   color: var(--texto);
   font-size: 20px;
   font-weight: 800;
-}
-
-.player-como {
-  margin-top: 6px;
-  color: var(--suave);
-  font-size: 13px;
-  list-style: none;
 }
 
 .player .opcoes {
@@ -1590,6 +1707,15 @@ fieldset .opcoes {
   .faixa {
     font-size: 14px;
   }
+
+  .palco-vazio {
+    gap: 8px;
+  }
+
+  /* A Simetria tem a lista de passos embaixo, então o vídeo precisa ser menor. */
+  .tela-simetria .palco-vazio .demo-tela svg {
+    max-height: 17vh;
+  }
 }
 
 /* ---------- Celular deitado ---------- */
@@ -1630,13 +1756,51 @@ fieldset .opcoes {
   }
 
   .palco-vazio {
-    gap: 6px;
-    padding-top: 44px;
+    gap: 4px;
+    padding-top: 40px;
   }
 
   .palco-vazio .selo,
+  .palco-vazio .demo figcaption,
   .passos {
     display: none;
+  }
+
+  .palco-vazio .demo {
+    width: min(100%, 220px);
+  }
+
+  .demo-tela svg {
+    max-height: 38vh;
+  }
+
+  /* No treino, o vídeo fica ao lado dos controles em vez de em cima. */
+  .player[open] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: min-content;
+    column-gap: 16px;
+    width: min(780px, calc(100% - 16px));
+    padding: 12px 14px;
+  }
+
+  .player header,
+  .player-fim {
+    grid-column: 1 / -1;
+  }
+
+  .player .demo {
+    grid-column: 1;
+    grid-row: 2 / span 8;
+    align-self: start;
+  }
+
+  .player > :not(header, .demo, .player-fim) {
+    grid-column: 2;
+  }
+
+  .player .demo-tela svg {
+    max-height: 50vh;
   }
 
   /* Com o resultado na tela, os ângulos vão no próprio cartão e o mostrador sai. */
