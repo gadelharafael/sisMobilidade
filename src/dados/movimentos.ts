@@ -859,6 +859,276 @@ export const MOVIMENTOS = {
     },
   },
 
+  /* ---------------- yoga ---------------- */
+
+  // De frente, em pé: os braços sobem ao puxar o ar.
+  montanha: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Pés juntos, coluna longa', 900, 1200),
+      chave(1, 'Puxe o ar e suba', 2400, 300),
+      chave(1, 'Ombros longe das orelhas', 0, 1500),
+      chave(0, 'Solte o ar e desça', 2800, 300),
+    ],
+    desenhar: (p) => {
+      const braco = (lado: -1 | 1): Peca => {
+        const ombro: Ponto = [160 + lado * 17, 62]
+        const angulo = lado < 0 ? misturar(96, 262, p) : misturar(84, -82, p)
+        const cotovelo = polar(ombro, angulo, 27)
+        return membro(lado < 0 ? 'esq' : 'dir', ombro, cotovelo, polar(cotovelo, angulo, 25))
+      }
+      return [
+        membro('esq', [153, 110], [153, 145], [153, 179], [145, 180]),
+        membro('dir', [167, 110], [167, 145], [167, 179], [175, 180]),
+        membro('corpo', [153, 110], [167, 110]),
+        tronco([160, 110], [160, 62]),
+        membro('corpo', [143, 62], [177, 62]),
+        cabeca([160, 39]),
+        braco(-1),
+        braco(1),
+      ]
+    },
+  },
+
+  // De perfil: de quatro apoios, o quadril sobe formando um V.
+  cachorro: {
+    chao: 179,
+    chaves: [
+      chave(0, 'Comece em quatro apoios', 900, 900),
+      chave(1, 'Suba o quadril', 2000, 400),
+      chave(1, 'Joelhos podem dobrar', 0, 2000),
+      chave(0, 'Desça devagar', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const quadril = misturarPonto([140, 130], [150, 100], p)
+      const ombro = misturarPonto([188, 132], [186, 132], p)
+      const mao = misturarPonto([196, 178], [212, 178], p)
+      const tornozelo = misturarPonto([96, 176], [114, 174], p)
+      const joelho = p < 0.5 ? misturarPonto([140, 174], articulacao(quadril, tornozelo, 42, 40, -1), p * 2) : articulacao(quadril, tornozelo, 42, 40, -1)
+      return [
+        membro('apoio', quadril, joelho, tornozelo, somar(tornozelo, -8, 3)),
+        tronco(quadril, ombro),
+        cabeca(misturarPonto([210, 128], [192, 154], p)),
+        membro('corpo', ombro, misturarPonto(ombro, mao, 0.5), mao),
+      ]
+    },
+  },
+
+  // De perfil: passo largo, joelho da frente dobrado e braços ao alto.
+  guerreiro1: {
+    chao: 179,
+    chaves: [
+      chave(0, 'Um passo largo à frente', 900, 900),
+      chave(1, 'Dobre o joelho da frente', 2000, 400),
+      chave(1, 'Braços ao alto, respire', 0, 2200),
+      chave(0, 'Volte devagar', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const quadril = misturarPonto([154, 100], [166, 124], p)
+      const frente: Ponto = [206, 178]
+      const tras: Ponto = [104, 178]
+      const ombro = somar(quadril, 2, -47)
+      const angulo = misturar(80, -80, p)
+      const cotovelo = polar(ombro, angulo, 27)
+      return [
+        longe('apoio', quadril, articulacao(quadril, tras, 42, 40, -1), tras, somar(tras, -8, 3)),
+        tronco(quadril, ombro),
+        cabeca(somar(ombro, 2, -21)),
+        membro('dir', ...comPe(quadril, articulacao(quadril, frente, 42, 40, -1), frente)),
+        membro('corpo', ombro, cotovelo, polar(cotovelo, angulo, 25)),
+      ]
+    },
+  },
+
+  // De frente: pernas afastadas, um joelho dobrado e braços abertos.
+  guerreiro2: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Pés bem afastados', 900, 900),
+      chave(1, 'Dobre um dos joelhos', 2000, 400),
+      chave(1, 'Braços na linha dos ombros', 0, 2200),
+      chave(0, 'Estique e desça os braços', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const centro: Ponto = [misturar(160, 148, p), misturar(110, 124, p)]
+      const ombroE = somar(centro, -18, -49)
+      const ombroD = somar(centro, 18, -49)
+      const peE: Ponto = [96, 179]
+      const peD: Ponto = [226, 179]
+      const joelhoE = misturarPonto([126, 145], [98, 143], p)
+      const braco = (ombro: Ponto, angulo: number, cor: Cor): Peca => {
+        const cotovelo = polar(ombro, angulo, 27)
+        return membro(cor, ombro, cotovelo, polar(cotovelo, angulo, 25))
+      }
+      return [
+        membro('esq', somar(centro, -11, 0), joelhoE, peE, [peE[0] - 11, 180]),
+        membro('dir', somar(centro, 11, 0), misturarPonto(somar(centro, 11, 0), peD, 0.5), peD, [peD[0] + 9, 180]),
+        membro('corpo', somar(centro, -11, 0), somar(centro, 11, 0)),
+        tronco(centro, somar(centro, 0, -49)),
+        membro('corpo', ombroE, ombroD),
+        cabeca(somar(centro, -3 * p, -72)),
+        braco(ombroE, misturar(100, 180, p), 'esq'),
+        braco(ombroD, misturar(80, 0, p), 'dir'),
+      ]
+    },
+  },
+
+  // De frente: pernas esticadas, tronco inclina e a mão vai à canela.
+  triangulo: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Braços abertos', 900, 900),
+      chave(1, 'Incline para o lado', 2200, 400),
+      chave(1, 'Mão na canela, respire', 0, 2200),
+      chave(0, 'Suba devagar', 1800, 300),
+    ],
+    desenhar: (p) => {
+      const centro: Ponto = [160, 116]
+      const angulo = rad(-55 * p)
+      const girar = (dx: number, dy: number): Ponto => [
+        centro[0] + dx * Math.cos(angulo) - dy * Math.sin(angulo),
+        centro[1] + dx * Math.sin(angulo) + dy * Math.cos(angulo),
+      ]
+      const ombroE = girar(-17, -46)
+      const ombroD = girar(17, -46)
+      // Braços abertos que giram até ficar na vertical: um desce, o outro sobe.
+      const braco = (ombro: Ponto, graus: number, cor: Cor): Peca => membro(cor, ombro, polar(ombro, graus, 27), polar(ombro, graus, 52))
+      return [
+        membro('esq', [150, 116], [128, 148], [106, 179], [96, 180]),
+        membro('dir', [170, 116], [192, 148], [214, 179], [224, 180]),
+        membro('corpo', [150, 116], [170, 116]),
+        tronco(centro, girar(0, -46)),
+        membro('corpo', ombroE, ombroD),
+        cabeca(girar(0, -68)),
+        braco(ombroE, misturar(180, 95, p), 'esq'),
+        braco(ombroD, misturar(0, -85, p), 'dir'),
+      ]
+    },
+  },
+
+  // De frente: apoio em uma perna, o outro pé encosta na panturrilha.
+  arvore: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Perto de uma cadeira', 900, 900),
+      chave(1, 'Pé na panturrilha', 1800, 400),
+      chave(1, 'Olhe um ponto parado', 0, 2400),
+      chave(0, 'Desça o pé devagar', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const joelho = misturarPonto([151, 145], [124, 138], p)
+      const pe = misturarPonto([151, 179], [165, 152], p)
+      const braco = (lado: -1 | 1): Peca => {
+        const ombro: Ponto = [160 + lado * 17, 62]
+        const mao = misturarPonto([160 + lado * 24, 114], [160 + lado * 3, 90], p)
+        return membro(lado < 0 ? 'esq' : 'dir', ombro, somar(misturarPonto(ombro, mao, 0.5), lado * (4 + 10 * p), 2), mao)
+      }
+      return [
+        membro('dir', [167, 110], [167, 145], [167, 179], [176, 180]),
+        membro('esq', [153, 110], joelho, pe),
+        membro('corpo', [153, 110], [167, 110]),
+        tronco([160, 110], [160, 62]),
+        membro('corpo', [143, 62], [177, 62]),
+        cabeca([160, 39]),
+        braco(-1),
+        braco(1),
+      ]
+    },
+  },
+
+  // De perfil, de barriga para baixo, apoiado nos antebraços: só o peito sobe.
+  esfinge: {
+    chao: 177,
+    chaves: [
+      chave(0, 'Deite de barriga para baixo', 900, 900),
+      chave(1, 'Apoie os antebraços', 2000, 400),
+      chave(1, 'Peito sobe sem forçar', 0, 2200),
+      chave(0, 'Desça devagar', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const quadril: Ponto = [142, 172]
+      const ombro = misturarPonto([190, 171], [186, 143], p)
+      const cotovelo: Ponto = [190, 176]
+      return [
+        membro('apoio', quadril, [100, 175], [60, 176]),
+        tronco(quadril, ombro, misturarPonto([166, 172], [162, 164], p)),
+        cabeca(misturarPonto([212, 168], [199, 122], p)),
+        membro('dir', ombro, cotovelo, [222, 177]),
+      ]
+    },
+  },
+
+  // Visto de cima, deitado de costas: joelhos vão para um lado e depois para o outro.
+  torcao: {
+    chao: 190,
+    chaves: [
+      chave(0, 'Deitado, braços abertos', 900, 900),
+      chave(1, 'Joelhos para um lado', 2200, 400),
+      chave(1, 'Ombros no chão, respire', 0, 1800),
+      chave(0, 'Volte ao centro', 1600, 200),
+      chave(-1, 'Agora o outro lado', 2200, 1800),
+      chave(0, 'Volte ao centro', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const quadril: Ponto = [160, 100]
+      const joelho: Ponto = [186 - 14 * Math.abs(p), 100 + 52 * p]
+      const pe: Ponto = [160 - 8 * Math.abs(p), 100 + 66 * p]
+      return [
+        membro('corpo', [98, 100], [98, 36]),
+        membro('corpo', [98, 100], [98, 164]),
+        tronco([160, 100], [100, 100]),
+        cabeca([74, 100]),
+        membro('apoio', quadril, joelho, pe),
+        longe('apoio', somar(quadril, 0, 6), somar(joelho, -4, 6), somar(pe, -4, 6)),
+      ]
+    },
+  },
+
+  // De perfil, deitado com o quadril perto da parede e as pernas apoiadas nela.
+  'pernas-parede': {
+    chao: 178,
+    chaves: [
+      chave(0, 'Quadril perto da parede', 900, 900),
+      chave(1, 'Suba as pernas na parede', 2200, 400),
+      chave(1, 'Solte o corpo e respire', 0, 3000),
+      chave(0, 'Dobre os joelhos e desça', 1800, 300),
+    ],
+    desenhar: (p) => {
+      const quadril: Ponto = [200, 174]
+      const ombro: Ponto = [150, 174]
+      const joelho = misturarPonto([172, 138], [206, 134], p)
+      const pe = misturarPonto([196, 160], [208, 94], p)
+      return [
+        objeto([216, 40], [216, 184]),
+        tronco(quadril, ombro, [175, 174 - 4 * p]),
+        cabeca([127, 171]),
+        membro('apoio', quadril, joelho, pe, somar(pe, 4, -10)),
+        membro('corpo', ombro, [172, 180], [194, 180]),
+      ]
+    },
+  },
+
+  // De perfil, deitado: relaxamento com a respiração.
+  savasana: {
+    chao: 177,
+    chaves: [
+      chave(0, 'Deite e relaxe', 900, 1200),
+      chave(1, 'Puxe o ar devagar', 3200, 300),
+      chave(0, 'Solte o ar sem pressa', 4200, 600),
+    ],
+    desenhar: (p) => {
+      const quadril: Ponto = [170, 172]
+      const ombro: Ponto = [120, 172]
+      return [
+        longe('apoio', quadril, [212, 174], [252, 175]),
+        tronco(quadril, ombro, [145, 172 - 9 * p]),
+        cabeca([97, 168]),
+        membro('apoio', quadril, [214, 175], [255, 176], [258, 166]),
+        membro('dir', ombro, [146, 178], [172, 179]),
+      ]
+    },
+  },
+
   // De perfil, deitado: a barriga sobe ao puxar o ar.
   respiracao: {
     chao: 175,
