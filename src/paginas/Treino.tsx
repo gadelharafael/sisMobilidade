@@ -1,4 +1,4 @@
-// Aba do dia: o treino, a yoga e a respiração guiada, mais a semana e a meta.
+// Aba do dia: o treino, a força para os músculos, a yoga e a respiração, mais a semana e a meta.
 import { useState } from 'react'
 import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { EscalaDor } from '../componentes/EscalaDor.tsx'
@@ -10,21 +10,28 @@ import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { TECNICAS, type IdTecnica } from '../dados/respiracao.ts'
 import {
   diaDe,
+  DIVISOES,
   exercicio,
   META_SEMANAL,
+  minutosDoBloco,
   montarSessao,
   NOME_DIA,
+  nomeDaDivisao,
   planoDo,
+  planoMusculo,
   planoYoga,
+  proximaDivisao,
   segundosDe,
   type Bloco,
+  type Dia,
   type IdBloco,
+  type IdDivisao,
 } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
 import { falar } from '../lib/voz.ts'
 import { carregarModelo } from '../pose/modelo.ts'
 
-type Modo = 'treino' | 'yoga' | 'respirar'
+type Modo = 'treino' | 'musculo' | 'yoga' | 'respirar'
 
 const MODOS: { id: Modo; nome: string; rodape: string; fontes: string; base: string[] }[] = [
   {
@@ -42,6 +49,23 @@ const MODOS: { id: Modo; nome: string; rodape: string; fontes: string; base: str
       'Caminhe 7 mil passos por dia',
       'Dor aumentando? Pare',
       'Confira o elástico antes',
+    ],
+  },
+  {
+    id: 'musculo',
+    nome: 'Músculo',
+    rodape: 'No lugar do treino do dia',
+    fontes: 'Fontes: ACSM 2026, Morton 2018',
+    base: [
+      'Músculo: ~10 séries/semana',
+      'Cada grupo 2 vezes por semana',
+      'O treino do dia dá a 2ª vez',
+      'Elástico e peso do corpo valem',
+      'Aumente a carga aos poucos',
+      'Proteína: 1,6 g/kg por dia',
+      'Doença nos rins? Pergunte',
+      'Começando? Faça só 3 séries',
+      'Ombro doeu? Troque o exercício',
     ],
   },
   {
@@ -89,7 +113,10 @@ const ICONES: Record<IdBloco, NomeIcone> = {
   emPe: 'accessibility_new',
   chao: 'spa',
   relaxar: 'bedtime',
+  musculo: 'fitness_center',
 }
+
+const ICONES_DIVISAO: Record<IdDivisao, NomeIcone> = { peito: 'fitness_center', costas: 'accessibility_new', bracos: 'front_hand', pernas: 'directions_walk' }
 
 const ICONES_RESPIRACAO: Record<IdTecnica, NomeIcone> = { suspiro: 'air', lenta: 'spa', quadrada: 'timer', barriga: 'self_improvement' }
 const DURACOES = [3, 5, 10]
@@ -109,6 +136,14 @@ function resumoDaSemana(treinos: TreinoSalvo[], hoje: Date) {
     minutos: daSemana.reduce((total, t) => total + (t.minutos ?? 0), 0),
     feitos: new Set(daSemana.filter((t) => t.exercicio.startsWith('Treino')).map((t) => naSemana(new Date(t.data)))),
   }
+}
+
+/** Plano e nome de cada tipo de sessão; com dor forte, só o leve. */
+function dadosDaSessao({ modo, leve, divisao }: { modo: Modo; leve: boolean; divisao: IdDivisao }, dia: Dia) {
+  if (modo === 'yoga') return { plano: planoYoga(leve), nome: leve ? 'Yoga leve' : 'Yoga', yoga: true }
+  if (leve) return { plano: planoDo(dia, true), nome: 'Treino leve' }
+  if (modo === 'musculo') return { plano: planoMusculo(divisao), nome: nomeDaDivisao(divisao), musculo: true }
+  return { plano: planoDo(dia), nome: `Treino ${dia === 'R' ? 'de recuperação' : dia}` }
 }
 
 function PreviaBloco({ bloco, aoFechar }: { bloco: Bloco; aoFechar: () => void }) {
@@ -144,7 +179,8 @@ export function PaginaTreino() {
   const [checando, setChecando] = useState(false)
   const [verBase, setVerBase] = useState(false)
   const [dor, setDor] = useState<number | null>(null)
-  const [sessao, setSessao] = useState<{ yoga: boolean; leve: boolean } | null>(null)
+  const [sessao, setSessao] = useState<{ modo: Modo; leve: boolean; divisao: IdDivisao } | null>(null)
+  const [escolhida, setEscolhida] = useState<IdDivisao | null>(null)
   const [tecnica, setTecnica] = useState(TECNICAS[0])
   const [duracao, setDuracao] = useState(5)
   const [respirando, setRespirando] = useState(false)
@@ -152,7 +188,9 @@ export function PaginaTreino() {
   const hoje = new Date()
   const dia = diaDe(hoje)
   const info = MODOS.find((m) => m.id === modo)!
-  const plano = modo === 'yoga' ? planoYoga() : planoDo(dia)
+  // Sem escolha, sugere a divisão que vem depois da última feita.
+  const divisao = escolhida ?? proximaDivisao(treinos.map((t) => t.exercicio))
+  const plano = modo === 'yoga' ? planoYoga() : modo === 'musculo' ? planoMusculo(divisao) : planoDo(dia)
   const minutos = modo === 'respirar' ? duracao : Math.round(segundosDe(montarSessao(plano)) / 60)
   const semana = resumoDaSemana(treinos, hoje)
   const forte = dor !== null && dor >= 6
@@ -164,7 +202,7 @@ export function PaginaTreino() {
     falar(modo === 'yoga' ? 'Preparando a yoga.' : 'Preparando o treino.')
     if (dor !== null) atualizar((d) => ({ ...d, dores: [...d.dores, { ...carimbo(), nota: dor }] }))
     setChecando(false)
-    setSessao({ yoga: modo === 'yoga', leve: forte })
+    setSessao({ modo, leve: forte, divisao })
   }
 
   const comecarRespiracao = () => {
@@ -186,7 +224,9 @@ export function PaginaTreino() {
         <p>
           {modo === 'treino'
             ? `${DIAS[hoje.getDay()]} · ${NOME_DIA[dia]}`
-            : modo === 'yoga'
+            : modo === 'musculo'
+              ? 'Força para crescer, 4 séries'
+              : modo === 'yoga'
               ? 'Posturas suaves, com voz'
               : 'Sentado ou deitado, sem pressa'}
         </p>
@@ -210,7 +250,38 @@ export function PaginaTreino() {
         </section>
       ) : null}
 
-      {modo === 'respirar' ? (
+      {modo === 'musculo' ? (
+        <>
+          <ul className="blocos">
+            {DIVISOES.map((d) => (
+              <li key={d.id}>
+                <button className="cartao bloco" aria-pressed={divisao === d.id} onClick={() => setEscolhida(d.id)}>
+                  <span className="selo">
+                    <Icone nome={ICONES_DIVISAO[d.id]} tamanho={20} />
+                  </span>
+                  <span>
+                    <b>{d.nome}</b>
+                    <small>{d.resumo}</small>
+                  </span>
+                  {divisao === d.id ? <Icone nome="check_circle" /> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="duracoes">
+            <button
+              className="chip"
+              onClick={() => {
+                const principal = plano.find((b) => b.id === 'musculo')!
+                falar(MOVIMENTOS[exercicio(principal.exercicios[0]).movimento].chaves[0].legenda)
+                setPrevia(principal)
+              }}
+            >
+              Ver os vídeos
+            </button>
+          </div>
+        </>
+      ) : modo === 'respirar' ? (
         <>
           <ul className="blocos">
             {TECNICAS.map((t) => (
@@ -254,7 +325,7 @@ export function PaginaTreino() {
                 <span>
                   <b>{b.nome}</b>
                   <small>
-                    {Math.round((b.voltas * b.exercicios.length * (b.trabalho + b.descanso)) / 60)} min ·{' '}
+                    {minutosDoBloco(b)} min ·{' '}
                     {b.exercicios.length}{' '}
                     {modo === 'yoga'
                       ? b.exercicios.length === 1
@@ -283,7 +354,7 @@ export function PaginaTreino() {
           if (personal) carregarModelo().catch(() => {})
         }}
       >
-        <Icone nome="play_arrow" /> {modo === 'treino' ? 'Começar treino' : modo === 'yoga' ? 'Começar yoga' : 'Começar'} · {minutos} min
+        <Icone nome="play_arrow" /> {modo === 'yoga' ? 'Começar yoga' : modo === 'respirar' ? 'Começar' : 'Começar treino'} · {minutos} min
       </button>
       <div className="rodape-treino">
         <p className="nota">{info.rodape}</p>
@@ -316,7 +387,7 @@ export function PaginaTreino() {
       ) : null}
 
       {verBase ? (
-        <Janela titulo={modo === 'treino' ? 'Base do treino' : modo === 'yoga' ? 'Base da yoga' : 'Base da respiração'} aoFechar={() => setVerBase(false)}>
+        <Janela titulo={modo === 'treino' ? 'Base do treino' : modo === 'musculo' ? 'Base da força' : modo === 'yoga' ? 'Base da yoga' : 'Base da respiração'} aoFechar={() => setVerBase(false)}>
           <ul className="base">
             {info.base.map((linha) => (
               <li key={linha}>
@@ -330,12 +401,7 @@ export function PaginaTreino() {
       ) : null}
 
       {sessao ? (
-        <TreinoPlayer
-          plano={sessao.yoga ? planoYoga(sessao.leve) : planoDo(dia, sessao.leve)}
-          nome={sessao.yoga ? (sessao.leve ? 'Yoga leve' : 'Yoga') : sessao.leve ? 'Treino leve' : `Treino ${dia === 'R' ? 'de recuperação' : dia}`}
-          yoga={sessao.yoga}
-          aoFechar={() => setSessao(null)}
-        />
+        <TreinoPlayer {...dadosDaSessao(sessao, dia)} aoFechar={() => setSessao(null)} />
       ) : null}
 
       {respirando ? <Respiracao tecnica={tecnica} minutos={duracao} aoFechar={() => setRespirando(false)} /> : null}

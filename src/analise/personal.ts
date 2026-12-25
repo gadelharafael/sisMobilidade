@@ -406,6 +406,105 @@ const passoLateral: Avaliador = {
   },
 }
 
+/* ---------------- força: peito, ombros e braços ---------------- */
+
+/** Mãos à frente do peito: conta quando os braços se fecham. */
+const crucifixo: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.65,
+  incompleta: 'Feche mais os braços',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD)) return null
+    const largura = Math.abs(c.ombroE.x - c.ombroD.x) || 1
+    const t = troncoDe(c)
+    const fase = limitar((2.4 - Math.abs(c.punhoE.x - c.punhoD.x) / largura) / 1.8)
+    const centro = meio(c.ombroE, c.ombroD).x
+    const E = Math.abs(c.punhoE.x - centro)
+    const D = Math.abs(c.punhoD.x - centro)
+    let erro: string | null = null
+    if (Math.max(c.punhoE.y - c.ombroE.y, c.punhoD.y - c.ombroD.y) > t * 0.55) erro = 'Mãos na altura do peito'
+    else if (fase < 0.4 && Math.min(E, D) / Math.max(E, D) < 0.72) erro = 'Abra os dois lados igual'
+    return { erro, fase, lados: fase < 0.3 ? { E, D } : undefined }
+  },
+}
+
+const desenvolvimento: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Estique até o alto',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD)) return null
+    const t = troncoDe(c)
+    const E = (c.ombroE.y - c.punhoE.y) / t
+    const D = (c.ombroD.y - c.punhoD.y) / t
+    const fase = limitar((E + D) / 2 / 0.85)
+    let erro: string | null = null
+    if (Math.abs(inclinacaoLateral(c)) > 8) erro = 'Tronco reto'
+    else if (Math.abs(E - D) > 0.28) erro = 'Suba os dois juntos'
+    return { erro, fase, lados: fase > 0.6 ? { E: limitar(E), D: limitar(D) } : undefined }
+  },
+}
+
+const elevacaoLateral: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.8,
+  incompleta: 'Suba até o ombro',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.quadrilE, c.quadrilD, c.punhoE, c.punhoD)) return null
+    const t = troncoDe(c)
+    // 0 = mãos no quadril, 1 = mãos na altura dos ombros.
+    const E = (c.quadrilE.y - c.punhoE.y) / t
+    const D = (c.quadrilD.y - c.punhoD.y) / t
+    const fase = limitar((E + D) / 2)
+    let erro: string | null = null
+    if (Math.max(E, D) > 1.25) erro = 'Não passe do ombro'
+    else if (Math.abs(inclinacaoLateral(c)) > 8) erro = 'Tronco reto'
+    else if (Math.abs(E - D) > 0.22) erro = 'Suba os dois juntos'
+    return { erro, fase, lados: fase > 0.7 ? { E: limitar(E), D: limitar(D) } : undefined }
+  },
+}
+
+/** Tríceps puxando de cima: o braço fica colado no corpo e só o cotovelo estica. */
+const tricepsPorta: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Estique os braços',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    let erro: string | null = null
+    if (Math.abs(p.cotovelo.x - p.ombro.x) > troncoDe(c) * 0.35) erro = 'Cotovelos junto ao corpo'
+    else if (Math.abs(anguloDaVertical(p.quadril, p.ombro)) > 25) erro = 'Tronco reto'
+    return { erro, fase: limitar((anguloArticular(p.ombro, p.cotovelo, p.punho) - 85) / 75) }
+  },
+}
+
+/** Tríceps acima da cabeça: cotovelos apontando para cima e lombar parada. */
+const tricepsFrances: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.7,
+  incompleta: 'Estique os braços',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    const sentido = Math.sign(c.nariz.x - p.ombro.x) || 1
+    let erro: string | null = null
+    if (p.cotovelo.y > p.ombro.y) erro = 'Cotovelos para o alto'
+    else if (-anguloDaVertical(p.quadril, p.ombro) * sentido > 10) erro = 'Sem arquear a lombar'
+    return { erro, fase: limitar((anguloArticular(p.ombro, p.cotovelo, p.punho) - 80) / 80) }
+  },
+}
+
 /* ---------------- posturas de yoga (todas de sustentação) ---------------- */
 
 const dobraDoJoelho = (c: Corpo, l: 'E' | 'D') => anguloArticular(c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`])
@@ -551,6 +650,13 @@ export const AVALIADORES: Partial<Record<IdExercicio, Avaliador>> = {
   guerreiro1,
   cachorro,
   ponteYoga: ponteParada,
+  crucifixo,
+  desenvolvimento,
+  elevacaoLateral,
+  tricepsPorta,
+  tricepsFrances,
+  flexaoFechada: flexao,
+  roscaMartelo: rosca,
 }
 
 /* ---------------- acompanhamento ao longo do tempo ---------------- */

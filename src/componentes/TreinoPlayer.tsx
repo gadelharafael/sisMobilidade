@@ -21,8 +21,9 @@ import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
-/** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta. */
-type Props = { plano: Bloco[]; nome: string; yoga?: boolean; aoFechar: () => void }
+/** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta;
+ * no treino de músculo ela conta as séries e sugere quando aumentar a carga. */
+type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; aoFechar: () => void }
 type Registro = { nome: string; reps: number; certas: number; simetria: Simetria | null }
 type Visao = { situacao: Situacao; aviso: string; reps: number; simetria: number | null }
 
@@ -49,7 +50,7 @@ function resumir(registros: Registro[]) {
   }
 }
 
-export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
+export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFechar }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [etapas] = useState(() => montarSessao(plano))
@@ -70,6 +71,8 @@ export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
   const feito = segundosDe(etapas.slice(0, passo.indice)) + (etapa ? passo.decorrido / 1000 : 0)
   const metade = etapa?.tipo === 'trabalho' && passo.decorrido >= etapa.segundos * 500
   const contagem = etapa?.tipo === 'trabalho' && restante === 3
+  const serie = musculo && etapa?.bloco.id === 'musculo'
+  const reta = serie && etapa?.tipo === 'trabalho' && restante === 10
   const comCamera = personal && !fim
 
   const treinadorRef = useRef(novoTreinador())
@@ -147,6 +150,12 @@ export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
         registrosRef.current = [...registrosRef.current, { nome: feitoEx.nome, reps: t.reps, certas: t.certas, simetria }]
       }
       if (simetria) comentario = `${falaDaSimetria(simetria)} `
+      // Na força, diz quantas saíram; muitas repetições pedem mais resistência.
+      if (musculo && anterior.bloco.id === 'musculo' && t.reps > 0) {
+        const porVez = feitoEx.porLado ? t.reps / 2 : t.reps
+        const carga = porVez >= 15 ? ` ${feitoEx.progredir ?? 'Sobrou força? Use um elástico mais forte.'}` : ''
+        comentario = `${t.reps} repetições.${carga} ${comentario}`
+      }
     }
     anteriorRef.current = passo.indice
     treinadorRef.current = novoTreinador()
@@ -176,6 +185,10 @@ export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
   useEffect(() => {
     if (contagem) falar('Três, dois, um.')
   }, [contagem])
+
+  useEffect(() => {
+    if (reta) falarSeLivre('Dez segundos. Força!')
+  }, [reta])
 
   // Na yoga, um lembrete de respiração de tempos em tempos, quando a voz está livre.
   const respiro = yoga && etapa?.tipo === 'trabalho' ? Math.floor(passo.decorrido / 1000 / 20) : 0
@@ -214,7 +227,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
         {
           ...carimbo(),
           exercicio: nome,
-          detalhe: resumo.simetria === null ? `${minutos} min` : `${minutos} min · simetria ${resumo.simetria}%`,
+          detalhe: [`${minutos} min`, musculo && resumo.reps ? `${resumo.reps} reps` : '', resumo.simetria === null ? '' : `simetria ${resumo.simetria}%`].filter(Boolean).join(' · '),
           // A meta de 150 minutos é de atividade moderada; a yoga suave é leve.
           minutos: yoga ? undefined : minutos,
           simetria: resumo.simetria ?? undefined,
@@ -257,7 +270,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
           <h2 id="treino-titulo">{etapa ? etapa.bloco.nome : yoga ? 'Yoga' : 'Treino do dia'}</h2>
           {etapa && etapa.bloco.voltas > 1 ? (
             <small>
-              Volta {etapa.volta} de {etapa.bloco.voltas}
+              {serie ? 'Série' : 'Volta'} {etapa.volta} de {etapa.bloco.voltas}
             </small>
           ) : null}
         </div>

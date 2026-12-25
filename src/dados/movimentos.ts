@@ -556,6 +556,163 @@ export const MOVIMENTOS = {
     },
   },
 
+  // De frente: o elástico passa por trás e as mãos se juntam à frente do peito.
+  crucifixo: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Elástico atrás das costas', 900, 900),
+      chave(1, 'Feche os braços à frente', 1200, 300),
+      chave(1, 'Aperte o peito', 0, 1100),
+      chave(0, 'Abra devagar', 1400, 300),
+    ],
+    desenhar: (p) => {
+      const ombroE: Ponto = [142, 62]
+      const ombroD: Ponto = [178, 62]
+      const maoE = misturarPonto([98, 66], [154, 76], p)
+      const maoD = misturarPonto([222, 66], [166, 76], p)
+      return [
+        ...pernasDeFrente(),
+        elastico(maoE, [146, 70], [174, 70], maoD),
+        tronco([160, 110], [160, 62]),
+        membro('corpo', ombroE, ombroD),
+        cabeca([160, 39]),
+        membro('esq', ombroE, misturarPonto([118, 68], [128, 86], p), maoE),
+        membro('dir', ombroD, misturarPonto([202, 68], [192, 86], p), maoD),
+      ]
+    },
+  },
+
+  // De frente, pisando no elástico: empurra dos ombros até o alto.
+  desenvolvimento: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Mãos na altura dos ombros', 900, 900),
+      chave(1, 'Empurre para o alto', 1200, 300),
+      chave(1, 'Sem arquear a lombar', 0, 1000),
+      chave(0, 'Desça devagar', 1400, 300),
+    ],
+    desenhar: (p) => {
+      const ombroE: Ponto = [142, 62]
+      const ombroD: Ponto = [178, 62]
+      const maoE = misturarPonto([126, 58], [140, 9], p)
+      const maoD = misturarPonto([194, 58], [180, 9], p)
+      return [
+        ...pernasDeFrente(),
+        tronco([160, 110], [160, 62]),
+        membro('corpo', ombroE, ombroD),
+        cabeca([160, 39]),
+        elastico([147, 182], maoE),
+        elastico([173, 182], maoD),
+        membro('esq', ombroE, misturarPonto([122, 84], [132, 35], p), maoE),
+        membro('dir', ombroD, misturarPonto([198, 84], [188, 35], p), maoD),
+      ]
+    },
+  },
+
+  // De frente, pisando no elástico: braços sobem abertos até os ombros.
+  'elevacao-lateral': {
+    chao: 181,
+    chaves: [
+      chave(0, 'Pés sobre o elástico', 900, 900),
+      chave(1, 'Suba até a linha do ombro', 1300, 300),
+      chave(1, 'Cotovelos quase esticados', 0, 1000),
+      chave(0, 'Desça devagar', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const ombroE: Ponto = [142, 62]
+      const ombroD: Ponto = [178, 62]
+      const maoE = polar(ombroE, misturar(98, 183, p), 51)
+      const maoD = polar(ombroD, misturar(82, -3, p), 51)
+      return [
+        ...pernasDeFrente(),
+        tronco([160, 110], [160, 62]),
+        membro('corpo', ombroE, ombroD),
+        cabeca([160, 39]),
+        elastico([147, 182], maoE),
+        elastico([173, 182], maoD),
+        membro('esq', ombroE, misturarPonto(ombroE, maoE, 0.52), maoE),
+        membro('dir', ombroD, misturarPonto(ombroD, maoD, 0.52), maoD),
+      ]
+    },
+  },
+
+  // De perfil: elástico preso no alto da porta, só os cotovelos esticam.
+  'triceps-porta': {
+    chao: 181,
+    chaves: [
+      chave(0, 'Elástico no alto da porta', 900, 900),
+      chave(1, 'Estique os cotovelos', 1100, 300),
+      chave(1, 'Cotovelos junto ao corpo', 0, 1000),
+      chave(0, 'Volte devagar', 1400, 300),
+    ],
+    desenhar: (p) => {
+      const quadril: Ponto = [150, 100]
+      const ombro: Ponto = [154, 55]
+      const cotovelo: Ponto = [157, 82]
+      const mao = polar(cotovelo, misturar(-42, 78, p), 25)
+      return [
+        objeto([212, 6], [212, 181]),
+        longe('apoio', quadril, [146, 140], [144, 179], [155, 180]),
+        tronco(quadril, ombro),
+        cabeca([157, 33]),
+        membro('apoio', quadril, [154, 140], [154, 179], [165, 180]),
+        elastico([210, 12], mao),
+        membro('dir', ombro, cotovelo, mao),
+      ]
+    },
+  },
+
+  // De perfil: mãos atrás da cabeça, esticam para o alto.
+  'triceps-frances': {
+    chao: 181,
+    chaves: [
+      chave(0, 'Mãos atrás da cabeça', 900, 900),
+      chave(1, 'Estique para o alto', 1100, 300),
+      chave(1, 'Barriga firme, sem arquear', 0, 1000),
+      chave(0, 'Desça devagar', 1400, 300),
+    ],
+    desenhar: (p) => {
+      const quadril: Ponto = [160, 104]
+      const ombro: Ponto = [160, 60]
+      const cotovelo: Ponto = [169, 34]
+      const mao = polar(cotovelo, misturar(148, 282, p), 25)
+      return [
+        longe('apoio', quadril, [154, 143], [146, 179], [157, 180]),
+        tronco(quadril, ombro),
+        cabeca([157, 39]),
+        membro('apoio', quadril, [168, 142], [172, 179], [183, 180]),
+        elastico([146, 182], mao),
+        membro('dir', ombro, cotovelo, mao),
+      ]
+    },
+  },
+
+  // De perfil, apoiado numa cadeira: sobe na ponta dos pés.
+  panturrilha: {
+    chao: 181,
+    chaves: [
+      chave(0, 'Apoie-se numa cadeira', 900, 900),
+      chave(1, 'Suba na ponta dos pés', 1000, 300),
+      chave(1, 'Segure no alto', 0, 900),
+      chave(0, 'Desça devagar', 1600, 300),
+    ],
+    desenhar: (p) => {
+      const sobe = 11 * p
+      const quadril: Ponto = [160, 100 - sobe]
+      const ombro: Ponto = [161, 54 - sobe]
+      const tornozelo: Ponto = [160, 176 - sobe]
+      return [
+        objeto([196, 82], [196, 181]),
+        objeto([196, 136], [222, 136], [222, 181]),
+        longe('apoio', quadril, [154, 138 - sobe], [152, 176 - sobe], [164, 181]),
+        tronco(quadril, ombro),
+        cabeca([163, 32 - sobe]),
+        membro('apoio', quadril, [162, 138 - sobe], tornozelo, [175, 181]),
+        braco('dir', ombro, [195, 84], 1),
+      ]
+    },
+  },
+
   // De perfil, segurando numa cadeira: passo para trás e desce.
   afundo: {
     chao: 179,

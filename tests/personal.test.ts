@@ -144,6 +144,35 @@ test('na árvore, só aprova com um pé fora do chão', () => {
   assert.equal(treinar('arvore', parado(emPe({ ...pernas, joelhoE: [480, 900], tornozeloE: [335, 960] }))).t.situacao, 'certo')
 })
 
+/** De perfil, olhando para a direita: o punho gira em volta do cotovelo. */
+const noTriceps = (p: number, cotovelo: [number, number] = [370, 520]) => {
+  const angulo = ((-25 + 110 * p) * Math.PI) / 180
+  return corpo({
+    nariz: [400, 330],
+    ombroE: [360, 400],
+    cotoveloE: cotovelo,
+    punhoE: [cotovelo[0] + 115 * Math.cos(angulo), cotovelo[1] + 115 * Math.sin(angulo)],
+    quadrilE: [360, 660],
+  })
+}
+
+test('no tríceps, conta as repetições e pede o cotovelo junto ao corpo', () => {
+  const bom = treinar('tricepsPorta', [0, 1, 2, 3].flatMap(() => vaiEVolta(30, 15, (p) => noTriceps(p))))
+  assert.equal(bom.t.reps, 4)
+  assert.equal(bom.t.certas, 4)
+  const solto = treinar('tricepsPorta', vaiEVolta(30, 60, (p) => noTriceps(p, [480, 500])))
+  assert.ok(solto.textos.includes('Cotovelos junto ao corpo'), solto.textos.join(' | '))
+})
+
+test('no desenvolvimento, conta cada vez que os dois braços chegam ao alto', () => {
+  const quadros = [0, 1, 2].flatMap(() =>
+    vaiEVolta(30, 15, (p) => frente({ punhoE: [470 - 30 * p, 400 - 230 * p], punhoD: [250 + 30 * p, 400 - 230 * p] })),
+  )
+  const { t } = treinar('desenvolvimento', quadros)
+  assert.equal(t.reps, 3)
+  assert.equal(t.certas, 3)
+})
+
 test('toda frase do personal cabe em uma linha', () => {
   for (const id of Object.keys(AVALIADORES)) {
     assert.ok(id in EXERCICIOS_TREINO, `${id} não existe no treino`)

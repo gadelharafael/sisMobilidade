@@ -11,6 +11,8 @@ export type ExercicioTreino = {
   dicas: [string, string, string]
   /** Na metade do tempo, troca de lado. */
   porLado?: boolean
+  /** O que dizer quando saem muitas repetições (treino de músculo). */
+  progredir?: string
 }
 
 export const EXERCICIOS_TREINO = {
@@ -61,6 +63,7 @@ export const EXERCICIOS_TREINO = {
     movimento: 'afundo',
     dicas: ['Segure numa cadeira firme', 'Passo para trás e desça', 'Joelho da frente estável'],
     porLado: true,
+    progredir: 'Sobrou força? Desça mais devagar.',
   },
   bomDia: {
     nome: 'Bom-dia com elástico',
@@ -71,6 +74,7 @@ export const EXERCICIOS_TREINO = {
     nome: 'Flexão inclinada',
     movimento: 'flexao',
     dicas: ['Mãos numa mesa bem firme', 'Corpo reto até o calcanhar', 'Desça o peito e empurre'],
+    progredir: 'Sobrou força? Use um apoio mais baixo.',
   },
   remadaElastico: {
     nome: 'Remada com elástico',
@@ -177,6 +181,50 @@ export const EXERCICIOS_TREINO = {
     dicas: ['Mãos na barriga', 'Puxe o ar pelo nariz', 'Solte devagar pela boca'],
   },
 
+  /* ---------------- força e crescimento ---------------- */
+
+  crucifixo: {
+    nome: 'Crucifixo com elástico',
+    movimento: 'crucifixo',
+    dicas: ['Elástico atrás das costas', 'Cotovelos um pouco dobrados', 'Junte as mãos e aperte'],
+  },
+  desenvolvimento: {
+    nome: 'Desenvolvimento',
+    movimento: 'desenvolvimento',
+    dicas: ['Pise no meio do elástico', 'Empurre até o alto', 'Barriga firme, sem arquear'],
+  },
+  elevacaoLateral: {
+    nome: 'Elevação lateral',
+    movimento: 'elevacao-lateral',
+    dicas: ['Pise no elástico', 'Suba até a linha dos ombros', 'Desça em três segundos'],
+  },
+  tricepsPorta: {
+    nome: 'Tríceps na porta',
+    movimento: 'triceps-porta',
+    dicas: ['Prenda o elástico no alto', 'Cotovelos parados ao lado', 'Estique e volte devagar'],
+  },
+  tricepsFrances: {
+    nome: 'Tríceps francês',
+    movimento: 'triceps-frances',
+    dicas: ['Mãos atrás da cabeça', 'Cotovelos apontando ao alto', 'Não arqueie a lombar'],
+  },
+  flexaoFechada: {
+    nome: 'Flexão mãos juntas',
+    movimento: 'flexao',
+    dicas: ['Mãos juntas numa mesa firme', 'Cotovelos rente ao corpo', 'Empurre até esticar'],
+    progredir: 'Sobrou força? Use um apoio mais baixo.',
+  },
+  roscaMartelo: {
+    nome: 'Rosca martelo',
+    movimento: 'rosca',
+    dicas: ['Polegar voltado para cima', 'Cotovelos junto ao corpo', 'Desça em três segundos'],
+  },
+  panturrilha: {
+    nome: 'Panturrilha em pé',
+    movimento: 'panturrilha',
+    dicas: ['Apoie-se numa cadeira', 'Suba na ponta dos pés', 'Desça até o calcanhar'],
+  },
+
   /* ---------------- posturas de yoga ---------------- */
 
   montanha: {
@@ -245,7 +293,7 @@ export type IdExercicio = keyof typeof EXERCICIOS_TREINO
 
 export const exercicio = (id: IdExercicio): ExercicioTreino => EXERCICIOS_TREINO[id]
 
-export type IdBloco = 'aquecimento' | 'forca' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar'
+export type IdBloco = 'aquecimento' | 'forca' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar' | 'musculo'
 
 export type Bloco = {
   id: IdBloco
@@ -254,6 +302,8 @@ export type Bloco = {
   ritmo: string
   exercicios: IdExercicio[]
   trabalho: number
+  /** Tempo maior para os exercícios de um lado por vez. */
+  trabalhoPorLado?: number
   descanso: number
   voltas: number
 }
@@ -395,6 +445,92 @@ export function planoYoga(leve = false): Bloco[] {
   return leve ? [chegada, chao, relaxar] : [chegada, emPe, chao, relaxar]
 }
 
+/* ---------------- força e crescimento ---------------- */
+
+export type IdDivisao = 'peito' | 'costas' | 'bracos' | 'pernas'
+
+export const DIVISOES: { id: IdDivisao; nome: string; resumo: string; exercicios: IdExercicio[] }[] = [
+  {
+    id: 'peito',
+    nome: 'Peito e tríceps',
+    resumo: 'Flexão, supino, crucifixo',
+    exercicios: ['flexao', 'tricepsPorta', 'empurrar', 'tricepsFrances', 'crucifixo', 'flexaoFechada'],
+  },
+  {
+    id: 'costas',
+    nome: 'Costas e bíceps',
+    resumo: 'Puxada, remada, rosca',
+    exercicios: ['puxada', 'rosca', 'remadaElastico', 'roscaMartelo', 'abertura', 'perdigueiro'],
+  },
+  {
+    id: 'bracos',
+    nome: 'Ombros e braços',
+    resumo: 'Ombro, bíceps e tríceps',
+    exercicios: ['desenvolvimento', 'rosca', 'tricepsPorta', 'elevacaoLateral', 'roscaMartelo', 'tricepsFrances'],
+  },
+  {
+    id: 'pernas',
+    nome: 'Pernas e glúteos',
+    resumo: 'Agachamento, ponte, afundo',
+    exercicios: ['agachamentoElastico', 'ponteElastico', 'afundo', 'bomDia', 'passoElastico', 'panturrilha'],
+  },
+]
+
+/** Nome que vai para o histórico; começa com "Treino" para contar na semana. */
+export const nomeDaDivisao = (id: IdDivisao) => `Treino ${DIVISOES.find((d) => d.id === id)!.nome.toLowerCase()}`
+
+/** A próxima da fila depois da última feita. */
+export function proximaDivisao(historico: string[]): IdDivisao {
+  for (let i = historico.length - 1; i >= 0; i--) {
+    const feita = DIVISOES.findIndex((d) => nomeDaDivisao(d.id) === historico[i])
+    if (feita >= 0) return DIVISOES[(feita + 1) % DIVISOES.length].id
+  }
+  return DIVISOES[0].id
+}
+
+/**
+ * Força e crescimento, cerca de 45 minutos. Quatro séries por exercício, alternando os músculos:
+ * enquanto um trabalha o outro descansa. Fica perto das 10 séries por músculo por semana que o
+ * resumo do ACSM 2026 indica para crescer, com elástico e peso do corpo.
+ */
+export function planoMusculo(id: IdDivisao): Bloco[] {
+  const divisao = DIVISOES.find((d) => d.id === id)!
+  const aquecimento: Bloco = {
+    id: 'aquecimento',
+    nome: 'Aquecimento',
+    ritmo: 'Leve e sem pressa',
+    exercicios: ['marcha', 'circulos', 'gatoCamelo', 'inclinacao'],
+    trabalho: 45,
+    descanso: 10,
+    voltas: 1,
+  }
+  const principal: Bloco = {
+    id: 'musculo',
+    nome: divisao.nome,
+    ritmo: 'Pare 1 a 2 reps da falha',
+    exercicios: divisao.exercicios,
+    trabalho: 45,
+    trabalhoPorLado: 70,
+    descanso: 50,
+    voltas: 4,
+  }
+  const volta: Bloco = {
+    id: 'volta',
+    nome: 'Volta à calma',
+    ritmo: 'Relaxe e respire',
+    exercicios: ['crianca', 'figura4', 'respiracao'],
+    trabalho: 45,
+    descanso: 10,
+    voltas: 1,
+  }
+  return [aquecimento, principal, volta]
+}
+
+export const segundosDoTrabalho = (b: Bloco, id: IdExercicio) => (b.trabalhoPorLado && exercicio(id).porLado ? b.trabalhoPorLado : b.trabalho)
+
+export const minutosDoBloco = (b: Bloco) =>
+  Math.round((b.voltas * b.exercicios.reduce((total, id) => total + segundosDoTrabalho(b, id) + b.descanso, 0)) / 60)
+
 export type Etapa = {
   tipo: 'preparo' | 'trabalho' | 'descanso'
   segundos: number
@@ -410,7 +546,7 @@ export function montarSessao(plano: Bloco[]): Etapa[] {
     for (let volta = 1; volta <= bloco.voltas; volta++) {
       for (const id of bloco.exercicios) {
         if (etapas.length > 1) etapas.push({ tipo: 'descanso', segundos: bloco.descanso, exercicio: id, bloco, volta })
-        etapas.push({ tipo: 'trabalho', segundos: bloco.trabalho, exercicio: id, bloco, volta })
+        etapas.push({ tipo: 'trabalho', segundos: segundosDoTrabalho(bloco, id), exercicio: id, bloco, volta })
       }
     }
   }
