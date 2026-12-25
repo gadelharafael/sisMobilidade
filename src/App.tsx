@@ -7,17 +7,19 @@ import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Exercicios } from './paginas/Exercicios.tsx'
 import { Simetria } from './paginas/Simetria.tsx'
+import { PaginaTreino } from './paginas/Treino.tsx'
 
-export type Aba = 'simetria' | 'agachamento' | 'exercicios' | 'evolucao'
+export type Aba = 'treino' | 'simetria' | 'agachamento' | 'exercicios' | 'evolucao'
 
 const ABAS: { id: Aba; nome: string; icone: NomeIcone }[] = [
+  { id: 'treino', nome: 'Treino', icone: 'local_fire_department' },
   { id: 'simetria', nome: 'Simetria', icone: 'balance' },
   { id: 'agachamento', nome: 'Agachamento', icone: 'fitness_center' },
   { id: 'exercicios', nome: 'Exercícios', icone: 'self_improvement' },
   { id: 'evolucao', nome: 'Evolução', icone: 'monitoring' },
 ]
 
-const abaDaUrl = (): Aba => ABAS.find((a) => a.id === location.hash.slice(1))?.id ?? 'simetria'
+const abaDaUrl = (): Aba => ABAS.find((a) => a.id === location.hash.slice(1))?.id ?? 'treino'
 
 const irPara = (aba: Aba) => {
   location.hash = aba
@@ -79,6 +81,7 @@ export function App() {
       ) : null}
 
       <main>
+        {aba === 'treino' ? <PaginaTreino /> : null}
         {aba === 'simetria' ? <Simetria irPara={irPara} /> : null}
         {aba === 'agachamento' ? <PaginaAgachamento /> : null}
         {aba === 'exercicios' ? <Exercicios /> : null}

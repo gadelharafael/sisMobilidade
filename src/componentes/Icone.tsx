@@ -1,6 +1,10 @@
 // Material Symbols Rounded preenchidos, como no painel de sistemas, mas embutidos (sem CDN).
 import accessibility_new from '@material-symbols/svg-500/rounded/accessibility_new-fill.svg?raw'
 import airline_seat_flat from '@material-symbols/svg-500/rounded/airline_seat_flat-fill.svg?raw'
+import arrow_back from '@material-symbols/svg-500/rounded/arrow_back-fill.svg?raw'
+import chevron_right from '@material-symbols/svg-500/rounded/chevron_right-fill.svg?raw'
+import local_fire_department from '@material-symbols/svg-500/rounded/local_fire_department-fill.svg?raw'
+import skip_previous from '@material-symbols/svg-500/rounded/skip_previous-fill.svg?raw'
 import arrow_forward from '@material-symbols/svg-500/rounded/arrow_forward-fill.svg?raw'
 import balance from '@material-symbols/svg-500/rounded/balance-fill.svg?raw'
 import check_circle from '@material-symbols/svg-500/rounded/check_circle-fill.svg?raw'
@@ -32,7 +36,11 @@ import warning from '@material-symbols/svg-500/rounded/warning-fill.svg?raw'
 const ICONES = {
   accessibility_new,
   airline_seat_flat,
+  arrow_back,
   arrow_forward,
+  chevron_right,
+  local_fire_department,
+  skip_previous,
   balance,
   check_circle,
   close,

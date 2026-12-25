@@ -13,12 +13,15 @@ function desenhar(peca: Peca, i: number) {
   if (peca.tipo === 'tronco') {
     return <path key={i} className="demo-tronco" d={`M ${peca.de} Q ${peca.controle} ${peca.ate}`} />
   }
+  const pontos = peca.pontos.map((p) => p.join(',')).join(' ')
+  if (peca.tipo === 'objeto') return <polyline key={i} className="demo-objeto" points={pontos} />
+  if (peca.tipo === 'elastico') return <polyline key={i} className="demo-elastico" points={pontos} />
   return (
     <polyline
       key={i}
       className={peca.longe ? 'demo-membro demo-membro--longe' : 'demo-membro'}
       stroke={CORES[peca.cor]}
-      points={peca.pontos.map((p) => p.join(',')).join(' ')}
+      points={pontos}
     />
   )
 }

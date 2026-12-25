@@ -240,6 +240,13 @@ main {
 .marcador span,
 .marcador small,
 .medida span,
+.bloco b,
+.bloco small,
+.semana p,
+.dicas li,
+.dica-dor,
+.base span,
+.player header small,
 .contador span,
 .selo-nivel,
 .placar-linha,
@@ -875,6 +882,192 @@ h3 {
   box-shadow: inset 0 0 22px rgba(59, 130, 246, 0.25);
 }
 
+/* ---------- Treino do dia ---------- */
+
+.tela-treino {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.tela-treino .titulo-pagina {
+  margin: 0;
+}
+
+.semana {
+  padding: 8px 12px 10px;
+}
+
+.semana ul {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+}
+
+.semana li {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+}
+
+.semana li.hoje {
+  color: #fff;
+  border-color: #bfdbfe;
+}
+
+.semana li.feito {
+  color: #fff;
+  background: var(--grad);
+  border-color: transparent;
+}
+
+.semana p {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.semana .barra {
+  margin-top: 4px;
+}
+
+.blocos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  list-style: none;
+}
+
+.blocos li {
+  display: flex;
+  flex: 1;
+  max-height: 76px;
+}
+
+.bloco {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bloco:hover {
+  border-color: var(--linha-forte);
+  filter: brightness(1.1);
+}
+
+.bloco .selo {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.bloco > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.bloco b,
+.bloco small {
+  display: block;
+  line-height: 1.3;
+}
+
+.bloco b {
+  font-size: 14px;
+}
+
+.bloco small {
+  font-size: 11.5px;
+}
+
+.botao--comecar {
+  flex: none;
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.rodape-treino {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rodape-treino .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.treino-player header small,
+.player header small {
+  display: block;
+  font-size: 12px;
+}
+
+.barra-total {
+  margin-top: 8px;
+}
+
+.botoes-janela {
+  display: flex;
+  gap: 8px;
+}
+
+.dicas {
+  margin: 4px 0;
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.player-tempo--pausa b,
+.player-tempo--pausa strong {
+  color: #93c5fd;
+}
+
+.dica-dor {
+  margin: 10px 0;
+  color: var(--texto);
+  font-weight: 800;
+}
+
+.base {
+  margin: 10px 0;
+  text-align: left;
+  list-style: none;
+}
+
+.base li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.base .icone {
+  color: var(--azul);
+}
+
 /* ---------- Evolução ---------- */
 
 .titulo-com-abas {
@@ -1289,6 +1482,23 @@ th:first-child {
   fill: #dbeafe;
 }
 
+.demo-objeto {
+  fill: none;
+  stroke: #4a6399;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Verde reservado para o elástico, que não se confunde com os lados do corpo. */
+.demo-elastico {
+  fill: none;
+  stroke: #34d399;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .demo figcaption {
   display: flex;
   flex-direction: column;
@@ -1495,8 +1705,9 @@ fieldset .opcoes {
     flex-direction: column;
     justify-content: center;
     gap: 1px;
-    padding: 5px 2px;
-    font-size: 10.5px;
+    min-width: 0;
+    padding: 5px 1px;
+    font-size: clamp(9.5px, 2.6vw, 11px);
     border-radius: 16px;
   }
 
@@ -1793,6 +2004,77 @@ fieldset .opcoes {
     grid-column: 1;
     grid-row: 2 / span 8;
     align-self: start;
+  }
+
+  /* Janelas sem vídeo usam a largura toda. */
+  .player:not(:has(.demo)) > * {
+    grid-column: 1 / -1;
+  }
+
+  .base {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+
+  .base li {
+    padding: 4px 0;
+  }
+
+  /* No treino do dia, a barra de andamento ocupa a linha inteira. */
+  .treino-player > .barra-total {
+    grid-column: 1 / -1;
+  }
+
+  .treino-player .demo {
+    grid-row: 3 / span 8;
+  }
+
+  .dicas {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .semana ul,
+  .rodape-treino .nota {
+    display: none;
+  }
+
+  .tela-treino {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: min-content;
+    column-gap: 10px;
+  }
+
+  .tela-treino > header,
+  .tela-treino .semana {
+    grid-column: 1;
+  }
+
+  .blocos {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    gap: 4px;
+  }
+
+  .blocos li {
+    max-height: none;
+  }
+
+  .bloco {
+    min-height: 0;
+    padding: 3px 10px;
+  }
+
+  .bloco .selo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .botao--comecar,
+  .rodape-treino {
+    grid-column: 1;
   }
 
   .player > :not(header, .demo, .player-fim) {

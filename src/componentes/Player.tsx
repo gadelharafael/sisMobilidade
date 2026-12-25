@@ -74,7 +74,16 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
   const salvar = () => {
     atualizar((d) => ({
       ...d,
-      treinos: [...d.treinos, { ...carimbo(), exercicio: exercicio.nome, detalhe: resumoDose(exercicio), ladoDificil }],
+      treinos: [
+        ...d.treinos,
+        {
+          ...carimbo(),
+          exercicio: exercicio.nome,
+          detalhe: resumoDose(exercicio),
+          ladoDificil,
+          minutos: Math.round(roteiro.reduce((total, s) => total + s.segundos, 0) / 60),
+        },
+      ],
       dores: dor === null ? d.dores : [...d.dores, { ...carimbo(), nota: dor }],
     }))
     aoFechar()

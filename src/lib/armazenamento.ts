@@ -8,6 +8,8 @@ export type TreinoSalvo = {
   exercicio: string
   detalhe: string
   ladoDificil?: 'esquerdo' | 'direito' | 'iguais'
+  /** Tempo ativo, para a meta semanal. */
+  minutos?: number
 }
 export type DorSalva = { id: string; data: string; nota: number }
 
