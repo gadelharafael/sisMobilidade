@@ -1,0 +1,8 @@
+# Gerados na hora. A Bahnschrift é uma fonte da Microsoft e não vai para o repositório.
+studio/fontes/
+studio/telas/
+studio/icone.png
+studio/qr.json
+dist/
+previas/
+perfil-*/
