@@ -111,6 +111,39 @@ test('exercício sem avaliação vai pelo tempo, sem dizer que está certo', () 
   assert.equal(t.situacao, 'tempo')
 })
 
+/** Postura em pé vista de frente; troca só o que cada caso precisa. */
+const emPe = (troca: Pontos) =>
+  corpo({
+    ombroE: [430, 500],
+    ombroD: [290, 500],
+    punhoE: [620, 500],
+    punhoD: [100, 500],
+    quadrilE: [400, 760],
+    quadrilD: [320, 760],
+    joelhoE: [600, 880],
+    joelhoD: [220, 930],
+    tornozeloE: [600, 1100],
+    tornozeloD: [120, 1100],
+    ...troca,
+  })
+const parado = (c: Corpo) => Array.from({ length: 200 }, () => c)
+
+test('no guerreiro 2, aprova a postura e pede para dobrar o joelho', () => {
+  const certo = treinar('guerreiro2', parado(emPe({})))
+  assert.equal(certo.t.situacao, 'certo')
+  assert.equal(certo.falas.filter((f) => f.tipo === 'correcao').length, 0)
+  assert.ok(certo.falas.some((f) => f.tipo === 'elogio'))
+
+  assert.ok(treinar('guerreiro2', parado(emPe({ joelhoE: [500, 930] }))).textos.includes('Dobre mais o joelho'))
+  assert.ok(treinar('guerreiro2', parado(emPe({ punhoE: [450, 760], punhoD: [270, 760] }))).textos.includes('Braços na linha do ombro'))
+})
+
+test('na árvore, só aprova com um pé fora do chão', () => {
+  const pernas: Pontos = { joelhoD: [320, 930], tornozeloD: [320, 1100] }
+  assert.ok(treinar('arvore', parado(emPe({ ...pernas, joelhoE: [400, 930], tornozeloE: [400, 1100] }))).textos.includes('Suba um pé'))
+  assert.equal(treinar('arvore', parado(emPe({ ...pernas, joelhoE: [480, 900], tornozeloE: [335, 960] }))).t.situacao, 'certo')
+})
+
 test('toda frase do personal cabe em uma linha', () => {
   for (const id of Object.keys(AVALIADORES)) {
     assert.ok(id in EXERCICIOS_TREINO, `${id} não existe no treino`)

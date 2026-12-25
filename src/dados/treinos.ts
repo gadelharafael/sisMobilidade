@@ -176,13 +176,76 @@ export const EXERCICIOS_TREINO = {
     movimento: 'respiracao',
     dicas: ['Mãos na barriga', 'Puxe o ar pelo nariz', 'Solte devagar pela boca'],
   },
+
+  /* ---------------- posturas de yoga ---------------- */
+
+  montanha: {
+    nome: 'Montanha',
+    movimento: 'montanha',
+    dicas: ['Pés firmes no chão', 'Puxe o ar e suba os braços', 'Solte o ar e desça'],
+  },
+  guerreiro2: {
+    nome: 'Guerreiro 2',
+    movimento: 'guerreiro2',
+    dicas: ['Pés bem afastados', 'Joelho na direção do pé', 'Olhe por cima da mão'],
+    porLado: true,
+  },
+  triangulo: {
+    nome: 'Triângulo',
+    movimento: 'triangulo',
+    dicas: ['Pernas firmes, sem travar', 'Mão na canela, não no joelho', 'Abra o peito para o lado'],
+    porLado: true,
+  },
+  arvore: {
+    nome: 'Árvore',
+    movimento: 'arvore',
+    dicas: ['Fique perto de uma parede', 'Pé na panturrilha ou na coxa', 'Nunca apoie o pé no joelho'],
+    porLado: true,
+  },
+  guerreiro1: {
+    nome: 'Guerreiro 1',
+    movimento: 'guerreiro1',
+    dicas: ['Passo largo para a frente', 'Joelho sobre o tornozelo', 'Quadril virado para a frente'],
+    porLado: true,
+  },
+  cachorro: {
+    nome: 'Cachorro para baixo',
+    movimento: 'cachorro',
+    dicas: ['Mãos abertas no chão', 'Joelhos dobrados valem', 'Quadril para cima e atrás'],
+  },
+  esfinge: {
+    nome: 'Esfinge',
+    movimento: 'esfinge',
+    dicas: ['Cotovelos sob os ombros', 'Glúteo solto', 'Sem forçar a lombar'],
+  },
+  ponteYoga: {
+    nome: 'Ponte',
+    movimento: 'ponte',
+    dicas: ['Pés na largura do quadril', 'Suba o quadril devagar', 'Fique no alto e respire'],
+  },
+  torcao: {
+    nome: 'Torção deitada',
+    movimento: 'torcao',
+    dicas: ['Braços abertos no chão', 'Joelhos juntos para o lado', 'Só até onde for confortável'],
+    porLado: true,
+  },
+  pernasParede: {
+    nome: 'Pernas na parede',
+    movimento: 'pernas-parede',
+    dicas: ['Quadril perto da parede', 'Pernas apoiadas e soltas', 'Respire devagar'],
+  },
+  savasana: {
+    nome: 'Relaxamento final',
+    movimento: 'savasana',
+    dicas: ['Deite e solte o corpo', 'Feche os olhos', 'Deixe a respiração leve'],
+  },
 } satisfies Record<string, ExercicioTreino>
 
 export type IdExercicio = keyof typeof EXERCICIOS_TREINO
 
 export const exercicio = (id: IdExercicio): ExercicioTreino => EXERCICIOS_TREINO[id]
 
-export type IdBloco = 'aquecimento' | 'forca' | 'queima' | 'core' | 'caminhada' | 'volta'
+export type IdBloco = 'aquecimento' | 'forca' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar'
 
 export type Bloco = {
   id: IdBloco
@@ -284,6 +347,52 @@ export function planoDo(dia: Dia, leve = false): Bloco[] {
     voltas: 1,
   }
   return [AQUECIMENTO, forca, queima, core, VOLTA_CALMA]
+}
+
+/**
+ * Yoga suave, cerca de 30 minutos, pensada para a lombar: sem flexão com pernas esticadas
+ * e sem extensão forçada. Na revisão Cochrane de 2022 ela ajudou tanto quanto outros
+ * exercícios para as costas; o efeito adverso mais comum foi a própria dor, daí a versão leve.
+ */
+export function planoYoga(leve = false): Bloco[] {
+  const chegada: Bloco = {
+    id: 'chegada',
+    nome: 'Chegada',
+    ritmo: 'Respire devagar',
+    exercicios: ['respiracao', 'gatoCamelo', 'crianca'],
+    trabalho: 80,
+    descanso: 10,
+    voltas: 1,
+  }
+  // Primeiro as posturas vistas de frente, depois as de lado, para virar uma vez só.
+  const emPe: Bloco = {
+    id: 'emPe',
+    nome: 'Posturas em pé',
+    ritmo: 'Firme, sem prender o ar',
+    exercicios: ['montanha', 'guerreiro2', 'triangulo', 'arvore', 'guerreiro1', 'cachorro'],
+    trabalho: 60,
+    descanso: 15,
+    voltas: 2,
+  }
+  const chao: Bloco = {
+    id: 'chao',
+    nome: 'Posturas no chão',
+    ritmo: 'Solte o peso no chão',
+    exercicios: leve ? ['figura4', 'pernasParede'] : ['esfinge', 'ponteYoga', 'figura4', 'torcao', 'pernasParede'],
+    trabalho: 75,
+    descanso: 15,
+    voltas: 1,
+  }
+  const relaxar: Bloco = {
+    id: 'relaxar',
+    nome: 'Relaxamento',
+    ritmo: 'Só respire',
+    exercicios: ['savasana'],
+    trabalho: 3 * 60,
+    descanso: 15,
+    voltas: 1,
+  }
+  return leve ? [chegada, chao, relaxar] : [chegada, emPe, chao, relaxar]
 }
 
 export type Etapa = {

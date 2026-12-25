@@ -89,7 +89,7 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
             </div>
             <div className="cartao kpi">
               <b>{semana}</b>
-              <span>Treinos em 7 dias</span>
+              <span>Sessões em 7 dias</span>
             </div>
             <div className="cartao kpi">
               <b>{dores.at(-1)?.nota ?? '–'}</b>

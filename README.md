@@ -29,11 +29,20 @@ No treino do dia, a câmera acompanha os pontos do corpo, conta repetições, co
 
 No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 no descanso). Se o aparelho não der conta, troca para o modelo leve; se o vídeo congelar, religa sozinho.
 
+## Yoga e respiração
+
+Na aba Treino, ao lado do treino do dia:
+
+- **Yoga** (~30 min, narrada, com vídeo): chegada, posturas em pé, no chão e relaxamento. A câmera corrige montanha, guerreiro 1 e 2, triângulo, árvore, cachorro para baixo e ponte. Com dor 6 ou mais, a versão leve tira as posturas em pé. Não conta na meta de 150 minutos, que é de atividade moderada.
+- **Respiração** (3, 5 ou 10 min): suspiro cíclico, lenta (6 por minuto), quadrada e na barriga, com um círculo que enche e esvazia e a voz marcando cada fase.
+
+Base: [yoga na dor lombar, revisão Cochrane 2022](https://www.cochrane.org/CD010671/BACK_yoga-chronic-non-specific-low-back-pain) (efeito parecido com o de outros exercícios para as costas; ganho pequeno em relação a não fazer nada; o efeito adverso mais comum foi a própria dor) · [suspiro cíclico, Balban 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947) (humor, em adultos saudáveis) · [respiração lenta, Laborde 2022](https://pure.solent.ac.uk/en/publications/effects-of-voluntary-slow-breathing-on-heart-rate-and-heart-rate-/) (variabilidade da frequência cardíaca). Nenhum desses é tratamento comprovado aqui para a lombar.
+
 ## Telas
 
 | Tela | O que faz |
 |---|---|
-| Treino | O treino do dia, a semana e a meta de 150 minutos |
+| Treino | O treino do dia, a yoga, a respiração, a semana e a meta de 150 minutos |
 | Simetria | De frente: mede a inclinação do tronco para cada lado e a altura de ombros e quadris |
 | Agachamento | De lado: conta repetições e avisa sobre tronco inclinado e ritmo |
 | Exercícios | Treino guiado por voz e cronômetro, com sugestões a partir do último teste |
@@ -55,7 +64,8 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 
 | Assunto | Arquivo |
 |---|---|
-| Treino do dia | `src/dados/treinos.ts` |
+| Treino do dia e yoga | `src/dados/treinos.ts` |
+| Técnicas de respiração | `src/dados/respiracao.ts` |
 | Exercícios, séries e tempos | `src/dados/exercicios.ts` |
 | Regras do teste de simetria | `src/analise/inclinacao.ts` |
 | Regras do agachamento | `src/analise/agachamento.ts` |

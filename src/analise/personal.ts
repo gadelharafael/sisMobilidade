@@ -41,6 +41,8 @@ export type Avaliador = {
   contar?: boolean
   /** Tempo com o erro antes de falar, em ms. */
   paciencia?: number
+  /** Yoga: menos falas, para não quebrar a concentração. */
+  calma?: boolean
   /** null quando os pontos necessários não aparecem. */
   medir: (c: Corpo, m: Memoria) => Medida | null
 }
@@ -404,6 +406,121 @@ const passoLateral: Avaliador = {
   },
 }
 
+/* ---------------- posturas de yoga (todas de sustentação) ---------------- */
+
+const dobraDoJoelho = (c: Corpo, l: 'E' | 'D') => anguloArticular(c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`])
+const pernas = (c: Corpo) => [c.quadrilE, c.quadrilD, c.joelhoE, c.joelhoD, c.tornozeloE, c.tornozeloD]
+/** Distância entre os pés em relação ao tronco. */
+const abertura2D = (c: Corpo) => Math.abs(c.tornozeloE.x - c.tornozeloD.x) / troncoDe(c)
+
+const montanha: Avaliador = {
+  vista: 'frente',
+  tipo: 'sustentar',
+  calma: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.quadrilE, c.quadrilD, c.punhoE, c.punhoD)) return null
+    const t = troncoDe(c)
+    const E = (c.ombroE.y - c.punhoE.y) / t
+    const D = (c.ombroD.y - c.punhoD.y) / t
+    const noAlto = E > 0 || D > 0
+    let erro: string | null = null
+    if (Math.abs(inclinacaoLateral(c)) > 6) erro = 'Tronco reto'
+    else if (Math.abs(desnivel(c.ombroE, c.ombroD)) > 7) erro = 'Ombros na mesma altura'
+    else if (noAlto && Math.abs(E - D) > 0.35) erro = 'Suba os dois braços'
+    return { erro, lados: E > 0.3 || D > 0.3 ? { E: limitar(E), D: limitar(D) } : undefined }
+  },
+}
+
+const guerreiro2: Avaliador = {
+  vista: 'frente',
+  tipo: 'sustentar',
+  calma: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD, ...pernas(c))) return null
+    const t = troncoDe(c)
+    const bracos = Math.max(Math.abs(c.punhoE.y - c.ombroE.y), Math.abs(c.punhoD.y - c.ombroD.y)) / t
+    let erro: string | null = null
+    if (abertura2D(c) < 1.3) erro = 'Afaste mais os pés'
+    else if (Math.min(dobraDoJoelho(c, 'E'), dobraDoJoelho(c, 'D')) > 148) erro = 'Dobre mais o joelho'
+    else if (bracos > 0.35) erro = 'Braços na linha do ombro'
+    else if (Math.abs(inclinacaoLateral(c)) > 10) erro = 'Tronco reto'
+    return { erro }
+  },
+}
+
+const triangulo: Avaliador = {
+  vista: 'frente',
+  tipo: 'sustentar',
+  calma: true,
+  medir: (c) => {
+    // Com o tronco inclinado os ombros deixam de ficar lado a lado: usa a distância entre eles.
+    if (!ve(c.ombroE, c.ombroD, ...pernas(c)) || distancia(c.ombroE, c.ombroD) < troncoDe(c) * 0.45) return null
+    let erro: string | null = null
+    if (abertura2D(c) < 1.2) erro = 'Afaste mais os pés'
+    else if (Math.min(dobraDoJoelho(c, 'E'), dobraDoJoelho(c, 'D')) < 155) erro = 'Estique as pernas'
+    else if (Math.abs(inclinacaoLateral(c)) < 25) erro = 'Incline mais o tronco'
+    return { erro }
+  },
+}
+
+const arvore: Avaliador = {
+  vista: 'frente',
+  tipo: 'sustentar',
+  calma: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, ...pernas(c))) return null
+    let erro: string | null = null
+    if (Math.abs(c.tornozeloE.y - c.tornozeloD.y) < troncoDe(c) * 0.25) erro = 'Suba um pé'
+    else if (Math.abs(inclinacaoLateral(c)) > 8) erro = 'Tronco reto'
+    else if (Math.abs(desnivel(c.quadrilE, c.quadrilD)) > 11) erro = 'Quadril nivelado'
+    return { erro }
+  },
+}
+
+const guerreiro1: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  calma: true,
+  medir: (c) => {
+    const p = lado(c)
+    const joelhos = (['E', 'D'] as const)
+      .filter((l) => ve(c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`]))
+      .map((l) => dobraDoJoelho(c, l))
+    if (!joelhos.length || !ve(p.ombro, p.quadril)) return null
+    let erro: string | null = null
+    if (Math.min(...joelhos) > 148) erro = 'Dobre mais o joelho'
+    else if (Math.abs(anguloDaVertical(p.quadril, p.ombro)) > 20) erro = 'Tronco reto'
+    else if (ve(p.punho) && p.punho.y > p.ombro.y) erro = 'Braços ao alto'
+    return { erro }
+  },
+}
+
+const cachorro: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  calma: true,
+  paciencia: 2500,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.quadril, p.tornozelo, p.punho)) return null
+    // V invertido: o quadril é o ponto mais alto e o corpo dobra nele.
+    const alto = p.quadril.y < p.ombro.y && p.quadril.y < p.tornozelo.y
+    return { erro: !alto || anguloArticular(p.ombro, p.quadril, p.tornozelo) > 125 ? 'Suba mais o quadril' : null }
+  },
+}
+
+const ponteParada: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  calma: true,
+  paciencia: 2500,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.quadril, p.joelho)) return null
+    return { erro: anguloArticular(p.ombro, p.quadril, p.joelho) < 150 ? 'Suba mais o quadril' : null }
+  },
+}
+
 /** Exercícios que a câmera consegue acompanhar. Os demais vão pelo tempo. */
 export const AVALIADORES: Partial<Record<IdExercicio, Avaliador>> = {
   marcha: marchar(0.25),
@@ -427,6 +544,13 @@ export const AVALIADORES: Partial<Record<IdExercicio, Avaliador>> = {
   polichinelo,
   soco,
   passoElastico: passoLateral,
+  montanha,
+  guerreiro2,
+  triangulo,
+  arvore,
+  guerreiro1,
+  cachorro,
+  ponteYoga: ponteParada,
 }
 
 /* ---------------- acompanhamento ao longo do tempo ---------------- */
@@ -598,7 +722,7 @@ export function acompanhar(t: Treinador, corpo: Corpo | null, agora: number, a: 
 
   const certoHa = t.certoDesde === null ? 0 : agora - t.certoDesde
   const merece = a.tipo === 'sustentar' ? certoHa > 5000 : certoHa > 6000 && t.reps >= 3 && !a.contar
-  if (!fala && merece && agora - t.ultimoElogio > 11000 && agora - t.ultimaFala > 3500) {
+  if (!fala && merece && agora - t.ultimoElogio > (a.calma ? 24000 : 11000) && agora - t.ultimaFala > 3500) {
     t.ultimoElogio = agora
     fala = falar('elogio', ELOGIOS[t.elogios++ % ELOGIOS.length])
   }

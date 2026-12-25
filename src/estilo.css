@@ -1003,6 +1003,70 @@ h3 {
   font-size: 15px;
 }
 
+.modos {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.modos .chip {
+  flex: 1;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.bloco[aria-pressed='true'] {
+  background: rgba(59, 130, 246, 0.28);
+  border-color: #bfdbfe;
+}
+
+.duracoes {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.duracoes .chip {
+  flex: 1;
+  min-height: 34px;
+}
+
+/* ---------- Respiração guiada ---------- */
+
+.folego {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(68vw, 36vh, 280px);
+  aspect-ratio: 1;
+  margin: 16px auto 12px;
+}
+
+.folego::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border: 1px dashed var(--linha-forte);
+  border-radius: 50%;
+}
+
+.folego i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.8), rgba(29, 78, 216, 0.45));
+  border: 2px solid rgba(191, 219, 254, 0.75);
+  border-radius: 50%;
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+
+.folego b {
+  position: relative;
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .rodape-treino {
   display: flex;
   align-items: center;
@@ -2176,6 +2240,27 @@ fieldset .opcoes {
 
   .pip {
     width: 30%;
+  }
+
+  .tela-treino .duracoes {
+    grid-column: 1;
+  }
+
+  /* Círculo à esquerda, texto e botão à direita. */
+  .respiracao-player[open] > .opcoes {
+    align-items: center;
+  }
+
+  .respiracao-player[open] > .folego {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    align-self: center;
+    width: min(56vh, 240px);
+    margin: 8px auto;
+  }
+
+  .folego b {
+    font-size: 32px;
   }
 
   /* Janelas sem vídeo usam a largura toda. */

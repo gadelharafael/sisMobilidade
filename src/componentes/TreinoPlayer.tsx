@@ -1,4 +1,4 @@
-// Treino do dia em tela cheia: vídeo, explicação, cronômetro, voz e o personal com a câmera.
+// Treino do dia e yoga em tela cheia: vídeo, explicação, cronômetro, voz e o personal com a câmera.
 import { useEffect, useRef, useState } from 'react'
 import {
   acompanhar,
@@ -10,8 +10,9 @@ import {
   type Situacao,
   type Vista,
 } from '../analise/personal.ts'
-import { exercicio, montarSessao, segundosDe, type Bloco, type Dia } from '../dados/treinos.ts'
+import { exercicio, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
+import { useTelaLigada } from '../lib/tela.ts'
 import { calar, falar, falarSeLivre } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
@@ -20,13 +21,17 @@ import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
-type Props = { plano: Bloco[]; dia: Dia; leve: boolean; aoFechar: () => void }
+/** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta. */
+type Props = { plano: Bloco[]; nome: string; yoga?: boolean; aoFechar: () => void }
 type Registro = { nome: string; reps: number; certas: number; simetria: Simetria | null }
 type Visao = { situacao: Situacao; aviso: string; reps: number; simetria: number | null }
 
 const VISAO_INICIAL: Visao = { situacao: 'tempo', aviso: '', reps: 0, simetria: null }
 const ICONES: Record<Situacao, NomeIcone> = { certo: 'check_circle', corrigir: 'warning', posicao: 'accessibility_new', tempo: 'timer' }
 const POSICAO: Record<Vista, string> = { frente: 'Fique de frente', lado: 'Fique de lado', qualquer: 'Apareça inteiro' }
+
+/** Lembretes durante as posturas; não marcam o ritmo, para ninguém prender o ar. */
+const RESPIROS = ['Respire devagar', 'Solte o ar sem pressa', 'Não prenda o ar', 'Ombros soltos, respire']
 
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
@@ -44,7 +49,7 @@ function resumir(registros: Registro[]) {
   }
 }
 
-export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
+export function TreinoPlayer({ plano, nome, yoga = false, aoFechar }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [etapas] = useState(() => montarSessao(plano))
@@ -96,9 +101,9 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
     }
   }
 
-  // No descanso a análise fica lenta, para o celular não esquentar.
+  // No descanso e no que não se avalia, a análise fica lenta, para o celular não esquentar.
   const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber, {
-    quadrosPorSegundo: () => (etapa?.tipo !== 'trabalho' ? 8 : window.matchMedia('(pointer: coarse)').matches ? 20 : 30),
+    quadrosPorSegundo: () => (etapa?.tipo !== 'trabalho' || !avaliador ? 8 : window.matchMedia('(pointer: coarse)').matches ? 20 : 30),
   })
 
   useEffect(() => {
@@ -106,15 +111,11 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
     else parar()
   }, [comCamera, ligar, parar])
 
+  useTelaLigada()
+
   useEffect(() => {
     ref.current?.showModal()
-    // A tela do celular não pode apagar no meio do treino.
-    const trava = navigator.wakeLock?.request('screen')
-    trava?.catch(() => {})
-    return () => {
-      calar()
-      trava?.then((t) => t.release()).catch(() => {})
-    }
+    return () => calar()
   }, [])
 
   useEffect(() => {
@@ -155,16 +156,17 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
     if (!e) {
       setRegistros(registrosRef.current)
       const { capriche } = resumir(registrosRef.current)
-      falar(`${comentario}Treino concluído. Parabéns!${capriche ? ` Capriche no lado ${capriche} na próxima.` : ''}`)
+      const final = yoga ? 'Prática concluída. Muito bem.' : 'Treino concluído. Parabéns!'
+      falar(`${comentario}${final}${capriche ? ` Capriche no lado ${capriche} na próxima.` : ''}`)
       return
     }
-    const { nome, dicas, porLado } = exercicio(e.exercicio)
+    const { nome: proximo, dicas, porLado } = exercicio(e.exercicio)
     const a = AVALIADORES[e.exercicio]
     const posicao = personalRef.current && a ? `${POSICAO[a.vista]} para a câmera. ` : ''
     const como = `${dicas.join('. ')}.`
-    if (e.tipo === 'preparo') falar(`Vamos começar. Primeiro: ${nome}. ${posicao}${como}`)
-    else if (e.tipo === 'descanso') falar(`${comentario}Descanse. A seguir: ${nome}. ${posicao}${como}`)
-    else falar(`${comentario}${nome}.${porLado ? ' Comece pelo lado direito.' : ''} Vai!`)
+    if (e.tipo === 'preparo') falar(`Vamos começar. Primeiro: ${proximo}. ${posicao}${como}`)
+    else if (e.tipo === 'descanso') falar(`${comentario}${yoga ? 'Respire' : 'Descanse'}. A seguir: ${proximo}. ${posicao}${como}`)
+    else falar(`${comentario}${proximo}.${porLado ? ' Comece pelo lado direito.' : ''} ${yoga ? 'Pode começar.' : 'Vai!'}`)
   }, [passo.indice, etapas])
 
   useEffect(() => {
@@ -174,6 +176,14 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
   useEffect(() => {
     if (contagem) falar('Três, dois, um.')
   }, [contagem])
+
+  // Na yoga, um lembrete de respiração de tempos em tempos, quando a voz está livre.
+  const respiro = yoga && etapa?.tipo === 'trabalho' ? Math.floor(passo.decorrido / 1000 / 20) : 0
+  useEffect(() => {
+    if (respiro > 0 && restante > 6 && !(ex?.porLado && Math.abs(passo.decorrido / 1000 - etapa!.segundos / 2) < 4)) {
+      falarSeLivre(RESPIROS[(passo.indice + respiro) % RESPIROS.length])
+    }
+  }, [respiro])
 
   // Na caminhada longa, um lembrete a cada 5 minutos.
   const blocoDe5Min = etapa?.tipo === 'trabalho' && etapa.segundos > 300 ? Math.floor(passo.decorrido / 1000 / 300) : 0
@@ -203,9 +213,10 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
         ...d.treinos,
         {
           ...carimbo(),
-          exercicio: leve ? 'Treino leve' : `Treino ${dia === 'R' ? 'de recuperação' : dia}`,
+          exercicio: nome,
           detalhe: resumo.simetria === null ? `${minutos} min` : `${minutos} min · simetria ${resumo.simetria}%`,
-          minutos,
+          // A meta de 150 minutos é de atividade moderada; a yoga suave é leve.
+          minutos: yoga ? undefined : minutos,
           simetria: resumo.simetria ?? undefined,
         },
       ],
@@ -243,7 +254,7 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
     >
       <header>
         <div>
-          <h2 id="treino-titulo">{etapa ? etapa.bloco.nome : 'Treino do dia'}</h2>
+          <h2 id="treino-titulo">{etapa ? etapa.bloco.nome : yoga ? 'Yoga' : 'Treino do dia'}</h2>
           {etapa && etapa.bloco.voltas > 1 ? (
             <small>
               Volta {etapa.volta} de {etapa.bloco.voltas}
@@ -281,7 +292,7 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
           <span className="selo selo--grande">
             <Icone nome="check_circle" tamanho={30} />
           </span>
-          <p className="player-titulo">Treino concluído</p>
+          <p className="player-titulo">{yoga ? 'Prática concluída' : 'Treino concluído'}</p>
           <p className="player-dose">{minutos} min de atividade</p>
           {resumo.reps ? (
             <p className="player-nota">
@@ -299,7 +310,7 @@ export function TreinoPlayer({ plano, dia, leve, aoFechar }: Props) {
             <EscalaDor valor={dor} aoEscolher={setDor} />
           </fieldset>
           <button className="botao botao--principal botao--largo" onClick={salvar}>
-            <Icone nome="save" /> Salvar treino
+            <Icone nome="save" /> {yoga ? 'Salvar prática' : 'Salvar treino'}
           </button>
         </div>
       ) : (
