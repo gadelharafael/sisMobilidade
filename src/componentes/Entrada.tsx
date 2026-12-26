@@ -1,14 +1,14 @@
 // Primeira tela de quem vai testar: nome e e-mail, com o aceite, e idade, peso e altura (que ficam
-// só no aparelho). Não mostra ninguém nem os totais.
+// só no aparelho). Quem já tem senha entra por ela. Não mostra ninguém nem os totais.
 import { useState, type FormEvent } from 'react'
 import { lerPerfil } from '../dados/perfil.ts'
 import { emailValido, limparEmail, limparNome, nomeValido, type Pessoa } from '../lib/cadastro.ts'
 import { CamposDoCorpo, camposDe, salvarPerfil } from './DadosDoCorpo.tsx'
 import { Icone } from './Icone.tsx'
 
-type Props = { aoEntrar: (pessoa: Pessoa) => void; aoAbrirAdm: () => void }
+type Props = { aoEntrar: (pessoa: Pessoa) => void; aoAbrirLogin: () => void }
 
-export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
+export function Entrada({ aoEntrar, aoAbrirLogin }: Props) {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [campos, setCampos] = useState(() => camposDe(null))
@@ -48,8 +48,8 @@ export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
           <Icone nome="play_arrow" /> Entrar
         </button>
         <p className="nota">Idade, peso e altura não são enviados</p>
-        <button type="button" className="ligacao" onClick={aoAbrirAdm}>
-          Administrador
+        <button type="button" className="ligacao" onClick={aoAbrirLogin}>
+          Já tenho senha
         </button>
       </form>
     </main>

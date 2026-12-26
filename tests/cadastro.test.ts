@@ -2,17 +2,19 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   emailValido,
-  entrarComoAdm,
+  encerrar,
+  entrar,
   INTERVALO_ACESSO,
   lerPainel,
   lerPessoa,
-  lerSessaoAdm,
+  lerSessao,
   limparEmail,
   limparNome,
   nomeValido,
   registrarAcesso,
   salvarPessoa,
-  salvarSessaoAdm,
+  salvarSessao,
+  sessaoEmDia,
 } from '../src/lib/cadastro.ts'
 
 const banco = { url: 'https://exemplo.supabase.co/', chave: 'sb_publishable_teste' }
@@ -92,15 +94,18 @@ test('cadastro guardado estragado é ignorado', () => {
   assert.equal(lerPessoa(armazem), null)
 })
 
-test('o administrador entra com e-mail e senha', async () => {
-  const { pedidos, buscar } = bancoFalso(200, { access_token: 'token-de-teste', expires_in: 3600 })
+const resposta = { access_token: 'token-de-teste', refresh_token: 'renovar-1', expires_in: 3600, user: { id: 'u1', email: 'adm@exemplo.com' } }
+const sessaoGuardada = { token: 'velho', renovacao: 'renovar-1', expira: 1_000_000, usuario: 'u1', email: 'adm@exemplo.com' }
+
+test('entrar com e-mail e senha guarda quem entrou e como renovar', async () => {
+  const { pedidos, buscar } = bancoFalso(200, resposta)
   const antes = Date.now()
-  const sessao = await entrarComoAdm(banco, ' Adm@Exemplo.com ', 'senha-de-teste', buscar)
+  const sessao = await entrar(banco, ' Adm@Exemplo.com ', 'senha-de-teste', buscar)
   assert.equal(pedidos[0].url, 'https://exemplo.supabase.co/auth/v1/token?grant_type=password')
   assert.deepEqual(pedidos[0].corpo, { email: 'adm@exemplo.com', password: 'senha-de-teste' })
-  assert.equal(sessao.token, 'token-de-teste')
+  assert.deepEqual([sessao.token, sessao.renovacao, sessao.usuario, sessao.email], ['token-de-teste', 'renovar-1', 'u1', 'adm@exemplo.com'])
   assert.ok(sessao.expira >= antes + 3_600_000)
-  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'errada', bancoFalso(400).buscar), /não conferem/)
+  await assert.rejects(entrar(banco, 'adm@exemplo.com', 'errada', bancoFalso(400).buscar), /não conferem/)
 })
 
 test('o painel vai com o login, e o banco decide quem é administrador', async () => {
@@ -123,17 +128,45 @@ test('erro de digitação no fim do e-mail é corrigido', () => {
 test('quando o login não passa, o app diz o que falta', async () => {
   const supabase = (painel: number, corpo = '{}') =>
     (async (url: string) => new Response(corpo, { status: url.includes('/rpc/painel') ? painel : 400 })) as typeof fetch
-  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'x', supabase(404)), /Banco não preparado/)
-  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'x', supabase(401, '{"error_code":"email_not_confirmed"}')), /sem confirmação/)
-  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'x', supabase(401)), /não conferem/)
+  await assert.rejects(entrar(banco, 'adm@exemplo.com', 'x', supabase(404)), /Banco não preparado/)
+  await assert.rejects(entrar(banco, 'adm@exemplo.com', 'x', supabase(401, '{"error_code":"email_not_confirmed"}')), /sem confirmação/)
+  await assert.rejects(entrar(banco, 'adm@exemplo.com', 'x', supabase(401)), /não conferem/)
   await assert.rejects(lerPainel(banco, 'x', bancoFalso(404).buscar), /Banco não preparado/)
 })
 
-test('o login do administrador vence e some ao sair', () => {
+test('o login fica no aparelho até sair', () => {
   const armazem = armazemFalso()
-  salvarSessaoAdm({ token: 'token-de-teste', expira: 1000 }, armazem)
-  assert.equal(lerSessaoAdm(armazem, 999)?.token, 'token-de-teste')
-  assert.equal(lerSessaoAdm(armazem, 1000), null)
-  salvarSessaoAdm(null, armazem)
-  assert.equal(lerSessaoAdm(armazem, 0), null)
+  salvarSessao(sessaoGuardada, armazem)
+  assert.equal(lerSessao(armazem)?.usuario, 'u1')
+  salvarSessao(null, armazem)
+  assert.equal(lerSessao(armazem), null)
+})
+
+test('a sessão é renovada só perto de vencer', async () => {
+  const armazem = armazemFalso()
+  salvarSessao(sessaoGuardada, armazem)
+  const { pedidos, buscar } = bancoFalso(200, { ...resposta, access_token: 'novo', refresh_token: 'renovar-2' })
+  assert.equal((await sessaoEmDia(banco, { armazem, buscar, agora: 900_000 })).token, 'velho')
+  assert.equal(pedidos.length, 0)
+  const [a, b] = await Promise.all([1, 2].map(() => sessaoEmDia(banco, { armazem, buscar, agora: 990_000 })))
+  assert.equal(pedidos.length, 1, 'duas chamadas juntas renovam uma vez')
+  assert.equal(pedidos[0].url, 'https://exemplo.supabase.co/auth/v1/token?grant_type=refresh_token')
+  assert.deepEqual(pedidos[0].corpo, { refresh_token: 'renovar-1' })
+  assert.deepEqual([a.token, b.token, lerSessao(armazem)?.renovacao], ['novo', 'novo', 'renovar-2'])
+})
+
+test('sessão recusada pede para entrar de novo; sem conexão, continua guardada', async () => {
+  const armazem = armazemFalso()
+  salvarSessao(sessaoGuardada, armazem)
+  await assert.rejects(sessaoEmDia(banco, { armazem, buscar: bancoFalso(503).buscar, agora: 2_000_000 }))
+  assert.equal(lerSessao(armazem)?.renovacao, 'renovar-1')
+  await assert.rejects(sessaoEmDia(banco, { armazem, buscar: bancoFalso(400).buscar, agora: 2_000_000 }), /Entre de novo/)
+  assert.equal(lerSessao(armazem), null)
+})
+
+test('sair avisa o banco só sobre este aparelho', async () => {
+  const { pedidos, buscar } = bancoFalso()
+  await encerrar(banco, sessaoGuardada, buscar)
+  assert.equal(pedidos[0].url, 'https://exemplo.supabase.co/auth/v1/logout?scope=local')
+  assert.equal(pedidos[0].cabecalhos.Authorization, 'Bearer velho')
 })

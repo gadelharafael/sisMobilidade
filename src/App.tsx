@@ -8,15 +8,20 @@ import { BANCO } from './dados/cadastro.ts'
 import type { Tipo } from './dados/gerador.ts'
 import { useDados } from './lib/armazenamento.ts'
 import {
+  encerrar,
   lerPainel,
   lerPessoa,
-  lerSessaoAdm,
+  lerSessao,
+  nomeValido,
   registrarAcesso,
   salvarPessoa,
-  salvarSessaoAdm,
+  salvarSessao,
+  SessaoEncerrada,
+  sessaoEmDia,
   type Painel,
-  type SessaoAdm,
+  type Sessao,
 } from './lib/cadastro.ts'
+import { manterNaConta, useSituacao } from './lib/historico.ts'
 import { alternarVoz, calar } from './lib/voz.ts'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Analise } from './paginas/Analise.tsx'
@@ -56,7 +61,8 @@ export function App() {
   // Quem ainda não informou idade, peso e altura informa uma vez.
   const [adiou, setAdiou] = useState(false)
   const [pessoa, setPessoa] = useState(() => (comCadastro ? lerPessoa() : null))
-  const [adm, setAdm] = useState<SessaoAdm | null>(() => (comCadastro ? lerSessaoAdm() : null))
+  const [sessao, setSessao] = useState<Sessao | null>(() => (comCadastro ? lerSessao() : null))
+  const situacao = useSituacao()
   const [painel, setPainel] = useState<Painel | null>(null)
   const [avisoAdm, setAvisoAdm] = useState('')
   const [conta, setConta] = useState(false)
@@ -73,48 +79,72 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', voltou)
   }, [pessoa])
 
-  // Os totais e a lista só vêm para o administrador com login; o banco confere.
+  // Com login, o histórico deste aparelho e o da conta são um só.
+  useEffect(() => {
+    if (!sessao) return
+    return manterNaConta(
+      BANCO,
+      (nome) => {
+        const guardada = lerPessoa()
+        if (!nome || guardada?.email !== sessao.email || guardada.nome === nome) return
+        salvarPessoa({ ...guardada, nome })
+        setPessoa({ ...guardada, nome })
+      },
+      () => setSessao(null),
+    )
+  }, [sessao])
+
+  // Os totais e a lista só vêm para o administrador; o banco confere.
   const atualizarPainel = useCallback(() => {
-    if (!adm) return
+    if (!sessao) return
     setAvisoAdm('')
-    lerPainel(BANCO, adm.token)
-      .then(setPainel)
+    sessaoEmDia(BANCO)
+      .then(({ token }) => lerPainel(BANCO, token))
+      .then((lido) => {
+        if (lerSessao()) setPainel(lido)
+      })
       .catch((erro: Error) => {
         setPainel(null)
-        setAvisoAdm(erro instanceof TypeError ? 'Sem conexão' : erro.message)
+        if (erro instanceof SessaoEncerrada) setSessao(null)
+        // Conta comum: não é administrador, e está tudo certo.
+        else if (!erro.message.includes('não é administrador')) setAvisoAdm(erro instanceof TypeError ? 'Sem conexão' : erro.message)
       })
-  }, [adm])
+  }, [sessao])
   useEffect(atualizarPainel, [atualizarPainel])
 
-  const entrarAdm = (sessao: SessaoAdm) => {
-    salvarSessaoAdm(sessao)
-    setAdm(sessao)
-  }
-  const sairAdm = () => {
-    salvarSessaoAdm(null)
-    setAdm(null)
-    setPainel(null)
+  const entrou = (nova: Sessao) => {
+    salvarSessao(nova)
+    setSessao(nova)
+    if (pessoa) return
+    // Aparelho novo: entrar com senha já dispensa o cadastro da primeira tela.
+    const nome = nova.email.split('@')[0]
+    const primeira = { nome: nomeValido(nome) ? nome : 'Conta', email: nova.email, ultimoAcesso: 0 }
+    salvarPessoa(primeira)
+    setPessoa(primeira)
   }
   const sair = () => {
     calar()
-    sairAdm()
+    const aberta = lerSessao()
+    if (aberta) encerrar(BANCO, aberta)
+    salvarSessao(null)
+    setSessao(null)
+    setPainel(null)
+    setAvisoAdm('')
     salvarPessoa(null)
     setPessoa(null)
     setConta(false)
   }
   const abrirConta = () => {
-    // O login do administrador vale uma hora: vencido, volta a pedir a senha.
-    if (adm && adm.expira <= Date.now()) sairAdm()
-    else atualizarPainel()
+    atualizarPainel()
     setConta(true)
   }
   const janelaConta = conta ? (
     <Conta
       pessoa={pessoa}
-      adm={adm}
+      sessao={sessao}
       painel={painel}
       aviso={avisoAdm}
-      aoEntrarAdm={entrarAdm}
+      aoEntrar={entrou}
       aoAtualizar={atualizarPainel}
       aoSair={sair}
       aoFechar={() => setConta(false)}
@@ -138,7 +168,7 @@ export function App() {
             salvarPessoa(nova)
             setPessoa(nova)
           }}
-          aoAbrirAdm={() => setConta(true)}
+          aoAbrirLogin={() => setConta(true)}
         />
         {janelaConta}
       </>
@@ -201,7 +231,10 @@ export function App() {
         {rota === 'diagnostico' ? <Diagnostico /> : null}
       </main>
 
-      {!perfil && !adiou ? <DadosDoCorpo aoFechar={() => setAdiou(true)} /> : null}
+      {/* Com login, espera a conta responder: os dados podem já estar nela. */}
+      {!perfil && !adiou && (!sessao || situacao.estado === 'salvo' || situacao.estado === 'falhou') ? (
+        <DadosDoCorpo aoFechar={() => setAdiou(true)} />
+      ) : null}
       {alertas ? <Alertas aoFechar={() => setAlertas(false)} /> : null}
       {janelaConta}
     </div>

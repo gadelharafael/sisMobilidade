@@ -1,5 +1,5 @@
 // Idade, peso e altura de quem treina: escolhem os exercícios, o descanso e o esforço.
-// Ficam só neste aparelho; não vão para o cadastro.
+// Não vão para o cadastro; só quem entra com senha os guarda na conta, junto com o histórico.
 
 export type Perfil = {
   idade: number
@@ -9,6 +9,8 @@ export type Perfil = {
   altura: number
   /** De quem são: o e-mail do cadastro neste aparelho. */
   email?: string
+  /** Quando foram informados: entre dois aparelhos, vale o mais novo. */
+  em?: string
 }
 
 /** Degraus de esforço; os três aparecem nos trechos de corrida e bike. */

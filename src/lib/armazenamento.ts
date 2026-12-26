@@ -1,4 +1,5 @@
-// Tudo fica só no navegador deste aparelho (localStorage).
+// Tudo fica no navegador deste aparelho (localStorage). Com login com senha, o histórico também
+// vai para a conta (lib/historico.ts).
 import { useSyncExternalStore } from 'react'
 import { soTrajetosRecentes, type Trajeto } from '../analise/percurso.ts'
 import type { Medidas } from '../analise/postura.ts'
@@ -33,16 +34,20 @@ export type Dados = {
   voz: boolean
   /** Treinar com a câmera corrigindo. */
   personal: boolean
-  /** Idade, peso e altura, para montar os treinos. Fica só no aparelho. */
+  /** Idade, peso e altura, para montar os treinos. */
   perfil: Perfil | null
+  /** Conta dona destes dados; vazio enquanto ninguém entrou com senha. */
+  conta?: string
+  /** Quando os registros foram apagados com a conta aberta: o que é mais antigo não volta dela. */
+  apagadoEm?: string
 }
 
 const CHAVE = 'sismobilidade:v1'
 const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], triagem: null, voz: true, personal: true, perfil: null }
 
-function carregar(): Dados {
+function carregar(chave = CHAVE): Dados {
   try {
-    const bruto = localStorage.getItem(CHAVE)
+    const bruto = localStorage.getItem(chave)
     return bruto ? { ...VAZIO, ...(JSON.parse(bruto) as Partial<Dados>) } : VAZIO
   } catch {
     return VAZIO
@@ -52,7 +57,7 @@ function carregar(): Dados {
 let atual = carregar()
 const ouvintes = new Set<() => void>()
 
-function assinar(avisar: () => void) {
+export function assinarDados(avisar: () => void) {
   ouvintes.add(avisar)
   return () => {
     ouvintes.delete(avisar)
@@ -61,24 +66,53 @@ function assinar(avisar: () => void) {
 
 export const lerDados = () => atual
 
-export function atualizar(mudar: (d: Dados) => Dados) {
-  atual = mudar(atual)
+function gravar(chave: string, dados: Dados) {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(atual))
+    localStorage.setItem(chave, JSON.stringify(dados))
   } catch {
     // Sem espaço ou navegação privada: os dados valem só até fechar a página.
   }
+}
+
+export function atualizar(mudar: (d: Dados) => Dados) {
+  atual = mudar(atual)
+  gravar(CHAVE, atual)
   ouvintes.forEach((avisar) => avisar())
+}
+
+/**
+ * Passa o aparelho para esta conta. No primeiro login, o que já estava aqui é dela; os dados de
+ * outra conta ficam guardados à parte, sem misturar.
+ */
+export function ligarConta(conta: string) {
+  if (atual.conta === conta) return
+  const anterior = atual.conta
+  if (anterior) gravar(`${CHAVE}:${anterior}`, atual)
+  atualizar((d) =>
+    anterior
+      ? { ...carregar(`${CHAVE}:${conta}`), voz: d.voz, personal: d.personal, conta }
+      : // Um "apagar" feito antes de haver conta não vale para o que está nela.
+        { ...d, apagadoEm: undefined, conta },
+  )
 }
 
 /** Acrescenta um treino ao histórico. */
 export const registrarTreino = (treino: Omit<TreinoSalvo, 'id' | 'data'>) =>
   atualizar((d) => ({ ...d, treinos: soTrajetosRecentes([...d.treinos, { ...carimbo(), ...treino }]) }))
 
-/** Apaga o histórico; o perfil e as preferências continuam. */
-export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz, personal: d.personal, perfil: d.perfil }))
+/** Apaga o histórico; o perfil e as preferências continuam. Com a conta aberta, apaga nela também. */
+export const apagarTudo = (naConta = false) =>
+  atualizar((d) => ({
+    ...VAZIO,
+    triagem: d.triagem,
+    voz: d.voz,
+    personal: d.personal,
+    perfil: d.perfil,
+    conta: d.conta,
+    apagadoEm: naConta ? new Date().toISOString() : d.apagadoEm,
+  }))
 
-export const useDados = () => useSyncExternalStore(assinar, lerDados)
+export const useDados = () => useSyncExternalStore(assinarDados, lerDados)
 
 export const carimbo = () => ({
   id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,

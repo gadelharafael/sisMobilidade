@@ -7,7 +7,9 @@ import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { Janela } from '../componentes/Janela.tsx'
 import { MapaDoPercurso } from '../componentes/MapaDoPercurso.tsx'
 import { apagarTudo, useDados, type Dados } from '../lib/armazenamento.ts'
+import { lerSessao } from '../lib/cadastro.ts'
 import { baixarCsv, dia, gerarCsv, relogio } from '../lib/formato.ts'
+import { textoDaSituacao, useSituacao } from '../lib/historico.ts'
 import { COR_DIREITA, COR_ESQUERDA } from '../pose/desenho.ts'
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000
@@ -51,6 +53,8 @@ export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
   const [confirmar, setConfirmar] = useState(false)
   const [percurso, setPercurso] = useState<(Item & { trajeto: Trajeto }) | null>(null)
   const { testes, treinos } = dados
+  const situacao = useSituacao()
+  const comConta = lerSessao() !== null
 
   const ultimo = testes.at(-1)
   const daSemana = treinos.filter((t) => Date.now() - Date.parse(t.data) < SEMANA)
@@ -97,7 +101,7 @@ export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
               <Icone nome="balance" /> Fazer o primeiro teste
             </button>
           )}
-          <p className="nota">Salvo só neste aparelho</p>
+          <p className="nota">{comConta ? textoDaSituacao(situacao) : 'Salvo só neste aparelho'}</p>
         </div>
       ) : null}
 
@@ -156,12 +160,12 @@ export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
               <button
                 className="botao botao--perigo"
                 onClick={() => {
-                  if (confirmar) apagarTudo()
+                  if (confirmar) apagarTudo(comConta)
                   setConfirmar(!confirmar)
                 }}
                 onBlur={() => setConfirmar(false)}
               >
-                <Icone nome="delete" /> {confirmar ? 'Apagar mesmo?' : 'Apagar registros'}
+                <Icone nome="delete" /> {confirmar ? (comConta ? 'Apagar da conta?' : 'Apagar mesmo?') : 'Apagar registros'}
               </button>
             </div>
           ) : null}

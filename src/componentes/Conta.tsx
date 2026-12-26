@@ -1,17 +1,19 @@
-// Janela da conta: quem está neste aparelho, o botão Sair e a área do administrador (com login).
+// Janela da conta: quem está neste aparelho, o login com senha (o histórico passa a ficar na conta),
+// o botão Sair e, para o administrador, os cadastros.
 import { useState, type FormEvent } from 'react'
 import { BANCO } from '../dados/cadastro.ts'
-import { entrarComoAdm, limparEmail, type Painel, type Pessoa, type SessaoAdm } from '../lib/cadastro.ts'
+import { entrar, limparEmail, type Painel, type Pessoa, type Sessao } from '../lib/cadastro.ts'
+import { textoDaSituacao, useSituacao } from '../lib/historico.ts'
 import { Icone } from './Icone.tsx'
 import { Janela } from './Janela.tsx'
 
 type Props = {
   pessoa: Pessoa | null
-  adm: SessaoAdm | null
+  sessao: Sessao | null
   painel: Painel | null
   /** Motivo de o painel não ter vindo. */
   aviso: string
-  aoEntrarAdm: (sessao: SessaoAdm) => void
+  aoEntrar: (sessao: Sessao) => void
   aoAtualizar: () => void
   aoSair: () => void
   aoFechar: () => void
@@ -20,20 +22,21 @@ type Props = {
 const quando = (data: string) =>
   new Date(data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-export function Conta({ pessoa, adm, painel, aviso, aoEntrarAdm, aoAtualizar, aoSair, aoFechar }: Props) {
-  // Sem cadastro neste aparelho, só se chega aqui pelo link do administrador.
+export function Conta({ pessoa, sessao, painel, aviso, aoEntrar, aoAtualizar, aoSair, aoFechar }: Props) {
+  const situacao = useSituacao()
+  // Sem cadastro neste aparelho, só se chega aqui para entrar com senha.
   const [pedindoLogin, setPedindoLogin] = useState(!pessoa)
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [entrando, setEntrando] = useState(false)
 
-  const entrar = async (evento: FormEvent) => {
+  const enviar = async (evento: FormEvent) => {
     evento.preventDefault()
     setErro('')
     setEntrando(true)
     try {
-      aoEntrarAdm(await entrarComoAdm(BANCO, email, senha))
+      aoEntrar(await entrar(BANCO, email, senha))
       setSenha('')
     } catch (falha) {
       setErro(falha instanceof TypeError ? 'Sem conexão' : (falha as Error).message)
@@ -42,10 +45,16 @@ export function Conta({ pessoa, adm, painel, aviso, aoEntrarAdm, aoAtualizar, ao
     }
   }
 
+  const diagnostico = (
+    <a className="ligacao" href="#diagnostico" onClick={aoFechar}>
+      Diagnóstico da câmera
+    </a>
+  )
+
   return (
-    <Janela titulo={adm || pedindoLogin ? 'Administrador' : 'Sua conta'} className="conta" aoFechar={aoFechar}>
-      {adm ? (
-        <>
+    <Janela titulo={painel ? 'Administrador' : !sessao && pedindoLogin ? 'Entrar com senha' : 'Sua conta'} className="conta" aoFechar={aoFechar}>
+      {sessao ? (
+        <div className="conta-pessoa">
           {painel ? (
             <>
               <ul className="kpis">
@@ -77,21 +86,31 @@ export function Conta({ pessoa, adm, painel, aviso, aoEntrarAdm, aoAtualizar, ao
               </ul>
             </>
           ) : (
-            <p className="nota" role="status">
-              {aviso || 'Carregando…'}
-            </p>
+            <>
+              <p>
+                <b>{pessoa?.nome}</b>
+              </p>
+              <p className="nota">{sessao.email}</p>
+            </>
           )}
+          <p className="nota" role="status">
+            {textoDaSituacao(situacao)}
+          </p>
+          {aviso ? <p className="nota">{aviso}</p> : null}
           <div className="opcoes">
-            <button type="button" className="botao" onClick={aoAtualizar}>
-              <Icone nome="restart_alt" /> Atualizar
-            </button>
+            {painel || aviso ? (
+              <button type="button" className="botao" onClick={aoAtualizar}>
+                <Icone nome="restart_alt" /> Atualizar
+              </button>
+            ) : null}
             <button type="button" className="botao" onClick={aoSair}>
               <Icone nome="logout" /> Sair
             </button>
           </div>
-        </>
+          {diagnostico}
+        </div>
       ) : pedindoLogin ? (
-        <form className="formulario" onSubmit={entrar}>
+        <form className="formulario" onSubmit={enviar}>
           <label>
             E-mail
             <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(limparEmail(email))} required />
@@ -115,15 +134,13 @@ export function Conta({ pessoa, adm, painel, aviso, aoEntrarAdm, aoAtualizar, ao
             <b>{pessoa.nome}</b>
           </p>
           <p className="nota">{pessoa.email}</p>
+          <button type="button" className="botao botao--principal botao--largo" onClick={() => setPedindoLogin(true)}>
+            <Icone nome="account_circle" /> Entrar com senha
+          </button>
           <button type="button" className="botao botao--largo" onClick={aoSair}>
             <Icone nome="logout" /> Sair
           </button>
-          <button type="button" className="ligacao" onClick={() => setPedindoLogin(true)}>
-            Administrador
-          </button>
-          <a className="ligacao" href="#diagnostico" onClick={aoFechar}>
-            Diagnóstico da câmera
-          </a>
+          {diagnostico}
         </div>
       ) : null}
     </Janela>

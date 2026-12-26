@@ -1,14 +1,16 @@
-// Cadastro de quem testa, contagem de acessos e área do administrador.
-// De quem testa, só nome e e-mail saem do aparelho; nada de saúde.
+// Cadastro de quem testa, contagem de acessos, login com senha e área do administrador.
+// De quem informa só nome e e-mail, nada de saúde sai do aparelho. O histórico vai para o banco
+// apenas na conta de quem entra com senha.
 export type Banco = { url: string; chave: string }
 export type Pessoa = { nome: string; email: string; ultimoAcesso: number }
-export type SessaoAdm = { token: string; expira: number }
+/** Login com senha: fica no aparelho até tocar em Sair. */
+export type Sessao = { token: string; expira: number; renovacao: string; usuario: string; email: string }
 export type Cadastrado = { nome: string; email: string; acessos: number; ultimo_acesso: string }
 export type Painel = { pessoas: number; acessos: number; hoje: number; semana: number; lista: Cadastrado[] }
 type Armazem = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 const CHAVE = 'sismobilidade:pessoa'
-const CHAVE_ADM = 'sismobilidade:adm'
+const CHAVE_SESSAO = 'sismobilidade:conta'
 /** Recarregar a página logo depois não conta como outro acesso. */
 export const INTERVALO_ACESSO = 30 * 60_000
 
@@ -64,16 +66,14 @@ export function lerPessoa(armazem: Armazem = localStorage): Pessoa | null {
 
 export const salvarPessoa = (pessoa: Pessoa | null, armazem: Armazem = localStorage) => gravar(armazem, CHAVE, pessoa)
 
-/** O login do administrador vale só nesta aba e até o prazo que o Supabase deu. */
-export function lerSessaoAdm(armazem: Armazem = sessionStorage, agora = Date.now()): SessaoAdm | null {
-  const sessao = ler<SessaoAdm>(armazem, CHAVE_ADM)
-  return sessao?.token && sessao.expira > agora ? sessao : null
+export function lerSessao(armazem: Armazem = localStorage): Sessao | null {
+  const sessao = ler<Sessao>(armazem, CHAVE_SESSAO)
+  return sessao?.token && sessao.renovacao && sessao.usuario ? sessao : null
 }
 
-export const salvarSessaoAdm = (sessao: SessaoAdm | null, armazem: Armazem = sessionStorage) =>
-  gravar(armazem, CHAVE_ADM, sessao)
+export const salvarSessao = (sessao: Sessao | null, armazem: Armazem = localStorage) => gravar(armazem, CHAVE_SESSAO, sessao)
 
-async function pedir(banco: Banco, caminho: string, corpo: object, buscar: typeof fetch, token?: string) {
+async function pedir(banco: Banco, caminho: string, corpo: object, buscar: typeof fetch, token?: string, prazo = 8000) {
   return buscar(`${banco.url.replace(/\/+$/, '')}${caminho}`, {
     method: 'POST',
     headers: {
@@ -82,7 +82,7 @@ async function pedir(banco: Banco, caminho: string, corpo: object, buscar: typeo
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(corpo),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(prazo),
   })
 }
 
@@ -110,12 +110,78 @@ export async function registrarAcesso(
   }
 }
 
-export async function entrarComoAdm(banco: Banco, email: string, senha: string, buscar: typeof fetch = fetch): Promise<SessaoAdm> {
+async function sessaoDe(resposta: Response): Promise<Sessao> {
+  const r = (await resposta.json()) as { access_token: string; refresh_token: string; expires_in: number; user: { id: string; email: string } }
+  return { token: r.access_token, renovacao: r.refresh_token, expira: Date.now() + r.expires_in * 1000, usuario: r.user.id, email: r.user.email }
+}
+
+export async function entrar(banco: Banco, email: string, senha: string, buscar: typeof fetch = fetch): Promise<Sessao> {
   const corpo = { email: limparEmail(email), password: senha }
   const resposta = await pedir(banco, '/auth/v1/token?grant_type=password', corpo, buscar)
   if (!resposta.ok) throw new Error(resposta.status === 400 ? await motivoDaRecusa(banco, resposta, buscar) : 'Não deu para entrar agora')
-  const { access_token, expires_in } = (await resposta.json()) as { access_token: string; expires_in: number }
-  return { token: access_token, expira: Date.now() + expires_in * 1000 }
+  return sessaoDe(resposta)
+}
+
+export class SessaoEncerrada extends Error {
+  constructor() {
+    super('Entre de novo')
+  }
+}
+
+let renovando: Promise<Sessao> | null = null
+
+/** A sessão pronta para usar: perto de vencer, é renovada; recusada, o login acaba. */
+export async function sessaoEmDia(
+  banco: Banco,
+  { agora = Date.now(), armazem = localStorage as Armazem, buscar = fetch as typeof fetch } = {},
+): Promise<Sessao> {
+  const sessao = lerSessao(armazem)
+  if (!sessao) throw new SessaoEncerrada()
+  if (sessao.expira - agora > 60_000) return sessao
+  // O código de renovar vale uma vez: duas chamadas juntas gastam um pedido só.
+  renovando ??= renovar(banco, sessao, armazem, buscar).finally(() => {
+    renovando = null
+  })
+  return renovando
+}
+
+async function renovar(banco: Banco, sessao: Sessao, armazem: Armazem, buscar: typeof fetch) {
+  const resposta = await pedir(banco, '/auth/v1/token?grant_type=refresh_token', { refresh_token: sessao.renovacao }, buscar)
+  // Enquanto isso, a pessoa pode ter saído ou outra aba pode ter renovado primeiro.
+  const guardada = lerSessao(armazem)
+  if (!guardada) throw new SessaoEncerrada()
+  if (guardada.renovacao !== sessao.renovacao) return guardada
+  if ([400, 401, 403].includes(resposta.status)) {
+    salvarSessao(null, armazem)
+    throw new SessaoEncerrada()
+  }
+  if (!resposta.ok) throw new Error('Não deu para entrar agora')
+  const nova = await sessaoDe(resposta)
+  salvarSessao(nova, armazem)
+  return nova
+}
+
+/** Avisa o banco que este aparelho saiu; os outros continuam conectados. */
+export async function encerrar(banco: Banco, sessao: Sessao, buscar: typeof fetch = fetch) {
+  await pedir(banco, '/auth/v1/logout?scope=local', {}, buscar, sessao.token).catch(() => {})
+}
+
+async function funcaoDaConta(banco: Banco, funcao: string, corpo: object, token: string, buscar: typeof fetch) {
+  // Com os percursos, o histórico demora mais que um login numa internet fraca.
+  const resposta = await pedir(banco, `/rest/v1/rpc/${funcao}`, corpo, buscar, token, 20_000)
+  if (resposta.status === 404) throw new Error('Falta rodar o SQL do histórico')
+  if (!resposta.ok) throw new Error('Não deu para salvar agora')
+  return resposta
+}
+
+/** O que a conta tem guardado (supabase/historico.sql) e o nome do cadastro. */
+export async function lerHistorico(banco: Banco, token: string, buscar: typeof fetch = fetch) {
+  const resposta = await funcaoDaConta(banco, 'ler_historico', {}, token, buscar)
+  return (await resposta.json()) as { nome: string | null; dados: unknown }
+}
+
+export async function guardarHistorico(banco: Banco, token: string, dados: object, buscar: typeof fetch = fetch) {
+  await funcaoDaConta(banco, 'guardar_historico', { p_dados: dados }, token, buscar)
 }
 
 const SEM_BANCO = 'Banco não preparado: rode o SQL'
