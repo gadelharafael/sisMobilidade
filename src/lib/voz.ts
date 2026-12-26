@@ -49,7 +49,8 @@ function sessaoDeAudio(tipo: 'playback' | 'auto') {
   if (sessao && sessao.type !== tipo) sessao.type = tipo
 }
 
-/** Enquanto há voz, um áudio mudo toca junto: é o que faz ela sair com o iPhone no silencioso. */
+/** Enquanto há voz, um áudio mudo toca junto, para ela sair com o iPhone no silencioso.
+ * Nem todo aparelho obedece, por isso a tela também avisa (AvisoSilencioso). */
 function manterSom() {
   if (!noIphone()) return
   sessaoDeAudio('playback')

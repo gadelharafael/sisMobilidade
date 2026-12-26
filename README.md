@@ -46,7 +46,7 @@ Não ouviu? Toque em **Testar voz**, na janela que abre antes do treino ou da yo
 No iPhone (Safari e Chrome usam o mesmo motor):
 
 - A primeira fala precisa sair de um toque; os botões de começar já fazem isso.
-- Para a voz sair também com o aparelho no silencioso, o app toca um áudio mudo junto. Isso pode pausar a música de outro app; o som é devolvido após 1 minuto sem fala, ao desligar a voz ou ao sair da tela.
+- Para a voz sair também com o aparelho no silencioso, o app toca um áudio mudo junto. Isso pode pausar a música de outro app; o som é devolvido após 1 minuto sem fala, ao desligar a voz ou ao sair da tela. Nem todo iPhone obedece, por isso as telas com voz avisam para tirar do silencioso.
 
 Base: [código de voz do WebKit](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp) · [Audio Session API, MDN](https://github.com/mdn/content/blob/main/files/en-us/web/api/audiosession/type/index.md). O comportamento no silencioso vem de relatos de desenvolvedores, não de documentação da Apple.
 
@@ -58,6 +58,17 @@ Na aba Treino, ao lado do treino do dia:
 - **Respiração** (3, 5 ou 10 min): suspiro cíclico, lenta (6 por minuto), quadrada e na barriga, com um círculo que enche e esvazia e a voz marcando cada fase.
 
 Base: [yoga na dor lombar, revisão Cochrane 2022](https://www.cochrane.org/CD010671/BACK_yoga-chronic-non-specific-low-back-pain) (efeito parecido com o de outros exercícios para as costas; ganho pequeno em relação a não fazer nada; o efeito adverso mais comum foi a própria dor) · [suspiro cíclico, Balban 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947) (humor, em adultos saudáveis) · [respiração lenta, Laborde 2022](https://pure.solent.ac.uk/en/publications/effects-of-voluntary-slow-breathing-on-heart-rate-and-heart-rate-/) (variabilidade da frequência cardíaca). Nenhum desses é tratamento comprovado aqui para a lombar.
+
+## Cadastro de quem testa
+
+Na primeira vez, o app pede nome e e-mail (com aceite) e mostra no topo só os totais: quantas pessoas e quantos acessos. Voltar depois de 30 minutos conta como outro acesso. Treinos, dor e imagem continuam só no aparelho.
+
+Para ligar ou refazer, no [Supabase](https://supabase.com/dashboard):
+
+1. Crie um projeto, abra o **SQL Editor**, cole `supabase/cadastro.sql` e clique em **Run**.
+2. Ponha o endereço do projeto e a chave **publicável** em `src/dados/cadastro.ts` e publique. A chave secreta nunca vai para o código.
+
+As pessoas aparecem no **Table Editor**, em `pessoas`; os números por dia, em `estatisticas_por_dia`. Visitantes não leem nem apagam nada: só chamam as funções `registrar_acesso` e `contadores`. Quem pedir para sair é apagado com o comando no fim do SQL. No plano grátis, o projeto pode ser pausado depois de 7 dias com pouco uso ([como reativar](https://supabase.com/docs/guides/platform/free-project-pausing)); enquanto isso o app abre normalmente, sem contar.
 
 ## Telas
 
@@ -79,7 +90,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 - O modelo de movimento **não tem pontos na coluna**: o app não mede a curvatura lombar.
 - Com uma câmera só, profundidade é imprecisa. Exercícios no chão são guiados por tempo, sem análise de imagem.
 - Os limites de "diferença entre os lados" (10% e 20%) são referência do app, não critério clínico.
-- O vídeo é analisado no próprio aparelho e não é gravado. Os registros ficam no `localStorage` do navegador: cada aparelho tem os seus.
+- O vídeo é analisado no próprio aparelho e não é gravado. Os registros ficam no `localStorage` do navegador: cada aparelho tem os seus. Do cadastro, saem só o nome e o e-mail.
 
 ## Onde mudar
 
@@ -94,7 +105,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 
 ## Publicar na web
 
-Dois cliques em `Publicar na web.bat` (ou `npm run publicar`). O código fica no branch `main`; o site compilado vai para o `gh-pages`. Os registros de cada pessoa continuam só no navegador dela.
+Dois cliques em `Publicar na web.bat` (ou `npm run publicar`). O código fica no branch `main`; o site compilado vai para o `gh-pages`. Os treinos e a dor de cada pessoa continuam só no navegador dela.
 
 ## Verificar
 

@@ -4,6 +4,7 @@ import { cicloDe, ciclosEm, faseEm, type Tecnica } from '../dados/respiracao.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { alternarVoz, atrasoDaVoz, calar, falar, vozOcupada } from '../lib/voz.ts'
+import { AvisoSilencioso } from './AvisoSilencioso.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
 
@@ -132,6 +133,7 @@ export function Respiracao({ tecnica, minutos, aoFechar }: Props) {
               <Icone nome={pausado ? 'play_arrow' : 'pause'} /> {pausado ? 'Continuar' : 'Pausar'}
             </button>
           </div>
+          <AvisoSilencioso />
         </>
       )}
     </dialog>

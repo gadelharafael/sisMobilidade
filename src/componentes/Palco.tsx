@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import type { StatusCamera } from '../pose/usePoseCamera.ts'
+import { AvisoSilencioso } from './AvisoSilencioso.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
 export type Faixa = { texto: string; tom: 'guia' | 'alerta' | 'ok'; icone: NomeIcone }
@@ -40,6 +41,7 @@ export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, passo
             </span>
           )}
           <p>{convite}</p>
+          <AvisoSilencioso />
           {status === 'erro' ? (
             <p className="erro" role="alert">
               {erro}

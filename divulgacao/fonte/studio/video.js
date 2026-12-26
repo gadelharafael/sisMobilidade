@@ -176,7 +176,7 @@ export function criarVideo({ telas, icone, qr }) {
     g.restore()
     escrever(g, 'gadelharafael.github.io/sisMobilidade', 540, 1205, { tam: 42, peso: 800, largura: 860, alfa: a })
     escrever(g, 'Comente ou me chame no direct', 540, 1328, { tam: 50, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1.6) })
-    escrever(g, 'Sem cadastro · sua imagem não sai do celular', 540, 1398, { tam: 34, alfa: entra(u, 2.1) })
+    escrever(g, 'Cadastro rápido · sua imagem não sai do celular', 540, 1398, { tam: 34, alfa: entra(u, 2.1) })
     escrever(g, 'CALISTENIA · FORÇA · YOGA · ALONGAMENTO · RESPIRAÇÃO', 540, 1482, { tam: 38, peso: 600, familia: 'Bahn', estreito: true, espaco: 2, cor: '#8ec0ff', alfa: entra(u, 2.6) })
     escrever(g, 'Com cuidado com a sua lombar', 540, 1548, { tam: 40, peso: 800, cor: COR.verde, alfa: entra(u, 3.1) })
     escrever(g, 'Não substitui avaliação profissional', 540, 1610, { tam: 28, cor: COR.suave, alfa: entra(u, 3.1) })

@@ -83,7 +83,7 @@ export function criarFolder({ telas, icone, qr }) {
         botaoLink(g, 892)
         ;['1. A câmera contou certo?', '2. A voz ajudou?', '3. O que ficou confuso?'].forEach((s, i) => escrever(g, s, 540, 1010 + i * 60, { tam: 40, peso: 700 }))
         escrever(g, 'Comente ou me chame no direct', 540, 1226, { tam: 46, peso: 800, cor: COR.ambarClaro })
-        escrever(g, 'Sem cadastro · Não substitui avaliação profissional', 540, 1298, { tam: 28, cor: COR.suave })
+        escrever(g, 'Cadastro rápido · Não substitui avaliação profissional', 540, 1298, { tam: 28, cor: COR.suave })
       }),
   }
 

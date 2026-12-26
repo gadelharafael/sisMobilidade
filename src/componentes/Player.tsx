@@ -5,6 +5,7 @@ import { resumoDose, type Exercicio } from '../dados/exercicios.ts'
 import { falaDoTempo } from '../dados/treinos.ts'
 import { atualizar, carimbo, type TreinoSalvo } from '../lib/armazenamento.ts'
 import { atrasoDaVoz, calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { AvisoSilencioso } from './AvisoSilencioso.tsx'
 import { Demonstracao } from './Demonstracao.tsx'
 import { EscalaDor } from './EscalaDor.tsx'
 import { Icone } from './Icone.tsx'
@@ -175,6 +176,7 @@ export function Player({ exercicio, aoFechar }: { exercicio: Exercicio; aoFechar
           )}
 
           {exercicio.nota ? <p className="player-nota">{exercicio.nota}</p> : null}
+          <AvisoSilencioso />
 
           {treinando ? (
             <div className="opcoes">

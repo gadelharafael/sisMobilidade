@@ -1,5 +1,6 @@
 // Aba do dia: o treino, a força para os músculos, a yoga e a respiração, mais a semana e a meta.
 import { useState } from 'react'
+import { AvisoSilencioso } from '../componentes/AvisoSilencioso.tsx'
 import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { EscalaDor } from '../componentes/EscalaDor.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
@@ -155,6 +156,7 @@ function PreviaBloco({ bloco, aoFechar }: { bloco: Bloco; aoFechar: () => void }
     <Janela titulo={bloco.nome} subtitulo={`${i + 1} de ${total}`} aoFechar={aoFechar}>
       <Demonstracao key={ex.movimento} movimento={ex.movimento} titulo={ex.nome} narrar />
       <p className="player-titulo">{ex.nome}</p>
+      <AvisoSilencioso />
       <ul className="dicas">
         {ex.dicas.map((d) => (
           <li key={d}>{d}</li>
@@ -394,6 +396,7 @@ export function PaginaTreino() {
           <p className="nota nota-camera">
             {testouVoz ? 'Não ouviu? Aumente o volume' : personal ? (modo === 'yoga' ? 'A câmera corrige a postura' : 'A câmera corrige e conta') : 'Só vídeo e voz'}
           </p>
+          <AvisoSilencioso sempre />
           <button className="botao botao--principal botao--largo" disabled={dor === null} onClick={comecar}>
             <Icone nome="play_arrow" /> {forte ? 'Começar o leve' : 'Começar'}
           </button>
