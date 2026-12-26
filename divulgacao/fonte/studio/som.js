@@ -103,7 +103,7 @@ export async function trilha() {
     if (batida && t >= quando('personal', 9)) chiado(t + 0.25, 0.08, 'highpass', 7600, envelope(saida, t + 0.25, 0.13, 0.002, 0.05))
     if (batida && t >= quando('academia', 16) && t % 2 === 1) chiado(t, 0.2, 'bandpass', 1900, envelope(saida, t, 0.2, 0.002, 0.14), 0.8)
     // Arpejo com eco
-    if (t >= quando('personal', 9) || t < 4) {
+    if (t >= quando('monta', 0) || t < CORTES[1]) {
       const passos = calma(t) ? [0] : [0, 0.25]
       for (const d of passos) {
         const n = acorde[Math.floor((t + d) * 4) % 4] + 12
@@ -149,12 +149,15 @@ export async function trilha() {
   alerta(quando('personal', 12.5))
   acerto(quando('personal', 14.3))
   acerto(quando('academia', 22.65))
-  // Quilômetro no GPS, as duas correções de técnica, o "gravando" e a nota.
-  bipe(quando('corrida', 26.15), 1175)
-  alerta(quando('corrida', 29.65))
-  alerta(quando('corrida', 30.85))
+  // Os temas aparecendo e a escolha do tempo no treino montado.
+  bipe(quando('temas', 0.35), 1319)
+  for (const t of [2, 3.3, 4.6]) bipe(quando('monta', t), 1175)
+  // Os quilômetros no mapa e o percurso salvo; depois o "gravando", a nota e a correção da técnica.
+  for (const t of [1.4, 2.8]) bipe(quando('corrida', t), 1175)
+  acerto(quando('corrida', 4.45))
   bipe(quando('filmar', 33.75), 1568, 0.18, 0.08)
   acerto(quando('filmar', 36.1))
+  alerta(quando('filmar', 36.95))
   ITENS_LOMBAR.forEach((t, i) => bipe(quando('lombar', t + 0.1), hz(76 + i * 2)))
   // Raio-X: a contagem, o clique da foto e a nota.
   for (const t of [0.8, 1.35, 1.9]) bipe(quando('raiox', t), 880, 0.18, 0.09)

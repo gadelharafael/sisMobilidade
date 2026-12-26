@@ -5,10 +5,10 @@ import { POSES, angulo, desenharCorpo, leitura, naSequencia } from './corpo.js'
 export const W = 1080
 export const H = 1920
 export const DUR = 60
-const CENAS = ['abertura', 'pontos', 'raiox', 'personal', 'academia', 'corrida', 'filmar', 'emCasa', 'lombar', 'acompanhamento', 'chamada']
-export const CORTES = [0, 4, 8, 14, 20.5, 28, 35, 40.5, 45, 49.5, 53]
+const CENAS = ['abertura', 'pontos', 'temas', 'monta', 'personal', 'academia', 'corrida', 'filmar', 'raiox', 'emCasa', 'lombar', 'acompanhamento', 'chamada']
+export const CORTES = [0, 3.5, 7, 10, 16, 22, 28, 34.5, 39, 44, 47.5, 51, 54.5]
 // Cada cena foi escrita no próprio relógio (início, fim); ele é encaixado no trecho que a cena ocupa.
-const RELOGIOS = [[0, 4], [4, 9], [0, 6], [9, 16], [16, 25], [25, 33], [33, 39], [39, 44], [44, 49], [49, 53], [53, 60]]
+const RELOGIOS = [[0, 4], [4, 9], [0, 3.5], [0, 6], [9, 16], [16, 25], [0, 7], [33, 39], [0, 6], [39, 44], [44, 49], [49, 53], [53, 60]]
 const passo = (i) => ((CORTES[i + 1] ?? DUR) - CORTES[i]) / (RELOGIOS[i][1] - RELOGIOS[i][0])
 const noRelogio = (i, t) => RELOGIOS[i][0] + (t - CORTES[i]) / passo(i)
 /** Instante do vídeo em que a cena chega ao momento `local` do relógio dela (usado pela trilha). */
@@ -18,49 +18,71 @@ export const quando = (nome, local) => {
 }
 export const ITENS_LOMBAR = [44.5, 45.2, 45.9, 46.6]
 
+// Trechos das capturas (1320 × 2640) ampliados, para dar para ler num celular.
+export const AREAS = {
+  banner: [111, 258, 1098, 123],
+  reps: [111, 2028, 231, 176],
+  lados: [873, 2118, 336, 87],
+  serie: [44, 1992, 292, 262],
+  supino: [48, 280, 1224, 142],
+  carga: [250, 1220, 820, 250],
+  kpis: [24, 2030, 1272, 176],
+  fontes: [136, 1660, 1048, 142],
+  cadencia: [68, 1058, 1184, 158],
+  nota: [1132, 250, 180, 136],
+  achados: [24, 1690, 1272, 406],
+  alertas: [40, 780, 1240, 1080],
+  sopro: [0.366, 0.833, 0.086],
+}
+
 export function criarVideo({ telas, icone, qr }) {
   const bg = fundo(W, H)
   const fone = {
+    inicio: celular(telas.inicio, 450),
+    dados: celular(telas.dados, 470),
+    monta15: celular(telas.monta15, 470),
+    monta30: celular(telas.monta30, 470),
+    monta45: celular(telas.monta45, 470),
     certo: celular(telas.personal, 580),
     erro: celular(telas.correcao, 580),
     acerto: celular(telas.acerto, 580),
-    lista: celular(telas.pernas, 480),
+    lista: celular(telas.lista, 480),
     supino: celular(telas.supino, 480),
     descanso: celular(telas.descanso, 480),
-    corrida: celular(telas.corrida, 480),
-    passada: celular(telas.passada, 430),
-    bike: celular(telas.bike, 430),
+    mapa1: celular(telas.mapa1, 470),
+    mapa2: celular(telas.mapa2, 470),
+    mapa3: celular(telas.mapa3, 470),
+    percurso: celular(telas.percurso, 430),
+    mapaBike: celular(telas['mapa-bike'], 430),
     filmar: celular(telas.filmar, 460),
     tecnica: celular(telas.tecnica, 460),
     flexao: celular(telas.video, 340),
-    crianca: celular(telas.alongamento, 340),
+    yoga: celular(telas.yoga, 340),
     respira: celular(telas.respiracao, 440),
     simetria: celular(telas.simetria, 430),
     historico: celular(telas.historico, 430),
     raioxFoto: celular(telas['raiox-camera'], 470),
     raiox: celular(telas.raiox, 470),
   }
-  // Trechos da tela ampliados, para dar para ler num celular.
-  const banner = [111, 258, 1098, 123]
   const rosa = { raio: 24, borda: '#ff8aa3', luz: 'rgba(255,60,100,.85)' }
   const verde = { raio: 24, borda: '#6ff0c2', luz: 'rgba(40,220,160,.8)' }
+  const azul = { raio: 30, borda: '#8ec0ff' }
+  const ambar = { raio: 30, borda: '#ffc04d', luz: 'rgba(255,180,50,.7)' }
   const zoom = {
-    erro: recorte(telas.correcao, banner, 930, rosa),
-    certo: recorte(telas.acerto, banner, 930, verde),
-    reps: recorte(telas.personal, [111, 2028, 231, 176], 300, { raio: 34, borda: '#8ec0ff' }),
-    lados: recorte(telas.personal, [873, 2118, 336, 87], 470, { raio: 58, borda: '#ffc04d', luz: 'rgba(255,180,50,.7)' }),
-    serie: recorte(telas.supino, [44, 1992, 292, 262], 310, { raio: 34, borda: '#8ec0ff' }),
-    supino: recorte(telas.supino, [48, 280, 1224, 142], 900, verde),
-    carga: recorte(telas.descanso, [250, 1220, 820, 250], 900, verde),
-    km: recorte(telas.corrida, [24, 2098, 1272, 190], 940, { raio: 30, borda: '#8ec0ff' }),
-    passada: recorte(telas.passada, [48, 280, 1224, 142], 900, rosa),
-    selim: recorte(telas.bike, [48, 440, 1224, 142], 900, rosa),
-    fontes: recorte(telas.filmar, [136, 1660, 1048, 142], 940, { raio: 60, borda: '#8ec0ff' }),
-    cadencia: recorte(telas.tecnica, [68, 1058, 1184, 158], 920, rosa),
-    nota: recorte(telas.raiox, [1132, 250, 180, 136], 300, { raio: 34, borda: '#8ec0ff' }),
-    achados: recorte(telas.raiox, [24, 1690, 1272, 406], 940, { raio: 30, borda: '#ffc04d', luz: 'rgba(255,180,50,.7)' }),
+    erro: recorte(telas.correcao, AREAS.banner, 930, rosa),
+    certo: recorte(telas.acerto, AREAS.banner, 930, verde),
+    reps: recorte(telas.personal, AREAS.reps, 300, { ...azul, raio: 34 }),
+    lados: recorte(telas.personal, AREAS.lados, 470, { ...ambar, raio: 58 }),
+    serie: recorte(telas.supino, AREAS.serie, 310, { ...azul, raio: 34 }),
+    supino: recorte(telas.supino, AREAS.supino, 900, verde),
+    carga: recorte(telas.descanso, AREAS.carga, 900, verde),
+    kpis: recorte(telas.mapa3, AREAS.kpis, 940, azul),
+    fontes: recorte(telas.filmar, AREAS.fontes, 940, { ...azul, raio: 60 }),
+    cadencia: recorte(telas.tecnica, AREAS.cadencia, 920, rosa),
+    nota: recorte(telas.raiox, AREAS.nota, 300, { ...azul, raio: 34 }),
+    achados: recorte(telas.raiox, AREAS.achados, 940, ambar),
   }
-  const cartaoDor = recorte(telas.dor, [52, 815, 1216, 1010], 800)
+  const cartaoAlertas = recorte(telas.alertas, AREAS.alertas, 720)
 
   /** Destaque que salta da tela entre os instantes `de` e `ate`. */
   const amplia = (g, t, peca, x, y, de, ate) => {
@@ -102,29 +124,32 @@ export function criarVideo({ telas, icone, qr }) {
     escrever(g, 'Postura, simetria e repetições', 540, 1610, { tam: 34, cor: COR.suave, alfa: entra(u, 1.5) })
   }
 
-  function raiox(g, u) {
-    const pronto = u >= 2.5
-    titulo(g, 'Raio-X', 540, 316, { tam: 132 })
-    titulo(g, 'da postura', 540, 438, { tam: 146, lados: true })
-    escrever(g, pronto ? 'Nota, ângulos e o que corrigir' : 'Uma foto de frente e outra de lado', 540, 510, { tam: 48, peso: 800, cor: pronto ? COR.verde : COR.gelo, alfa: entra(u, pronto ? 2.5 : 0.25, 0.3) })
-    por(g, pronto ? fone.raiox : fone.raioxFoto, 540, 1062 + (1 - entra(u, 0, 0.6)) * 800)
-    selo(g, 'NOVIDADE', 196, 578, entra(u, 0.4))
-    selo(g, 'DEMONSTRAÇÃO', 838, 578, entra(u, 0.7))
-    amplia(g, u, zoom.nota, 830, 778, 3.1, 5.9)
-    amplia(g, u, zoom.achados, 540, 1385, 3.7, 5.9)
-    escrever(g, 'Indica exercícios em vídeo e compara depois', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1) })
-    // O clarão da foto.
-    if (u >= 2.4 && u < 2.8) {
-      g.fillStyle = `rgba(225,240,255,${0.7 * (1 - entra(u, 2.4, 0.4))})`
-      g.fillRect(0, 0, W, H)
-    }
+  function temas(g, u) {
+    titulo(g, '8 jeitos', 540, 325, { tam: 150 })
+    titulo(g, 'de treinar', 540, 455, { tam: 150, lados: true })
+    escrever(g, 'Escolha o tema e o personal te guia', 540, 530, { tam: 46, peso: 800, alfa: entra(u, 0.3) })
+    por(g, fone.inicio, 540, 1070 + (1 - entra(u, 0, 0.7)) * 800)
+    selo(g, 'NOVO VISUAL', 190, 600, entra(u, 0.6))
+    escrever(g, 'Do treino lombar à corrida, tudo num lugar', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 0.9) })
+  }
+
+  function monta(g, u) {
+    titulo(g, 'Treino montado', 540, 318, { tam: 128 })
+    titulo(g, 'para você', 540, 440, { tam: 150, lados: true })
+    const fase = u < 2 ? 0 : u < 3.3 ? 1 : u < 4.6 ? 2 : 3
+    const inicio = [0, 2, 3.3, 4.6][fase]
+    escrever(g, ['Idade, peso e altura: uma vez só', 'Tem só 15 minutos?', 'Meia hora?', 'Ou 45 minutos'][fase], 540, 522, { tam: 50, peso: 800, cor: fase ? COR.gelo : COR.verde, alfa: entra(u, inicio, 0.25) })
+    const cy = 1062 + (1 - entra(u, 0, 0.7)) * 800
+    por(g, [fone.dados, fone.monta15, fone.monta30, fone.monta45][fase], 540, cy, { escala: 0.97 + 0.03 * entra(u, inicio, 0.25) })
+    selo(g, 'NOVIDADE', 188, 590, entra(u, 0.5))
+    pilulas(g, ['15, 30 ou 45 min', 'Leve, moderada ou forte'], 1606, { alfa: entra(u, 2.2), tam: 36 })
   }
 
   function personal(g, t) {
     const errado = t >= 12.4 && t < 14.2
     titulo(g, 'Seu personal com IA', 540, 340, { tam: 124, lados: true })
     const [frase, cor] =
-      t < 11 ? ['Conta cada repetição', COR.gelo]
+      t < 11 ? ['Ensina em vídeo e conta junto', COR.gelo]
         : t < 12.4 ? ['Compara os dois lados', COR.gelo]
           : errado ? ['Errou? Ela corrige na hora', COR.rosa]
             : ['Acertou? Ela incentiva', COR.verde]
@@ -156,24 +181,27 @@ export function criarVideo({ telas, icone, qr }) {
     pilulas(g, ['Fichas prontas', 'Descanso narrado', 'Vídeo ou ao vivo'], 1606, { alfa: entra(u, 1.2), tam: 34 })
   }
 
-  function corrida(g, t) {
-    const u = t - 25
-    titulo(g, 'Corrida e bike', 540, 322, { tam: 140, lados: true })
-    if (t < 28.8) {
-      escrever(g, 'Treino narrado e GPS na rua', 540, 425, { tam: 54, peso: 800 })
-      por(g, fone.corrida, 540, 1040 + (1 - entra(u, 0, 0.7)) * 800)
-      selo(g, 'DADOS DE EXEMPLO', 825, 535, entra(u, 0.7))
-      amplia(g, t, zoom.km, 540, 1335, 26.1, 28.6)
-      escrever(g, 'Do primeiro trote aos tiros e à subida', 540, 1612, { tam: 40, peso: 700, cor: COR.suave, alfa: entra(u, 1) })
+  function corrida(g, u) {
+    titulo(g, 'Seu percurso', 540, 322, { tam: 136 })
+    titulo(g, 'no mapa', 540, 446, { tam: 150, lados: true })
+    if (u < 4.4) {
+      escrever(g, 'Corrida e bike na rua, com GPS', 540, 525, { tam: 50, peso: 800, alfa: entra(u, 0.2) })
+      const cy = 1080 + (1 - entra(u, 0, 0.7)) * 800
+      // O caminho cresce: três instantes do mesmo treino, um sobre o outro.
+      por(g, fone.mapa1, 540, cy)
+      por(g, fone.mapa2, 540, cy, { alfa: entra(u, 1.4, 0.35) })
+      por(g, fone.mapa3, 540, cy, { alfa: entra(u, 2.8, 0.35) })
+      selo(g, 'NOVIDADE', 188, 600, entra(u, 0.4))
+      selo(g, 'DADOS DE EXEMPLO', 850, 600, entra(u, 0.7))
+      amplia(g, u, zoom.kpis, 540, 1420, 2.1, 4.2)
+      escrever(g, 'Tempo, distância e ritmo, quilômetro a quilômetro', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1) })
       return
     }
-    escrever(g, 'E a IA avalia a sua técnica', 540, 425, { tam: 54, peso: 800, cor: COR.verde })
-    por(g, fone.passada, 292 - (1 - entra(t, 28.8, 0.6)) * 600, 1010, { giro: -0.035 })
-    por(g, fone.bike, 788 + (1 - entra(t, 28.9, 0.6)) * 600, 1050, { giro: 0.035 })
-    selo(g, 'DEMONSTRAÇÃO', 540, 1545, entra(t, 29.4))
-    amplia(g, t, zoom.passada, 540, 705, 29.6, 33)
-    amplia(g, t, zoom.selim, 540, 1345, 30.8, 33)
-    escrever(g, 'Cadência, tronco, pisada e altura do selim', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(t, 29.4) })
+    escrever(g, 'E o caminho fica salvo para rever', 540, 525, { tam: 50, peso: 800, cor: COR.verde, alfa: entra(u, 4.4, 0.25) })
+    por(g, fone.percurso, 292 - (1 - entra(u, 4.4, 0.6)) * 600, 1050, { giro: -0.035 })
+    por(g, fone.mapaBike, 788 + (1 - entra(u, 4.5, 0.6)) * 600, 1075, { giro: 0.035 })
+    selo(g, 'DADOS DE EXEMPLO', 540, 1560, entra(u, 5))
+    escrever(g, 'O percurso fica guardado só no seu celular', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 4.8) })
   }
 
   function filmar(g, t) {
@@ -181,7 +209,7 @@ export function criarVideo({ telas, icone, qr }) {
     const resultado = t >= 36
     titulo(g, 'Alguém filma,', 540, 322, { tam: 112 })
     titulo(g, 'a IA analisa', 540, 436, { tam: 128, lados: true })
-    escrever(g, resultado ? 'Nota e o que corrigir, item por item' : 'Ou escolha um vídeo já gravado', 540, 505, { tam: 46, peso: 800, cor: resultado ? COR.verde : COR.gelo, alfa: entra(t, resultado ? 36 : 33.3, 0.35) })
+    escrever(g, resultado ? 'Sua passada e sua pedalada, com nota' : 'Ou escolha um vídeo já gravado', 540, 505, { tam: 46, peso: 800, cor: resultado ? COR.verde : COR.gelo, alfa: entra(t, resultado ? 36 : 33.3, 0.35) })
     const sai = entra(t, 36, 0.45)
     if (sai < 1) por(g, fone.filmar, 540 - sai * 1100, 1055 + (1 - entra(u, 0, 0.7)) * 800)
     if (sai > 0) por(g, fone.tecnica, 540 + (1 - sai) * 1100, 1055)
@@ -191,18 +219,36 @@ export function criarVideo({ telas, icone, qr }) {
     escrever(g, 'Analisado no celular: o vídeo não é enviado', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1) })
   }
 
+  function raiox(g, u) {
+    const pronto = u >= 2.5
+    titulo(g, 'Raio-X', 540, 316, { tam: 132 })
+    titulo(g, 'da postura', 540, 438, { tam: 146, lados: true })
+    escrever(g, pronto ? 'Nota, ângulos e o que corrigir' : 'Uma foto de frente e outra de lado', 540, 510, { tam: 48, peso: 800, cor: pronto ? COR.verde : COR.gelo, alfa: entra(u, pronto ? 2.5 : 0.25, 0.3) })
+    por(g, pronto ? fone.raiox : fone.raioxFoto, 540, 1062 + (1 - entra(u, 0, 0.6)) * 800)
+    selo(g, 'DEMONSTRAÇÃO', 838, 578, entra(u, 0.7))
+    amplia(g, u, zoom.nota, 830, 778, 3.1, 5.9)
+    amplia(g, u, zoom.achados, 540, 1385, 3.7, 5.9)
+    escrever(g, 'Indica exercícios em vídeo e compara depois', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1) })
+    // O clarão da foto.
+    if (u >= 2.4 && u < 2.8) {
+      g.fillStyle = `rgba(225,240,255,${0.7 * (1 - entra(u, 2.4, 0.4))})`
+      g.fillRect(0, 0, W, H)
+    }
+  }
+
   function emCasa(g, t) {
     const u = t - 39
     titulo(g, 'Calistenia, força,', 540, 308, { tam: 116 })
     titulo(g, 'yoga e respiração', 540, 424, { tam: 116, lados: true })
     por(g, fone.flexao, 232 - (1 - entra(u, 0.1, 0.7)) * 300, 1000, { giro: -0.085, alfa: entra(u, 0.05) })
-    por(g, fone.crianca, 848 + (1 - entra(u, 0.25, 0.7)) * 300, 1000, { giro: 0.085, alfa: entra(u, 0.2) })
+    por(g, fone.yoga, 848 + (1 - entra(u, 0.25, 0.7)) * 300, 1000, { giro: 0.085, alfa: entra(u, 0.2) })
     const cy = 985 + (1 - entra(u, 0, 0.6)) * 120
     por(g, fone.respira, 540, cy, { alfa: entra(u, 0, 0.4) })
     // Anéis no ritmo de uma respiração calma, sobre o círculo da própria tela.
-    const [x, y] = noCelular(fone.respira, 540, cy, 0.5, 0.46)
+    const [fx, fy, raio] = AREAS.sopro
+    const [x, y] = noCelular(fone.respira, 540, cy, fx, fy)
     const folego = 0.5 - 0.5 * Math.cos((u * Math.PI * 2) / 4)
-    const r = fone.respira.tela * 0.268
+    const r = fone.respira.tela * raio
     g.save()
     g.strokeStyle = '#8ec0ff'
     g.shadowColor = '#5b95ff'
@@ -211,21 +257,21 @@ export function criarVideo({ telas, icone, qr }) {
       g.globalAlpha = entra(u, 0.8) * (0.75 - i * 0.4)
       g.lineWidth = 5 - i * 2
       g.beginPath()
-      g.arc(x, y, r * (1.04 + folego * (0.34 + i * 0.3)), 0, Math.PI * 2)
+      g.arc(x, y, r * (1.02 + folego * (0.18 + i * 0.16)), 0, Math.PI * 2)
       g.stroke()
     }
     g.restore()
-    pilulas(g, ['Elásticos e peso do corpo', 'Alongamento', 'Vídeos narrados'], 1520, { alfa: entra(u, 1), tam: 34 })
-    escrever(g, 'Treino do dia de 45 minutos', 540, 1606, { tam: 46, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1.6) })
+    pilulas(g, ['Elásticos e peso do corpo', 'Yoga suave', 'Vídeos narrados'], 1520, { alfa: entra(u, 1), tam: 34 })
+    escrever(g, 'Sempre no tempo que você tem', 540, 1606, { tam: 46, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1.6) })
   }
 
   function lombar(g, t) {
     const u = t - 44
     titulo(g, 'Pensado para', 540, 305, { tam: 116 })
     titulo(g, 'a sua lombar', 540, 435, { tam: 150, lados: true })
-    const itens = ['Pergunta sua dor antes de treinar', 'Dor forte? Entra o treino leve', 'Treino do dia sem saltos', 'Alerta os sinais de risco']
+    const itens = ['Treinos montados sem saltos', 'Academia montada sem carga na coluna', 'Core no treino lombar e calistenia', 'Mostra os sinais para ver um médico']
     itens.forEach((s, i) => item(g, s, 150, 535 + i * 80, entra(t, ITENS_LOMBAR[i], 0.4), { tam: 44 }))
-    por(g, cartaoDor, 540, 1205 + (1 - entra(u, 0.3, 0.8)) * 900)
+    por(g, cartaoAlertas, 540, 1250 + (1 - entra(u, 0.3, 0.8)) * 900)
   }
 
   function acompanhamento(g, t) {
@@ -236,7 +282,7 @@ export function criarVideo({ telas, icone, qr }) {
     por(g, fone.historico, 780, 955 + (1 - entra(u, 0.15, 0.6)) * 800, { giro: 0.035 })
     selo(g, 'DEMONSTRAÇÃO', 300, 1462, entra(u, 0.7))
     selo(g, 'DADOS DE EXEMPLO', 780, 1462, entra(u, 0.7))
-    escrever(g, 'Simetria, dor e treinos no mesmo lugar', 540, 1545, { tam: 44, peso: 800, alfa: entra(u, 0.7) })
+    escrever(g, 'Simetria, treinos e percursos no mesmo lugar', 540, 1545, { tam: 44, peso: 800, alfa: entra(u, 0.7) })
     escrever(g, 'E planilha para levar ao seu fisio', 540, 1610, { tam: 40, peso: 700, cor: COR.ambarClaro, alfa: entra(u, 1.3) })
   }
 
@@ -265,12 +311,12 @@ export function criarVideo({ telas, icone, qr }) {
     escrever(g, 'gadelharafael.github.io/sisMobilidade', 540, 1205, { tam: 42, peso: 800, largura: 860, alfa: a })
     escrever(g, 'Comente ou me chame no direct', 540, 1328, { tam: 50, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 1) })
     escrever(g, 'Cadastro rápido · sua imagem não sai do celular', 540, 1398, { tam: 34, alfa: entra(u, 1.4) })
-    escrever(g, 'ACADEMIA · CORRIDA · BIKE · CALISTENIA · YOGA · RESPIRAÇÃO', 540, 1482, { tam: 38, peso: 600, familia: 'Bahn', estreito: true, espaco: 2, cor: '#8ec0ff', alfa: entra(u, 1.8) })
+    escrever(g, 'LOMBAR · CALISTENIA · YOGA · ACADEMIA · RESPIRAÇÃO · CORRIDA · BIKE', 540, 1482, { tam: 38, peso: 600, familia: 'Bahn', estreito: true, espaco: 2, cor: '#8ec0ff', alfa: entra(u, 1.8) })
     escrever(g, 'Com cuidado com a sua lombar', 540, 1548, { tam: 40, peso: 800, cor: COR.verde, alfa: entra(u, 2.2) })
     escrever(g, 'Não substitui avaliação profissional', 540, 1610, { tam: 28, cor: COR.suave, alfa: entra(u, 2.2) })
   }
 
-  const cenas = [abertura, pontos, raiox, personal, academia, corrida, filmar, emCasa, lombar, acompanhamento, chamada]
+  const cenas = [abertura, pontos, temas, monta, personal, academia, corrida, filmar, raiox, emCasa, lombar, acompanhamento, chamada]
 
   function cena(g, i, t) {
     g.drawImage(bg, 0, 0)

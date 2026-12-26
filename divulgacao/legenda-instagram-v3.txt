@@ -1,0 +1,26 @@
+🤖 Uma IA analisando seu corpo ao vivo, pela câmera do celular. E agora ela monta o seu treino.
+
+Criei o sisMobilidade: um personal online que ensina cada exercício em vídeo, conta as repetições, corrige por voz e dá nota.
+
+🧩 NOVO: treino montado para você. Idade, peso e altura, mais 15, 30 ou 45 minutos na intensidade que escolher
+🗺️ NOVO: corrida e bike na rua com o percurso no mapa, tempo, distância e ritmo
+8️⃣ Oito temas: lombar, calistenia, yoga, academia, respiração, corrida, bike e análise com IA
+🏋️ 73 exercícios de academia, fichas prontas, descanso narrado e sugestão de carga
+🩻 Raio-X da postura: nota, ângulos, o que corrigir e exercícios em vídeo
+🎥 Alguém filma (ou você escolhe um vídeo gravado) e a IA analisa no próprio celular
+🛡️ Lombar em mente: treinos montados sem saltos e sem carga na coluna
+📈 Simetria, treinos e percursos no mesmo lugar, com planilha para o fisio
+
+Grátis, direto no navegador, com um cadastro rápido de nome e e-mail. Sua imagem não sai do celular.
+
+👉 Testa e me conta:
+1. A câmera contou certo?
+2. O treino montado serviu para você?
+3. O que ficou confuso?
+
+Responde nos comentários ou me chama no direct.
+🔗 Link na bio: gadelharafael.github.io/sisMobilidade
+
+⚠️ Não substitui avaliação médica, de fisioterapeuta ou de profissional de educação física.
+
+#treino #corrida #ciclismo #academia #calistenia #yoga #dorlombar #inteligenciaartificial

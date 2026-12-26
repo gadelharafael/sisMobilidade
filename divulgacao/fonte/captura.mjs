@@ -1,5 +1,5 @@
 // Fotografa as telas do app (cópia de captura) em resolução de iPhone: 440 × 880 em 3x.
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -10,17 +10,37 @@ const telas = path.join(aqui, 'telas')
 await mkdir(telas, { recursive: true })
 await build({ configFile: path.join(aqui, 'vite.captura.mjs') })
 
+// Volta de demonstração num parque, pelos caminhos do OpenStreetMap (© colaboradores, ODbL).
+const rota = await readFile(path.join(aqui, 'rota-demo.json'), 'utf8')
+
 // Roda antes do app: câmera simulada com uma silhueta que acompanha a pose.
 const preparo = `
+// O percurso de demonstração: onde fica o ponto a tantos metros do começo.
+const ROTA = ${rota}
+const distancia = (a, b) => Math.hypot((a[0] - b[0]) * 102000, (a[1] - b[1]) * 111320)
+const ate = ROTA.reduce((v, p, i) => (i ? [...v, v[i - 1] + distancia(ROTA[i - 1], p)] : [0]), [])
+window.__naRota = (metros) => {
+  const d = Math.min(metros, ate.at(-1) - 1)
+  const i = Math.max(1, ate.findIndex((x) => x >= d))
+  const k = (d - ate[i - 1]) / (ate[i] - ate[i - 1] || 1)
+  return [0, 1].map((c) => ROTA[i - 1][c] + (ROTA[i][c] - ROTA[i - 1][c]) * k)
+}
 const exemplo = location.search.includes('exemplo')
 const ha = (dias) => ({ id: 'ex' + Math.random().toString(36).slice(2), data: new Date(Date.now() - dias * 86400000).toISOString() })
+const caminho = (modalidade, metros, segundos) => ({ modalidade, metros, segundos, trilha: [ROTA], marcos: [1000, 2000, 3000].map(window.__naRota), quilometros: [] })
 localStorage.setItem('sismobilidade:v1', JSON.stringify({
   testes: exemplo ? [[9, 31, 26], [6, 29, 27], [3, 32, 26], [1, 30, 27]].map(([d, e, r]) => ({ ...ha(d), esquerda: e, direita: r, ombros: 1, quadris: 0 })) : [],
   treinos: exemplo
-    ? [[5.2, 'Yoga suave', '30 min de yoga'], [4.1, 'Ficha A · Peito e tríceps', '20 séries · 46 min · nota 9'], [3.2, 'Corrida · Caminhada e corrida', '25 min · 3,10 km · 8:04/km · nota 9'], [2.1, 'Treino peito e tríceps', '44 min · 37 reps · simetria 94%'], [1.1, 'Treino do dia', '45 min · 104 reps · simetria 93%']].map(([d, exercicio, detalhe]) => ({ ...ha(d), exercicio, detalhe }))
-    : [{ ...ha(3), exercicio: 'Supino reto', detalhe: '10 reps · 40 kg · nota 9', peso: 40 }],
-  dores: exemplo ? [[5.2, 3], [4.1, 4], [2.1, 3], [1.1, 3]].map(([d, nota]) => ({ ...ha(d), nota })) : [],
-  triagem: { data: '2026-12-01T10:00:00.000Z', sinais: [] }, voz: true, personal: true,
+    ? [
+        { ...ha(5.2), exercicio: 'Yoga 30 min', detalhe: '30 min' },
+        { ...ha(4.1), exercicio: 'Peito · 45 min', detalhe: '46 min · 18 séries · nota 9', minutos: 46 },
+        { ...ha(3.2), exercicio: 'Bike · Ritmo constante 30 min', detalhe: '30 min · 9,80 km · 19,6 km/h', minutos: 30, trajeto: caminho('bike', 9800, 1800) },
+        { ...ha(2.1), exercicio: 'Calistenia 30 min', detalhe: '30 min · 96 reps · simetria 94%', minutos: 30 },
+        { ...ha(1.1), exercicio: 'Corrida contínua 30 min', detalhe: '23 min · 3,82 km · 6:01/km', minutos: 23, trajeto: caminho('corrida', 3820, 1380) },
+      ]
+    : location.search.includes('limpo') ? [] : [{ ...ha(3), exercicio: 'Supino reto', detalhe: '10 reps · 40 kg · nota 9', peso: 40 }],
+  dores: [], raiox: [], triagem: null, voz: true, personal: true,
+  perfil: { idade: 40, peso: 80, altura: 175 },
 }))
 const I = { nariz: 0, orelhaE: 7, orelhaD: 8, ombroE: 11, ombroD: 12, cotoveloE: 13, cotoveloD: 14, punhoE: 15, punhoD: 16, quadrilE: 23, quadrilD: 24, joelhoE: 25, joelhoD: 26, tornozeloE: 27, tornozeloD: 28, calcanharE: 29, calcanharD: 30, peE: 31, peD: 32 }
 window.__base = { nariz: [240, 150], orelhaE: [262, 146], orelhaD: [218, 146], ombroE: [290, 208], ombroD: [190, 208], cotoveloE: [304, 280], cotoveloD: [176, 280], punhoE: [312, 348], punhoD: [168, 348], quadrilE: [268, 340], quadrilD: [212, 340], joelhoE: [272, 458], joelhoD: [208, 458], tornozeloE: [275, 572], tornozeloD: [205, 572], calcanharE: [275, 588], calcanharD: [205, 588], peE: [288, 596], peD: [192, 596] }
@@ -138,6 +158,14 @@ Date.now = () => relogioReal() + avanco
 window.__avancar = (s) => { avanco += s * 1000 }
 Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition: (ok) => { window.__gps = ok; return 1 }, clearWatch: () => {} } })
 window.__espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+window.__percorrer = async (de, ateOnde, passo) => {
+  for (let d = de; d <= ateOnde; d += passo) {
+    __avancar(5)
+    const [longitude, latitude] = __naRota(d)
+    __gps({ coords: { latitude, longitude, accuracy: 5 }, timestamp: Date.now() })
+    await __espera(30)
+  }
+}
 window.__botao = (t, raiz = document) => [...raiz.querySelectorAll('button')].find((b) => b.textContent.trim().includes(t))
 `
 
@@ -162,65 +190,60 @@ try {
     await writeFile(path.join(telas, `${nome}.png`), Buffer.from(data, 'base64'))
     console.log('tela:', nome)
   }
-  const modo = (nome) => avaliar(`__botao('${nome}', document.querySelector('.modos')).click(); __espera(500)`)
+  const tela = () => avaliar(`document.querySelector('main').innerText.replace(/\\n+/g, ' | ').slice(0, 220)`)
+  const clicar = (texto, raiz = 'document', ms = 500) => avaliar(`__botao('${texto}', ${raiz === 'document' ? raiz : `document.querySelector('${raiz}')`}).click(); __espera(${ms})`)
+  const tocar = (seletor, ms = 500) => avaliar(`document.querySelector('${seletor}').click(); __espera(${ms})`)
 
-  if (quer('base')) {
-  await abrir('treino')
-    await foto('treino')
-    await modo('Músculo')
-    await foto('musculo')
-    await modo('Yoga')
-    await foto('yoga')
-    await modo('Respiração')
-    await foto('respiracao-lista')
-    await avaliar(`document.querySelector('.botao--comecar').click(); __espera(11800)`)
-    await foto('respiracao')
-  
-    // Vídeo de um exercício de calistenia: a flexão inclinada.
-    await abrir('treino')
-    await modo('Músculo')
-    await avaliar(`(async () => { __botao('Ver os vídeos').click(); await __espera(2400) })()`)
+  // Os oito temas, os dados do corpo e o treino montado nos três tempos.
+  if (quer('inicio')) {
+    await abrir('inicio', '&limpo')
+    await foto('inicio')
+    await tocar('.chip--perfil', 800)
+    await foto('dados')
+  }
+  if (quer('monta')) {
+    await abrir('calistenia')
+    await foto('monta30')
+    await clicar('15 min', '.escolha')
+    await foto('monta15')
+    await clicar('45 min', '.escolha')
+    await foto('monta45')
+  }
+  // Vídeos dos exercícios, respiração e o aviso de quando parar.
+  if (quer('videos')) {
+    await abrir('calistenia')
+    await tocar('[aria-label="Ver os vídeos de Força"]', 2400)
     await foto('video')
-  
-    // Alongamento: a volta à calma do treino do dia.
-    await abrir('treino')
-    await avaliar(`(async () => { __botao('Volta à calma', document.querySelector('.blocos')).click(); await __espera(2600) })()`)
-    await foto('alongamento')
-  }
-
-  if (quer('dor')) {
-    await abrir('treino')
-    await avaliar(`(async () => { __botao('Começar treino').click(); await __espera(400); [...document.querySelectorAll('dialog[open] .escala button')].find((b) => b.textContent.trim() === '7').click(); await __espera(500) })()`)
-    await foto('dor')
-  }
-  if (quer('triagem')) {
-    await abrir('treino')
-    await avaliar(`document.querySelector('[aria-label="Sinais de alerta"]').click(); __espera(700)`)
-    await foto('triagem')
+    await abrir('yoga')
+    await tocar('[aria-label="Ver os vídeos de Posturas em pé"]', 500)
+    await clicar('Próximo', 'dialog[open]', 2400)
+    await foto('yoga')
+    await abrir('respiracao')
+    await tocar('.botao--comecar', 11800)
+    await foto('respiracao')
+    await abrir('inicio')
+    await tocar('[aria-label="Quando parar"]', 800)
+    await foto('alertas')
   }
   if (quer('evolucao')) {
     await abrir('evolucao', '&exemplo')
     await foto('evolucao')
-    await avaliar(`__botao('Histórico').click(); __espera(500)`)
+    await clicar('Histórico')
     await foto('historico')
-  }
-  if (quer('exercicios')) {
-    await abrir('exercicios')
-    await avaliar('__espera(900)')
-    await foto('exercicios')
+    await tocar('.chip--mapa', 6000)
+    await foto('percurso')
   }
 
   // O personal em ação: elevação lateral, com repetições contadas pelo próprio app.
   if (quer('personal')) {
-  await abrir('treino')
+  await abrir('calistenia')
   const personal = await avaliar(`(async () => {
-    const titulo = () => document.querySelector('dialog[open] .player-titulo')?.textContent
-    __botao('Músculo', document.querySelector('.modos')).click(); await __espera(300)
-    __botao('Ombros e braços').click(); await __espera(200)
-    __botao('Começar treino').click(); await __espera(300)
-    ;[...document.querySelectorAll('dialog[open] .escala button')][2].click(); await __espera(150)
-    ;[...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent.trim() === 'Começar').click(); await __espera(900)
-    for (let n = 0; titulo() !== 'Elevação lateral' && n < 30; n++) { __botao('Pular', document.querySelector('dialog[open]')).click(); await __espera(200) }
+    const aberto = () => document.querySelector('dialog[open]')
+    const titulo = () => aberto()?.querySelector('.player-titulo')?.textContent
+    const fase = () => aberto()?.querySelector('.player-tempo strong')?.textContent
+    __botao('Braços', document.querySelector('.escolha--focos')).click(); await __espera(300)
+    document.querySelector('.botao--comecar').click(); await __espera(1500)
+    for (let n = 0; !(titulo() === 'Elevação lateral' && fase() === 'Trabalhe') && n < 40; n++) { __botao('Pular', aberto()).click(); await __espera(200) }
     const levantar = (p) => {
       const b = structuredClone(__base)
       for (const [lado, sinal, grau] of [['E', 1, 90], ['D', -1, 87]]) {
@@ -318,18 +341,18 @@ try {
   console.log('simetria:', simetria)
   await foto('simetria')
   }
-  // Personal online: fichas, lista de pernas e uma série de supino com o descanso.
-  const tela = () => avaliar(`document.querySelector('main').innerText.replace(/\\n+/g, ' | ').slice(0, 220)`)
-  const modoPersonal = (nome) => avaliar(`__botao('${nome}', document.querySelector('.tipos')).click(); __espera(500)`)
-  if (quer('academia')) {
+  // Academia: os exercícios por grupo e uma série de supino com o descanso.
+  if (quer('lista')) {
     await abrir('academia')
-    await foto('fichas')
-    await avaliar(`__botao('Pernas').click(); __espera(500)`)
-    await foto('pernas')
+    await clicar('Exercícios', '.secoes')
+    await clicar('Pernas', '.grupos')
+    await foto('lista')
   }
   if (quer('supino')) {
     await abrir('academia')
-    await avaliar(`(async () => { __botao('A · Peito').click(); await __espera(300); __botao('Começar treino').click(); await __espera(500) })()`)
+    await clicar('Fichas', '.secoes')
+    await clicar('A · Peito')
+    await clicar('Começar treino')
     await avaliar(`(async () => {
       window.__cena = 'banco'
       __mover((t) => __supino(t < 3 || t > 39 ? 0 : __ciclo(t - 3)))
@@ -343,30 +366,32 @@ try {
     await foto('descanso')
   }
 
-  // Corrida na rua: 5 min e 40 s de GPS simulado.
-  if (quer('corrida')) {
-    await abrir('academia')
-    await modoPersonal('Corrida')
-    await foto('corrida-lista')
-    await avaliar(`(async () => {
-      __botao('Caminhada e corrida').click(); await __espera(300)
-      __botao('Na rua').click(); await __espera(200)
-      __botao('Começar').click(); await __espera(400)
-      let latitude = 0
-      const ponto = () => __gps({ coords: { latitude, longitude: 0, accuracy: 5 }, timestamp: Date.now() })
-      ponto()
-      for (let i = 0; i < 68; i++) { __avancar(5); latitude += 15.5 / 111195; ponto(); await __espera(60) }
-      await __espera(600)
-    })()`)
-    console.log('corrida:', await tela())
-    await foto('corrida')
+  // Corrida e bike na rua: o caminho vai aparecendo no mapa.
+  const sairNaRua = async (modalidade) => {
+    await abrir(modalidade)
+    await tocar('.botao--comecar', 500)
+    await clicar('Na rua')
+    await tocar('.controles .botao--principal', 600)
+  }
+  if (quer('mapa')) {
+    await sairNaRua('corrida')
+    let de = 0
+    for (const [nome, ateOnde] of [['mapa1', 1150], ['mapa2', 2350], ['mapa3', 3550]]) {
+      await avaliar(`__percorrer(${de}, ${ateOnde}, 15).then(() => __espera(5000))`)
+      de = ateOnde + 15
+      console.log(nome + ':', await tela())
+      await foto(nome)
+    }
+    await sairNaRua('bike')
+    await avaliar(`__percorrer(0, 2700, 27).then(() => __espera(5000))`)
+    console.log('mapa-bike:', await tela())
+    await foto('mapa-bike')
   }
 
   // Técnica de corrida: quem filma, a passada ao vivo e o resultado.
   if (quer('passada')) {
-    await abrir('academia')
-    await modoPersonal('Corrida')
-    await avaliar(`(async () => { __botao('Avaliar minha passada').click(); await __espera(600) })()`)
+    await abrir('corrida')
+    await clicar('Técnica', '.secoes', 900)
     await foto('filmar')
     await avaliar(`(async () => { window.__cena = 'esteira'; __mover((t) => __corredor(t)); __botao('Ligar câmera').click(); await __espera(11000) })()`)
     console.log('passada:', await tela())
@@ -378,8 +403,7 @@ try {
 
   // Raio-X da postura: ombro direito um pouco alto de frente; de lado, cabeça e quadril à frente.
   if (quer('raiox')) {
-    await abrir('simetria')
-    await avaliar(`__botao('Raio-X').click(); __espera(600)`)
+    await abrir('raiox')
     await foto('raiox-inicio')
     await avaliar(`(async () => {
       __aplicar({ ...__base, ombroD: [190, 202] })
@@ -404,14 +428,13 @@ try {
   }
 
   if (quer('bike')) {
-    await abrir('academia')
-    await modoPersonal('Bike')
+    await abrir('bike')
+    await clicar('Prontos', '.secoes')
+    await clicar('Giro leve')
     await avaliar(`(async () => {
-      __botao('Giro leve').click(); await __espera(300)
-      __botao('Começar').click(); await __espera(500)
       window.__cena = 'bike'; __mover((t) => __ciclista(t))
-      __botao('Câmera').click(); await __espera(500)
-      __botao('Ligar câmera').click(); await __espera(9500)
+      document.querySelector('.controles .botao--principal').click()
+      await __espera(9500)
     })()`)
     console.log('bike:', await tela())
     await foto('bike')

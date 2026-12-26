@@ -4,7 +4,7 @@ import { criarFolder } from './folder.js'
 import { trilha } from './som.js'
 import { montarMp4 } from './mp4.js'
 
-const NOMES = ['treino', 'musculo', 'yoga', 'respiracao', 'video', 'alongamento', 'personal', 'correcao', 'acerto', 'simetria', 'dor', 'triagem', 'historico', 'evolucao', 'pernas', 'supino', 'descanso', 'corrida', 'passada', 'bike', 'filmar', 'tecnica', 'raiox', 'raiox-camera']
+const NOMES = ['inicio', 'dados', 'monta15', 'monta30', 'monta45', 'video', 'yoga', 'respiracao', 'alertas', 'historico', 'percurso', 'personal', 'correcao', 'acerto', 'simetria', 'lista', 'supino', 'descanso', 'mapa1', 'mapa2', 'mapa3', 'mapa-bike', 'filmar', 'passada', 'tecnica', 'raiox', 'raiox-camera', 'bike']
 
 const pronto = (async () => {
   await carregarFontes()
@@ -57,7 +57,7 @@ window.gravar = async () => {
     },
     error: (e) => (falha = e),
   })
-  enc.configure({ codec: 'avc1.640028', width: W, height: H, framerate: 30, bitrate: 9e6, latencyMode: 'quality', avc: { format: 'avc' } })
+  enc.configure({ codec: 'avc1.640028', width: W, height: H, framerate: 30, bitrate: 6e6, latencyMode: 'quality', avc: { format: 'avc' } })
   for (let i = 0; i < DUR * 30; i++) {
     if (falha) throw falha
     video.quadro(g, i / 30)
@@ -97,6 +97,6 @@ window.gravar = async () => {
   if (falha) throw falha
 
   const mp4 = montarMp4({ amostras: quadros, avcC, largura: W, altura: H }, { amostras: pacotes, asc, sr: 48000, canais: 2, taxa: 192000 })
-  await salvar('reels-sismobilidade-60s-v2.mp4', mp4)
+  await salvar('reels-sismobilidade-60s-v3.mp4', mp4)
   return { quadros: quadros.length, audio: pacotes.length, mb: +(mp4.size / 1e6).toFixed(1), pico: +pico.toFixed(2), reordenado: quadros.some((q, i) => q.ordem !== i), segundos: Math.round((performance.now() - inicio) / 1000) }
 }
