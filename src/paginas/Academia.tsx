@@ -36,7 +36,7 @@ export function Academia() {
       <header className="titulo-pagina">
         <h2>Personal online</h2>
       </header>
-      <div className="modos" role="group" aria-label="Tipo de treino">
+      <div className="tipos" role="group" aria-label="Tipo de treino">
         {MODOS.map((m) => (
           <button key={m.id} className="chip" aria-pressed={modo === m.id} onClick={() => setModo(m.id)}>
             <Icone nome={m.icone} tamanho={18} /> {m.nome}
