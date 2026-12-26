@@ -300,6 +300,11 @@ body {
     animation: giro 3.6s linear infinite;
   }
 
+  /* Com um treino aberto por cima, a luz do botão para: redesenhá-la atrás do desfoque pesa. */
+  body:has(dialog[open]) .botao--comecar {
+    animation-play-state: paused;
+  }
+
   /* Cada tela sobe de leve ao abrir; os cartões chegam um depois do outro. */
   main > *,
   .tela-raiox,

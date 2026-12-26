@@ -17,7 +17,7 @@ import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
 import { sugerir } from '../dados/exercicios.ts'
 import { atualizar, carimbo } from '../lib/armazenamento.ts'
-import { calar, falar } from '../lib/voz.ts'
+import { calar, falar, falarNaVez } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
@@ -135,12 +135,13 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
   const anunciar = (antes: Teste, depois: Teste, agora: number) => {
     if (depois.fase !== antes.fase) {
       if (depois.fase === 'fim') concluir(depois)
-      else if (depois.fase !== 'enquadrar') falar(FALAS[depois.fase])
+      // A instrução da próxima etapa não pode se perder.
+      else if (depois.fase !== 'enquadrar') falarNaVez(FALAS[depois.fase], 'urgente')
     } else if (depois.picosE.length > antes.picosE.length || depois.picosD.length > antes.picosD.length) {
-      falar('Uma. Mais uma.')
+      falarNaVez('Uma. Mais uma.', 'aviso')
     } else if (depois.aviso && agora - avisoRef.current > 5000) {
       avisoRef.current = agora
-      falar(textoAviso(depois.aviso, depois.fase))
+      falarNaVez(textoAviso(depois.aviso, depois.fase), 'correcao')
     }
   }
 
@@ -158,7 +159,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
     }
   }
 
-  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber)
 
   const recomecar = () => {
     calar()
@@ -196,6 +197,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
         videoRef={videoRef}
         canvasRef={canvasRef}
         status={status}
+        preparando={preparando}
         erro={erro}
         convite={CONVITE}
         faixa={faixaDe(status, teste)}

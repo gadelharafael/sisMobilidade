@@ -23,7 +23,7 @@ import type { Exercicio } from '../dados/exercicios.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { atualizar, carimbo, lerDados, type RaioXSalvo } from '../lib/armazenamento.ts'
 import { criarCartao, enviarCartao } from '../lib/cartao.ts'
-import { calar, falar } from '../lib/voz.ts'
+import { calar, falar, falarNaVez } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo, type Corpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Fonte, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
@@ -116,13 +116,13 @@ export function RaioX() {
     if (depois.fase !== antes.fase && corpo && videoRef.current) {
       fotosRef.current[antes.fase as keyof Fotos] = fotografar(videoRef.current, corpo, espelhar)
       if (depois.fase === 'fim') return concluir(depois)
-      falar('Foto de frente pronta. Agora vire de lado.')
+      falarNaVez('Foto de frente pronta. Agora vire de lado.', 'urgente')
       avisoRef.current = q.agora
     } else if (depois.contagem !== null && depois.contagem !== antes.contagem) {
-      falar(String(depois.contagem))
+      falarNaVez(String(depois.contagem), 'urgente')
     } else if (depois.aviso && q.agora - avisoRef.current > 5000) {
       avisoRef.current = q.agora
-      falar(AVISOS[depois.aviso])
+      falarNaVez(AVISOS[depois.aviso], 'correcao')
     }
     // O esqueleto é pintado a cada quadro; os textos, até 10 vezes por segundo.
     if (depois.fase !== antes.fase || depois.contagem !== antes.contagem || q.agora - pintadoRef.current > 100) {
@@ -131,7 +131,7 @@ export function RaioX() {
     }
   }
 
-  const { videoRef, status, erro, fonte, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, fonte, preparando, ligar, parar } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     capturaRef.current = novaCaptura()
@@ -160,6 +160,7 @@ export function RaioX() {
         videoRef={videoRef}
         canvasRef={canvasRef}
         status={status}
+        preparando={preparando}
         erro={erro}
         convite="Foto de frente e de lado"
         faixa={faixaDe(status, captura)}

@@ -15,7 +15,7 @@ import {
 import { exercicio, falaDoTempo, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { alternarVoz, atrasoDaVoz, calar, falar, falarSeLivre, narrar, vozOcupada } from '../lib/voz.ts'
+import { alternarVoz, atrasoDaVoz, calar, falarNaVez, falarSeLivre, narrar } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
@@ -83,9 +83,8 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   const comCamera = personal && !fim
 
   const treinadorRef = useRef(novoTreinador())
-  // Quando foi o último aviso de tempo e a última correção, para uma fala não engolir a outra.
+  // Quando foi o último aviso de tempo, para o personal não falar logo em cima dele.
   const avisoRef = useRef({ indice: -1, restante: 0 })
-  const correcaoRef = useRef(-Infinity)
   // Etapa já narrada e as frases da explicação que não couberam no descanso.
   const narradoRef = useRef({ indice: -1, alvo: -1 })
   const sobrasRef = useRef<{ exercicio: string; frases: string[] } | null>(null)
@@ -108,17 +107,14 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     const t = treinadorRef.current
     // Silêncio perto do "Vai!", da troca de lado e da contagem final.
     const livre = decorrido > 2.5 && restanteFala > 5 && !(ex?.porLado && Math.abs(decorrido - meio) < 2.5)
-    // Logo após um aviso de tempo, só a correção passa, e só quando o aviso já terminou.
+    // Logo após um aviso de tempo, só a correção passa (ela espera o aviso terminar).
     const avisou = avisoRef.current.indice === passo.indice && avisoRef.current.restante - restanteFala < 2
     // O que não pode sair agora não é dado como dito: volta assim que houver brecha.
-    const pode = (tipo: Fala['tipo']) => livre && (!avisou || (tipo === 'correcao' && !vozOcupada()))
+    const pode = (tipo: Fala['tipo']) => livre && (!avisou || tipo === 'correcao')
     const fala = acompanhar(t, corpo, q.agora, avaliador, ex?.porLado && decorrido >= meio ? 1 : 0, pode)
     if (fala) {
-      // Correção e contagem interrompem a fala em andamento; o elogio espera a vez.
-      if (fala.tipo === 'correcao') {
-        correcaoRef.current = q.agora
-        falar(fala.texto)
-      } else if (fala.tipo === 'contagem' && q.agora - correcaoRef.current > 2000) falar(fala.texto)
+      // Correção e contagem entram na vez, sem cortar a frase; o elogio só sai com a voz livre.
+      if (fala.tipo === 'correcao' || fala.tipo === 'contagem') falarNaVez(fala.texto, fala.tipo)
       else falarSeLivre(fala.texto)
     }
 
@@ -130,7 +126,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   }
 
   // No descanso e no que não se avalia, a análise fica lenta, para o celular não esquentar.
-  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber, {
+  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber, {
     quadrosPorSegundo: () => (etapa?.tipo !== 'trabalho' || !avaliador ? 8 : window.matchMedia('(pointer: coarse)').matches ? 20 : 30),
   })
 
@@ -240,8 +236,8 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   useEffect(() => {
     if (!metadeFala || !ex || metadeRef.current) return
     metadeRef.current = true
-    // A troca de lado não pode se perder; o lembrete da metade espera a vez.
-    if (ex.porLado) falar('Agora o lado esquerdo.')
+    // A troca de lado não pode se perder; o lembrete da metade só sai com a voz livre.
+    if (ex.porLado) falarNaVez('Agora o lado esquerdo.', 'urgente')
     else falarSeLivre(`Metade. ${ex.dicas[2]}.`)
   }, [metadeFala])
 
@@ -253,8 +249,10 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     const recuo = restanteFala - avisoRef.current.restante
     if (avisoRef.current.indice === passo.indice && recuo >= 0 && recuo <= 1) return
     avisoRef.current = { indice: passo.indice, restante: restanteFala }
-    // A contagem passa na frente; no descanso, só o aviso de 10 segundos espera a explicação terminar.
-    ;(etapa!.tipo === 'trabalho' || restanteFala <= 3 ? falar : falarSeLivre)(tempo)
+    // A contagem final tem hora certa; os avisos esperam a frase acabar e, no descanso, a explicação.
+    if (/^\d+$/.test(tempo)) falarNaVez(tempo, 'urgente')
+    else if (etapa!.tipo === 'trabalho') falarNaVez(tempo, 'aviso')
+    else falarSeLivre(tempo)
   }, [passo.indice, restanteFala])
 
   // Na yoga, um lembrete de respiração de tempos em tempos, quando a voz está livre.
@@ -268,7 +266,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   // Na caminhada longa, um lembrete a cada 5 minutos.
   const blocoDe5Min = etapa?.tipo === 'trabalho' && etapa.segundos > 300 ? Math.floor(passo.decorrido / 1000 / 300) : 0
   useEffect(() => {
-    if (blocoDe5Min > 0) falar(`Muito bem. Faltam ${Math.ceil(restante / 60)} minutos.`)
+    if (blocoDe5Min > 0) falarNaVez(`Muito bem. Faltam ${Math.ceil(restante / 60)} minutos.`, 'aviso')
   }, [blocoDe5Min])
 
   const ir = (indice: number) => setPasso({ indice: Math.max(0, Math.min(etapas.length, indice)), decorrido: 0 })
@@ -322,6 +320,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     : etapa.tipo === 'preparo' ? (avaliador?.posicao ?? `${POSICAO[avaliador?.vista ?? 'qualquer']}, a 2 metros`)
     : etapa.tipo === 'descanso' ? (avaliador ? (avaliador.posicao ?? `Próximo: ${posicaoDe(avaliador).toLowerCase()}`) : 'Descanse')
     : !avaliador ? 'Acompanhando pelo tempo'
+    : preparando ? 'Preparando a IA…'
     : visao.aviso || 'Acompanhando você'
 
   return (

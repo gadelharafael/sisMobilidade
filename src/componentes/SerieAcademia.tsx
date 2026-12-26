@@ -10,7 +10,7 @@ import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { demoDe } from '../dados/movimentosAcademia.ts'
 import { lerDados, registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
-import { calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Fonte, type Quadro } from '../pose/usePoseCamera.ts'
@@ -75,7 +75,8 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const serieRef = useRef(novaSerie())
   const pintadoRef = useRef(0)
-  const correcaoRef = useRef(-Infinity)
+  // Série entregue à ficha: ao sair da tela, o resumo falado no descanso não é calado.
+  const entregueRef = useRef(false)
 
   const [visao, setVisao] = useState(VISAO_INICIAL)
   const [vazia, setVazia] = useState(false)
@@ -89,17 +90,18 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
   })
   const peso = passo ? lerPeso(carga) : 0
 
-  useEffect(() => calar, [])
+  useEffect(
+    () => () => {
+      if (!entregueRef.current) calar()
+    },
+    [],
+  )
 
-  const dizer = (fala: Fala, agora: number) => {
-    if (fala.tipo === 'correcao') {
-      correcaoRef.current = agora
-      falar(fala.texto)
-    } else if (fala.texto === 'Pode começar' || (fala.tipo === 'contagem' && agora - correcaoRef.current > 2000)) {
-      falar(fala.texto)
-    } else {
-      falarSeLivre(fala.texto)
-    }
+  // Correção e contagem entram na vez, sem cortar a frase; o elogio só sai com a voz livre.
+  const dizer = (fala: Fala) => {
+    if (fala.texto === 'Pode começar') falarNaVez(fala.texto, 'urgente')
+    else if (fala.tipo === 'correcao' || fala.tipo === 'contagem') falarNaVez(fala.texto, fala.tipo)
+    else falarSeLivre(fala.texto)
   }
 
   const aoReceber = (q: Quadro) => {
@@ -115,7 +117,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
       encerrar()
       return
     }
-    if (fala) dizer(fala, q.agora)
+    if (fala) dizer(fala)
     if (s.comecou !== tinhaComecado || q.agora - pintadoRef.current > 150) {
       pintadoRef.current = q.agora
       const t = s.treinador
@@ -172,6 +174,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
     if (ficha) {
       // O descanso anuncia o resultado.
       registrar(r)
+      entregueRef.current = true
       ficha.aoConcluir({ resumo: r, peso, fonte })
       return
     }
@@ -180,7 +183,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
     setEstimada(sugerida !== null)
     setResumo(r)
     const quanto = sustentar ? `${r.segundos} segundos` : `${r.reps} ${r.reps === 1 ? 'repetição' : 'repetições'}`
-    falar(`Série encerrada. ${quanto}. Nota ${r.nota}.`)
+    falarNaVez(`Série encerrada. ${quanto}. Nota ${r.nota}.`, 'urgente')
   }
 
   const comecar = (fonte: Fonte = { tipo: 'frontal' }, anuncio = `${padrao.camera}. Pare na posição inicial para começar.`) => {
@@ -358,6 +361,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
         videoRef={camera.videoRef}
         canvasRef={canvasRef}
         status={status}
+        preparando={camera.preparando}
         erro={camera.erro}
         espelhar={camera.fonte === 'frontal'}
         convite={padrao.confere}

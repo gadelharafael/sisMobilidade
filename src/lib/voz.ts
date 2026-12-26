@@ -3,17 +3,34 @@
 // se a página estiver tocando som; e cortar uma fala para começar outra na hora pode engolir a nova.
 // Para a voz andar junto com a tela, o app mede quanto ela demora para começar neste aparelho,
 // pede as falas com hora marcada esse tanto antes e não deixa explicação longa passar do prazo.
+// Para as frases saírem inteiras, só um toque ou uma troca de tela corta a fala na hora: o resto
+// entra na vez, espera a frase acabar e, se ficar velho na espera, não é dito.
 import { atualizar, lerDados } from './armazenamento.ts'
 
 const noIphone = () => 'audioSession' in navigator || /iPhone|iPad|iPod/.test(navigator.userAgent)
 
-type Pedido = { texto: string; comecou: boolean; aoComecar: (() => void)[]; fala: SpeechSynthesisUtterance }
+/** `inicio` é quando o som começou (0 enquanto não começa). */
+type Pedido = { texto: string; inicio: number; aoComecar: (() => void)[]; fala: SpeechSynthesisUtterance }
+/** O que entra na vez, sem cortar a frase em andamento. */
+export type Tipo = 'urgente' | 'correcao' | 'aviso' | 'contagem'
+
+/** Quanto cada tipo espera a frase em andamento (ms) e qual passa na frente de qual. */
+const REGRAS: Record<Tipo, { espera: number; peso: number }> = {
+  // Contagem final, troca de lado e respiração têm hora marcada: se não der tempo, cortam.
+  urgente: { espera: 600, peso: 4 },
+  correcao: { espera: 3000, peso: 3 },
+  aviso: { espera: 2500, peso: 2 },
+  contagem: { espera: 800, peso: 1 },
+}
 
 let silencio: HTMLAudioElement | null = null
 let soltura: ReturnType<typeof setTimeout> | undefined
 let agendada: ReturnType<typeof setTimeout> | undefined
 // A referência guardada também impede que o navegador descarte a fala no meio.
 let atual: Pedido | null = null
+// A fala que espera a frase em andamento acabar, e até quando ela ainda vale.
+let naVez: { texto: string; tipo: Tipo; ate: number } | null = null
+let bomba: ReturnType<typeof setTimeout> | undefined
 let limite = 0
 let cortadoEm = -Infinity
 // Cada fala nova encerra a explicação em andamento; `resto` são as frases dela ainda por dizer.
@@ -23,9 +40,9 @@ let explicacao: { vez: number; resto: string[] } | null = null
 let demora = 0
 let porLetra = 90
 
-/** Meio segundo de silêncio em WAV (8 kHz, 8 bits). */
+/** Dez segundos de silêncio em WAV (8 kHz, 8 bits): longo, para o aparelho reiniciar pouco. */
 export function wavSilencioso(): Uint8Array<ArrayBuffer> {
-  const amostras = 4000
+  const amostras = 80_000
   const bytes = new Uint8Array(44 + amostras).fill(128)
   const campo = new DataView(bytes.buffer)
   const escrever = (posicao: number, texto: string) => [...texto].forEach((c, i) => (bytes[posicao + i] = c.charCodeAt(0)))
@@ -82,12 +99,25 @@ export const vozLigada = () => lerDados().voz && 'speechSynthesis' in window
 /** Quanto a voz demora para começar neste aparelho (ms): as falas com hora marcada saem esse tanto antes. */
 export const atrasoDaVoz = () => demora
 
-/** Há fala saindo ou para sair? Uma fala que nunca avisa que acabou só vale até o limite de tempo. */
-export function vozOcupada() {
+/** Há som saindo ou para sair? Uma fala que nunca avisa que acabou só vale até o limite de tempo. */
+function soando() {
   if (!('speechSynthesis' in window)) return false
   if (agendada !== undefined) return true
+  // Frase que já avisou o fim não conta: há Android que segue dizendo que fala por um tempo.
+  if (!atual) return false
   const sintese = window.speechSynthesis
   return (sintese.speaking || sintese.pending) && performance.now() < limite
+}
+
+/** Há fala saindo, para sair ou esperando a vez? */
+export const vozOcupada = () => naVez !== null || soando()
+
+/** Quanto falta para a frase em andamento acabar, pelo ritmo aprendido (ms). */
+function falta() {
+  if (!soando() || !atual) return 0
+  // Um número curto ainda leva meio segundo para ser dito.
+  const total = Math.max(500, atual.texto.length * porLetra) / (atual.fala.rate || 1)
+  return atual.inicio ? Math.max(0, atual.inicio + total - performance.now()) : demora + total
 }
 
 function cortar(sintese: SpeechSynthesis) {
@@ -107,28 +137,29 @@ function dizer(texto: string, aoComecar?: () => void) {
     const voz = sintese.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase() === 'pt-br')
     if (voz) fala.voice = voz
   }
-  const pedido: Pedido = { texto, comecou: false, aoComecar: aoComecar ? [aoComecar] : [], fala }
+  const pedido: Pedido = { texto, inicio: 0, aoComecar: aoComecar ? [aoComecar] : [], fala }
   atual = pedido
   const pedidoEm = performance.now()
   limite = pedidoEm + 5000 + texto.length * 100
-  let inicio = 0
   fala.onstart = () => {
-    inicio = performance.now()
-    const medida = inicio - pedidoEm
+    pedido.inicio = performance.now()
+    const medida = pedido.inicio - pedidoEm
     // Uma demora enorme é tela apagada ou travada, não o ritmo do aparelho.
     if (medida < 2000) demora = Math.min(800, demora ? demora * 0.7 + medida * 0.3 : medida)
-    pedido.comecou = true
     pedido.aoComecar.splice(0).forEach((avisar) => avisar())
   }
+  const acabou = () => {
+    if (atual === pedido) atual = null
+    // Quem estava esperando a vez sai em seguida.
+    if (naVez) setTimeout(bombear, 0)
+  }
   fala.onend = () => {
-    const ritmo = (performance.now() - inicio) / texto.length
+    const ritmo = (performance.now() - pedido.inicio) / texto.length
     // Frases curtas quase não dizem o ritmo.
-    if (inicio && texto.length >= 12 && ritmo > 40 && ritmo < 200) porLetra = porLetra * 0.7 + ritmo * 0.3
-    if (atual === pedido) atual = null
+    if (pedido.inicio && texto.length >= 12 && ritmo > 40 && ritmo < 200) porLetra = porLetra * 0.7 + ritmo * 0.3
+    acabou()
   }
-  fala.onerror = () => {
-    if (atual === pedido) atual = null
-  }
+  fala.onerror = acabou
   const soar = () => {
     agendada = undefined
     sintese.speak(fala)
@@ -144,16 +175,50 @@ function dizer(texto: string, aoComecar?: () => void) {
   }
 }
 
-/** Orientação falada: corta o que estiver sendo dito. `aoComecar` avisa quando o som começa. */
+/** Diz já, cortando o que estiver sendo dito: para toques e trocas de tela. `aoComecar` avisa quando o som começa. */
 export function falar(texto: string, aoComecar?: () => void) {
   if (!vozLigada()) return
+  naVez = null
   // A mesma frase já saindo não recomeça (o toque fala e a tela que abre fala de novo).
-  if (atual?.texto === texto && vozOcupada()) {
-    if (aoComecar) atual.comecou ? aoComecar() : atual.aoComecar.push(aoComecar)
+  if (atual?.texto === texto && soando()) {
+    if (aoComecar) atual.inicio ? aoComecar() : atual.aoComecar.push(aoComecar)
     return
   }
   vez++
   dizer(texto, aoComecar)
+}
+
+/**
+ * Fala sem cortar a frase em andamento: entra na vez. Só o urgente corta, e apenas quando a frase
+ * em andamento não vai acabar a tempo.
+ */
+export function falarNaVez(texto: string, tipo: Tipo) {
+  if (!vozLigada()) return
+  if (!vozOcupada()) return falar(texto)
+  if (atual?.texto === texto && soando()) return
+  const { espera, peso } = REGRAS[tipo]
+  // Na vez cabe uma fala só: a mais importante; entre iguais, a mais nova.
+  if (naVez && REGRAS[naVez.tipo].peso > peso) return
+  if (tipo === 'urgente' && falta() > espera) return falar(texto)
+  // A explicação em andamento termina na frase atual.
+  vez++
+  naVez = { texto, tipo, ate: performance.now() + espera }
+  bombear()
+}
+
+/** Entrega a fala que está esperando, assim que a voz ficar livre. */
+function bombear() {
+  clearTimeout(bomba)
+  if (!naVez) return
+  const { texto, tipo, ate } = naVez
+  const tarde = performance.now() > ate
+  if (soando() && !tarde) {
+    bomba = setTimeout(bombear, 50)
+    return
+  }
+  naVez = null
+  // Contagem, correção ou aviso atrasado já não fazem sentido.
+  if (!tarde || tipo === 'urgente') dizer(texto)
 }
 
 /**
@@ -165,7 +230,7 @@ export function narrar(frases: string[], ate = Infinity): string[] {
   const resto = [...frases]
   const primeira = resto.shift()
   if (!primeira || !vozLigada()) return resto
-  falar(primeira)
+  falarNaVez(primeira, 'urgente')
   const minha = (explicacao = { vez: ++vez, resto })
   const seguir = () => {
     if (minha.vez !== vez || !resto.length) return
@@ -182,7 +247,7 @@ export function narrar(frases: string[], ate = Infinity): string[] {
   return resto
 }
 
-/** Fala só se não houver outra frase ou explicação em andamento, para não cortar a anterior. */
+/** Fala só se não houver outra frase ou explicação em andamento; senão, deixa passar. */
 export function falarSeLivre(texto: string) {
   if (vozOcupada() || (explicacao?.vez === vez && explicacao.resto.length)) return
   falar(texto)
@@ -190,6 +255,8 @@ export function falarSeLivre(texto: string) {
 
 export function calar() {
   vez++
+  naVez = null
+  clearTimeout(bomba)
   clearTimeout(agendada)
   agendada = undefined
   atual = null

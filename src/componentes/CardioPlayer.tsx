@@ -8,7 +8,7 @@ import { zonaCardiaca } from '../dados/perfil.ts'
 import { registrarTreino, useDados } from '../lib/armazenamento.ts'
 import { relogio } from '../lib/formato.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { atrasoDaVoz, calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { atrasoDaVoz, calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { Demonstracao } from './Demonstracao.tsx'
 import { FontesDaCamera } from './FontesDaCamera.tsx'
 import { Icone } from './Icone.tsx'
@@ -120,14 +120,14 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
       trechoRef.current = p.indice
       contagemRef.current = 0
       avisoRef.current = 0
-      falar(`${t.nome}. ${duracaoFalada(t.segundos)}.`)
+      falarNaVez(`${t.nome}. ${duracaoFalada(t.segundos)}.`, 'urgente')
       return
     }
     // "3, 2, 1" antes de trocar, adiantado pelo atraso da voz.
     const resta = Math.ceil(p.resta - atrasoDaVoz() / 1000)
     if (resta >= 1 && resta <= 3 && resta !== contagemRef.current) {
       contagemRef.current = resta
-      falar(String(resta))
+      falarNaVez(String(resta), 'urgente')
       return
     }
     // Nos trechos longos, um lembrete a cada 5 minutos.
@@ -172,10 +172,11 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
         const tempos = percursoRef.current.quilometros
         const doKm = tempos[km - 1] - (tempos[km - 2] ?? 0)
         const min = Math.floor(doKm / 60)
-        falar(
+        falarNaVez(
           corrida
             ? `${kmFalado(km)}. Ritmo ${min} e ${Math.round(doKm % 60)}.`
             : `${kmFalado(km)}. ${Math.round(3600 / doKm)} quilômetros por hora.`,
+          'aviso',
         )
       },
       (erro) => setGps(erro.code === erro.PERMISSION_DENIED ? 'GPS bloqueado: libere-o' : 'Sem sinal de GPS'),
@@ -377,6 +378,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
           videoRef={camera.videoRef}
           canvasRef={tecnica.canvasRef}
           status={camera.status}
+          preparando={camera.preparando}
           erro={camera.erro}
           espelhar={camera.fonte === 'frontal'}
           convite={corrida ? 'De lado para a esteira' : 'De lado para a bicicleta'}

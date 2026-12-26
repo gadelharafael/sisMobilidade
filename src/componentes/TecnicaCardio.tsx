@@ -115,6 +115,7 @@ export function TecnicaCardio({ modalidade, aoVoltar }: { modalidade: Modalidade
         videoRef={camera.videoRef}
         canvasRef={tecnica.canvasRef}
         status={camera.status}
+        preparando={camera.preparando}
         erro={camera.erro}
         espelhar={camera.fonte === 'frontal'}
         convite={corrida ? 'Cadência, tronco, pisada e braços' : 'Selim, cadência, quadril e tronco'}

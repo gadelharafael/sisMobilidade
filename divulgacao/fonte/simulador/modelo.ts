@@ -3,9 +3,9 @@
 export type Variante = 'full' | 'lite'
 
 const modelo = {
-  detectForVideo() {
-    const pose = (window as unknown as { __pose?: object[] }).__pose
-    return { landmarks: pose ? [pose] : [] }
+  separado: false,
+  async analisar() {
+    return { marcos: (window as unknown as { __pose?: object[] }).__pose ?? null, custo: 1 }
   },
 }
 

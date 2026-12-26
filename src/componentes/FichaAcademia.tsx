@@ -8,7 +8,7 @@ import { minutosDoBloco, type Bloco } from '../dados/treinos.ts'
 import { registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { CampoCarga } from './CampoCarga.tsx'
 import { Icone } from './Icone.tsx'
 import { falaDeEntrada, SerieAcademia, type Feita } from './SerieAcademia.tsx'
@@ -273,7 +273,8 @@ function Descanso({ segundos, feita, exercicio, meta, aSeguir, aoMudarCarga, aoS
       : sustentar
         ? `${resumo.segundos} segundos. Nota ${resumo.nota}. `
         : `${resumo.reps} ${resumo.reps === 1 ? 'repetição' : 'repetições'}. Nota ${resumo.nota}. `
-    falar(`${serie}Descanse ${segundos} segundos.`)
+    // A última contagem da série pode terminar antes.
+    falarNaVez(`${serie}Descanse ${segundos} segundos.`, 'urgente')
     // Só ao começar o descanso.
   }, [])
 

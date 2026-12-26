@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Marco } from './geometria.ts'
-import { carregarModelo, type Variante } from './modelo.ts'
+import { carregarModelo, type Analise, type Modelo, type Variante } from './modelo.ts'
 
 export type Quadro = {
   /** Relógio do movimento em ms: o da tela, ou o tempo do vídeo quando é um arquivo. */
@@ -43,8 +43,9 @@ function mensagemDaCamera(erro: unknown) {
 }
 
 /**
- * Liga a câmera, roda o modelo e entrega os marcos. Para não travar no celular, limita as
- * análises por segundo, troca para o modelo leve se estiver lento e religa se o vídeo congelar.
+ * Liga a câmera, roda o modelo e entrega os marcos. Para não travar no celular, analisa fora da
+ * tela principal (um quadro por vez), limita as análises por segundo, troca para o modelo leve se
+ * estiver lento e religa se o vídeo congelar.
  * O elemento de vídeo nunca deve ser escondido com a câmera ligada (bug do Safari no iPhone).
  */
 export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opcoes) {
@@ -52,6 +53,8 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   const [status, setStatus] = useState<StatusCamera>('desligada')
   const [erro, setErro] = useState('')
   const [fonte, setFonte] = useState<Fonte['tipo']>('frontal')
+  // Falso até a primeira análise: a imagem já aparece, mas a IA ainda está se preparando.
+  const [analisou, setAnalisou] = useState(false)
   const aoReceberRef = useRef(aoReceber)
   const ritmoRef = useRef(opcoes?.quadrosPorSegundo)
   const aoTerminarRef = useRef(opcoes?.aoTerminar)
@@ -94,6 +97,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         falhar('Use o endereço https')
         return
       }
+      setAnalisou(false)
       setStatus('carregando')
 
       // O modelo começa a carregar enquanto o navegador pede a permissão da câmera.
@@ -111,7 +115,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       }
       const soltarFluxo = () => fluxo?.getTracks().forEach((t) => t.stop())
 
-      let modelo: Awaited<typeof modeloPromessa>
+      let modelo: Modelo
       try {
         modelo = await modeloPromessa
       } catch {
@@ -135,10 +139,13 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       let ultimaAnalise = 0
       let ultimoTempo = -1
       let variante: Variante = 'full'
-      let trocando = false
       let custoTotal = 0
-      let analises = 0
+      // As primeiras análises preparam o aparelho e são bem mais lentas: não entram na média.
+      let analises = -3
       let teto = Infinity
+      let ocupado = false
+      let respondeu = false
+      let acabou = false
       // No vídeo gravado, o relógio do movimento é o tempo do próprio vídeo.
       const partida = performance.now()
       const endereco = arquivo ? URL.createObjectURL(arquivo) : null
@@ -170,7 +177,9 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       if (endereco) {
         video.src = endereco
         video.onended = () => {
-          if (vivo) aoTerminarRef.current?.()
+          // Com um quadro ainda em análise, o fim espera por ele.
+          if (ocupado) acabou = true
+          else if (vivo) aoTerminarRef.current?.()
         }
       }
       try {
@@ -190,6 +199,65 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         () => {},
       )
 
+      /** A cada 30 análises, vê se o aparelho está dando conta. */
+      const medir = (custo: number) => {
+        if (++analises <= 0) return
+        custoTotal += custo
+        if (analises < 30) return
+        const medio = custoTotal / analises
+        custoTotal = 0
+        analises = 0
+        // Fora da tela principal a análise não trava nada: só troca de modelo se o desenho atrasar muito.
+        if (medio > (modelo.separado ? 80 : 45) && variante === 'full') {
+          variante = 'lite'
+          carregarModelo('lite').then(
+            (leve) => {
+              if (vivo) modelo = leve
+            },
+            () => {},
+          )
+        } else if (!modelo.separado && medio > 60) teto = 12
+      }
+
+      const analisar = async (agora: number) => {
+        ocupado = true
+        // O que vale é o instante do quadro, não o de quando a resposta chega.
+        const quadro = {
+          agora: arquivo ? partida + video.currentTime * 1000 : agora,
+          largura: video.videoWidth,
+          altura: video.videoHeight,
+          progresso: arquivo && video.duration ? video.currentTime / video.duration : undefined,
+        }
+        let saida: Analise | null
+        try {
+          saida = await modelo.analisar(video, agora)
+        } catch {
+          // A análise separada falhou: tenta outra vez, e por último na própria tela.
+          const outro = modelo.separado && vivo ? await carregarModelo(variante).catch(() => null) : null
+          if (outro) modelo = outro
+          else if (vivo) {
+            encerrarRef.current?.()
+            falhar('Análise parou. Religue')
+          }
+          ocupado = false
+          return
+        }
+        ocupado = false
+        if (!vivo) return
+        if (saida) {
+          if (!respondeu) {
+            respondeu = true
+            setAnalisou(true)
+          }
+          medir(saida.custo)
+          aoReceberRef.current({ ...quadro, marcos: saida.marcos })
+        }
+        if (acabou && vivo) {
+          acabou = false
+          aoTerminarRef.current?.()
+        }
+      }
+
       const agendar = () => {
         pedido = porQuadroDoVideo ? video.requestVideoFrameCallback(passo) : requestAnimationFrame(passo)
       }
@@ -199,43 +267,11 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         ultimoSinal = agora
         const porSegundo = Math.min(ritmoRef.current?.() ?? (noCelular() ? 20 : 30), teto)
         const novo = (porQuadroDoVideo && !arquivo) || video.currentTime !== ultimoTempo
-        if (video.videoWidth && novo && agora - ultimaAnalise >= 1000 / porSegundo - 4) {
+        // Enquanto um quadro é analisado, os outros passam direto: a imagem não espera a análise.
+        if (!ocupado && video.videoWidth && novo && agora - ultimaAnalise >= 1000 / porSegundo - 4) {
           ultimaAnalise = agora
           ultimoTempo = video.currentTime
-          let saida: ReturnType<typeof modelo.detectForVideo>
-          try {
-            saida = modelo.detectForVideo(video, agora)
-          } catch {
-            encerrarRef.current?.()
-            falhar('Análise parou. Religue')
-            return
-          }
-          // A cada 30 análises, vê se o aparelho está dando conta.
-          custoTotal += performance.now() - agora
-          if (++analises === 30) {
-            const medio = custoTotal / analises
-            custoTotal = 0
-            analises = 0
-            if (medio > 45 && variante === 'full' && !trocando) {
-              trocando = true
-              carregarModelo('lite').then(
-                (leve) => {
-                  if (vivo) {
-                    modelo = leve
-                    variante = 'lite'
-                  }
-                },
-                () => {},
-              )
-            } else if (medio > 60) teto = 12
-          }
-          aoReceberRef.current({
-            agora: arquivo ? partida + video.currentTime * 1000 : agora,
-            largura: video.videoWidth,
-            altura: video.videoHeight,
-            marcos: saida.landmarks[0] ?? null,
-            progresso: arquivo && video.duration ? video.currentTime / video.duration : undefined,
-          })
+          void analisar(agora)
         }
         agendar()
       }
@@ -268,5 +304,5 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
 
   const ligar = useCallback((origem: Fonte = { tipo: 'frontal' }) => abrir(0, origem), [abrir])
 
-  return { videoRef, status, erro, fonte, ligar, parar }
+  return { videoRef, status, erro, fonte, preparando: status === 'ligada' && !analisou, ligar, parar }
 }

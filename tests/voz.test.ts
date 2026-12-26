@@ -3,7 +3,7 @@ import test, { after } from 'node:test'
 import { falaDoTempo } from '../src/dados/treinos.ts'
 
 /* Um iPhone de mentira: a voz, o áudio e a sessão de áudio só anotam o que receberam. */
-type Fala = { text: string; lang: string; rate: number; voice: { name: string } | null; onstart?: () => void }
+type Fala = { text: string; lang: string; rate: number; voice: { name: string } | null; onstart?: () => void; onend?: () => void }
 const ditas: Fala[] = []
 const sintese = {
   speaking: false,
@@ -170,6 +170,80 @@ test('outra fala encerra a explicação, e o elogio não entra no meio dela', as
   voz.falar('1')
   await espera(300)
   assert.equal(textos().at(-1), '1')
+})
+
+/** Uma frase saindo agora, sem nada pendente. */
+const saindo = async (texto: string) => {
+  await recomecar()
+  voz.falar(texto)
+  sintese.speaking = true
+}
+const terminou = async () => {
+  sintese.speaking = false
+  await espera(130)
+}
+
+test('a contagem espera a frase acabar, sem cortar', async () => {
+  await saindo('Mantenha o tronco reto')
+  voz.falarNaVez('7', 'contagem')
+  await espera(200)
+  assert.equal(textos().at(-1), 'Mantenha o tronco reto')
+  assert.equal(voz.vozOcupada(), true)
+  await terminou()
+  assert.equal(textos().at(-1), '7')
+})
+
+test('o que fica velho na espera não é dito', async () => {
+  await saindo('Uma frase que demora bastante para acabar')
+  voz.falarNaVez('17', 'contagem')
+  await espera(900)
+  await terminou()
+  assert.ok(!textos().includes('17'))
+  assert.equal(voz.vozOcupada(), false)
+})
+
+test('na vez cabe uma fala: a correção passa na frente da contagem', async () => {
+  await saindo('Instrução em andamento')
+  for (const n of ['21', '22']) voz.falarNaVez(n, 'contagem')
+  voz.falarNaVez('Peito aberto', 'correcao')
+  voz.falarNaVez('23', 'contagem')
+  await terminou()
+  await espera(200)
+  assert.equal(textos().at(-1), 'Peito aberto')
+  assert.ok(!textos().some((t) => ['21', '22', '23'].includes(t)))
+})
+
+test('o urgente só corta quando a frase não vai acabar a tempo', async () => {
+  await saindo('Dois')
+  ditas.at(-1)!.onstart!()
+  voz.falarNaVez('3', 'urgente')
+  assert.equal(textos().at(-1), 'Dois')
+  await terminou()
+  assert.equal(textos().at(-1), '3')
+
+  await saindo('Uma explicação bem comprida que ainda vai demorar bastante para acabar')
+  voz.falarNaVez('2', 'urgente')
+  await espera()
+  assert.equal(textos().at(-1), '2')
+})
+
+test('o que entra na vez encerra a explicação na frase atual', async () => {
+  await recomecar()
+  voz.narrar(['Força!', 'Joelhos para fora.'])
+  sintese.speaking = true
+  voz.falarNaVez('Desça mais', 'correcao')
+  await terminou()
+  await espera(300)
+  assert.equal(textos().at(-1), 'Desça mais')
+  assert.ok(!textos().includes('Joelhos para fora.'))
+})
+
+test('a frase que avisou o fim libera a vez, mesmo que o aparelho ainda diga que fala', async () => {
+  await saindo('Dois')
+  ditas.at(-1)!.onend!()
+  voz.falarNaVez('9', 'contagem')
+  await espera()
+  assert.equal(textos().at(-1), '9')
 })
 
 test('o áudio mudo é um WAV de silêncio', () => {

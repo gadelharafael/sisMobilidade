@@ -1,5 +1,5 @@
 // Toca a demonstração animada de um movimento, com legenda e, se pedido, narração.
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { duracaoDe, fimDoTrecho, MOVIMENTOS, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
 import { falar, vozLigada, vozOcupada } from '../lib/voz.ts'
 import { Icone } from './Icone.tsx'
@@ -39,7 +39,8 @@ type Props = {
   umaVez?: boolean
 }
 
-export function Demonstracao({ movimento, titulo, narrar: pedirNarracao = false, abertura, umaVez = false }: Props) {
+// Memorizado: o relógio do treino redesenha a tela várias vezes por segundo, e o vídeo não precisa ir junto.
+export const Demonstracao = memo(function Demonstracao({ movimento, titulo, narrar: pedirNarracao = false, abertura, umaVez = false }: Props) {
   // Dois relógios: o da imagem e o da legenda, que na narração anda no ritmo da voz.
   const [tempos, setTempos] = useState({ imagem: 0, legenda: 0 })
   const temposRef = useRef(tempos)
@@ -124,4 +125,4 @@ export function Demonstracao({ movimento, titulo, narrar: pedirNarracao = false,
       </figcaption>
     </figure>
   )
-}
+})

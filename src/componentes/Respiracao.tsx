@@ -5,7 +5,7 @@ import { acompanhar, AVALIADORES, novoTreinador, type Situacao } from '../analis
 import { cicloDe, ciclosEm, faseEm, type Tecnica } from '../dados/respiracao.ts'
 import { atualizar, registrarTreino, useDados } from '../lib/armazenamento.ts'
 import { useTelaLigada } from '../lib/tela.ts'
-import { alternarVoz, atrasoDaVoz, calar, falar, falarSeLivre, vozOcupada } from '../lib/voz.ts'
+import { alternarVoz, atrasoDaVoz, calar, falar, falarNaVez, falarSeLivre, vozOcupada } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
@@ -60,8 +60,8 @@ export function Respiracao({ passos, aoFechar }: Props) {
     if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
     if (pausado || fim) return
     const t = treinadorRef.current
-    // Quem marca o ritmo é a respiração: a correção e o elogio esperam a voz ficar livre.
-    const fala = acompanhar(t, corpo, q.agora, AVALIADORES.respiracao, 0, () => !vozOcupada())
+    // Quem marca o ritmo é a respiração: correção e elogio só com a voz livre e antes da troca de fase.
+    const fala = acompanhar(t, corpo, q.agora, AVALIADORES.respiracao, 0, () => !vozOcupada() && (ms < 0 || restante > 2))
     if (fala) falarSeLivre(fala.texto)
     if (q.agora - pintadoRef.current > 200) {
       pintadoRef.current = q.agora
@@ -69,7 +69,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
     }
   }
 
-  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber, { quadrosPorSegundo: () => 8 })
+  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber, { quadrosPorSegundo: () => 8 })
 
   useEffect(() => {
     if (comCamera) void ligar()
@@ -117,7 +117,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
     const frase = tecnica.fases[dita.indice].voz
     // A cada cinco respirações, a voz diz quantas já foram.
     const conta = dita.indice === 0 && dita.ciclo > 0 && dita.ciclo % 5 === 0 ? `${dita.ciclo} respirações. ` : ''
-    if (frase) falar(conta + frase)
+    if (frase) falarNaVez(conta + frase, 'urgente')
   }, [marco])
 
   const salvar = () => {
@@ -131,7 +131,11 @@ export function Respiracao({ passos, aoFechar }: Props) {
   const semImagem = status === 'erro'
   const acompanhando = !!fase && !semImagem
   const situacao: Situacao = acompanhando ? visao.situacao : semImagem ? 'tempo' : 'posicao'
-  const aviso = semImagem ? 'Sem câmera: siga o círculo' : !fase ? AVALIADORES.respiracao!.posicao! : visao.aviso || 'Ombros soltos'
+  const aviso =
+    semImagem ? 'Sem câmera: siga o círculo'
+    : !fase ? AVALIADORES.respiracao!.posicao!
+    : preparando ? 'Preparando a IA…'
+    : visao.aviso || 'Ombros soltos'
 
   return (
     <dialog

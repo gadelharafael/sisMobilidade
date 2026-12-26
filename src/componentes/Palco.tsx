@@ -12,6 +12,8 @@ type Props = {
   erro: string
   convite: string
   faixa: Faixa
+  /** A imagem já aparece, mas a IA ainda não analisou nenhum quadro. */
+  preparando?: boolean
   passo?: string
   /** Demonstração do movimento, mostrada antes de ligar a câmera. */
   demo?: ReactNode
@@ -25,16 +27,17 @@ type Props = {
 }
 
 /** Câmera espelhada, sempre inteira (sem corte), com a instrução e a grade do simetrógrafo por cima. */
-export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, passo, demo, aoLigar, opcoes, espelhar = true, children }: Props) {
+export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, preparando, passo, demo, aoLigar, opcoes, espelhar = true, children }: Props) {
   const ligada = status === 'ligada'
+  const aviso: Faixa = preparando ? { tom: 'guia', icone: 'timer', texto: 'Preparando a IA…' } : faixa
   return (
     <section className={espelhar ? 'palco' : 'palco palco--direto'} aria-label="Câmera">
       <video ref={videoRef} playsInline muted />
       <canvas ref={canvasRef} hidden={!ligada} />
       <div className="simetrografo" aria-hidden="true" />
-      <p className={`faixa faixa--${faixa.tom}`} role="status" aria-live="polite">
-        <Icone nome={faixa.icone} tamanho={24} />
-        <span>{faixa.texto}</span>
+      <p className={`faixa faixa--${aviso.tom}`} role="status" aria-live="polite">
+        <Icone nome={aviso.icone} tamanho={24} />
+        <span>{aviso.texto}</span>
         {ligada && passo ? <b>{passo}</b> : null}
       </p>
       {ligada ? null : (

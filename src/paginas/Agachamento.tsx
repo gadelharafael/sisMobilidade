@@ -11,7 +11,7 @@ import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
 import { atualizar, carimbo } from '../lib/armazenamento.ts'
-import { calar, falar } from '../lib/voz.ts'
+import { calar, falar, falarNaVez } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
@@ -59,13 +59,13 @@ export function PaginaAgachamento() {
     estadoRef.current = depois
 
     const feitas = depois.repeticoes.length
-    if (depois.pronto && !antes.pronto) falar('Pode começar. Desça até onde for confortável.')
+    if (depois.pronto && !antes.pronto) falarNaVez('Pode começar. Desça até onde for confortável.', 'urgente')
     else if (feitas > antes.repeticoes.length) {
       setSalvo(false)
-      falar(`${feitas}. ${comentar(depois.repeticoes[feitas - 1])}`)
+      falarNaVez(`${feitas}. ${comentar(depois.repeticoes[feitas - 1])}`, 'aviso')
     } else if (depois.dica && depois.dica !== antes.dica && q.agora - avisoRef.current > 4000) {
       avisoRef.current = q.agora
-      falar(DICAS[depois.dica])
+      falarNaVez(DICAS[depois.dica], 'correcao')
     }
 
     if (feitas !== antes.repeticoes.length || depois.dica !== antes.dica || q.agora - pintadoRef.current > 100) {
@@ -74,7 +74,7 @@ export function PaginaAgachamento() {
     }
   }
 
-  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     estadoRef.current = novoAgachamento()
@@ -112,6 +112,7 @@ export function PaginaAgachamento() {
         videoRef={videoRef}
         canvasRef={canvasRef}
         status={status}
+        preparando={preparando}
         erro={erro}
         convite={CONVITE}
         demo={<Demonstracao movimento="agachamento" titulo="Agachamento" />}
