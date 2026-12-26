@@ -28,10 +28,8 @@ body {
 .botao,
 .chip,
 .botao-icone,
-.bloco,
 .exercicio,
-.aba,
-.escala button {
+.aba {
   transition:
     transform 0.16s ease,
     box-shadow 0.25s ease,
@@ -42,10 +40,8 @@ body {
 .botao:active:not(:disabled),
 .chip:active,
 .botao-icone:active,
-.bloco:active,
 .lista-academia .cartao:active,
-.exercicio:active,
-.escala button:active {
+.exercicio:active {
   transform: scale(0.965);
 }
 
@@ -128,9 +124,7 @@ body {
 }
 
 .botao[aria-pressed='true'],
-.chip[aria-pressed='true'],
-.bloco[aria-pressed='true'],
-.escala button[aria-pressed='true'] {
+.chip[aria-pressed='true'] {
   background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(37, 99, 235, 0.66));
   border-color: #bae6fd;
   box-shadow:
@@ -194,10 +188,6 @@ body {
 
 .aviso-personal--corrigir {
   box-shadow: 0 0 22px rgba(251, 113, 133, 0.65);
-}
-
-.banner {
-  box-shadow: 0 0 20px rgba(225, 29, 72, 0.32);
 }
 
 /* ---------- Números grandes: acesos ---------- */
@@ -313,27 +303,27 @@ body {
   /* Cada tela sobe de leve ao abrir; os cartões chegam um depois do outro. */
   main > *,
   .tela-raiox,
-  .blocos li,
+  .temas li,
   .cartoes li {
     animation: surgir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
 
-  .blocos li:nth-child(2),
+  .temas li:nth-child(2),
   .cartoes li:nth-child(2) {
     animation-delay: 0.05s;
   }
 
-  .blocos li:nth-child(3),
+  .temas li:nth-child(3),
   .cartoes li:nth-child(3) {
     animation-delay: 0.1s;
   }
 
-  .blocos li:nth-child(4),
+  .temas li:nth-child(4),
   .cartoes li:nth-child(4) {
     animation-delay: 0.15s;
   }
 
-  .blocos li:nth-child(n + 5),
+  .temas li:nth-child(n + 5),
   .cartoes li:nth-child(n + 5) {
     animation-delay: 0.2s;
   }

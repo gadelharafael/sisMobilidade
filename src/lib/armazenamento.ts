@@ -1,6 +1,8 @@
 // Tudo fica só no navegador deste aparelho (localStorage).
 import { useSyncExternalStore } from 'react'
+import { soTrajetosRecentes, type Trajeto } from '../analise/percurso.ts'
 import type { Medidas } from '../analise/postura.ts'
+import type { Perfil } from '../dados/perfil.ts'
 
 export type TesteSalvo = { id: string; data: string; esquerda: number; direita: number; ombros: number; quadris: number }
 export type TreinoSalvo = {
@@ -15,6 +17,8 @@ export type TreinoSalvo = {
   simetria?: number
   /** Carga usada, em kg. */
   peso?: number
+  /** Caminho feito na rua, para rever no mapa. Só os mais novos guardam. */
+  trajeto?: Trajeto
 }
 export type DorSalva = { id: string; data: string; nota: number }
 /** Só os números do raio-X; as fotos não são guardadas. */
@@ -29,10 +33,12 @@ export type Dados = {
   voz: boolean
   /** Treinar com a câmera corrigindo. */
   personal: boolean
+  /** Idade, peso e altura, para montar os treinos. Fica só no aparelho. */
+  perfil: Perfil | null
 }
 
 const CHAVE = 'sismobilidade:v1'
-const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], triagem: null, voz: true, personal: true }
+const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], triagem: null, voz: true, personal: true, perfil: null }
 
 function carregar(): Dados {
   try {
@@ -67,9 +73,10 @@ export function atualizar(mudar: (d: Dados) => Dados) {
 
 /** Acrescenta um treino ao histórico. */
 export const registrarTreino = (treino: Omit<TreinoSalvo, 'id' | 'data'>) =>
-  atualizar((d) => ({ ...d, treinos: [...d.treinos, { ...carimbo(), ...treino }] }))
+  atualizar((d) => ({ ...d, treinos: soTrajetosRecentes([...d.treinos, { ...carimbo(), ...treino }]) }))
 
-export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz, personal: d.personal }))
+/** Apaga o histórico; o perfil e as preferências continuam. */
+export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz, personal: d.personal, perfil: d.perfil }))
 
 export const useDados = () => useSyncExternalStore(assinar, lerDados)
 

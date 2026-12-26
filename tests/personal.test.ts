@@ -106,9 +106,13 @@ test('sem o corpo na imagem, pede para se posicionar em vez de aprovar', () => {
 })
 
 test('exercício sem avaliação vai pelo tempo, sem dizer que está certo', () => {
-  const { t, textos } = treinar('respiracao', Array.from({ length: 300 }, () => frente({})))
-  assert.deepEqual(textos, [])
+  const t = novoTreinador()
+  for (let i = 0; i < 300; i++) assert.equal(acompanhar(t, frente({}), 1000 + i * 33, undefined), null)
   assert.equal(t.situacao, 'tempo')
+})
+
+test('todo exercício do app é acompanhado pela câmera', () => {
+  for (const id of Object.keys(EXERCICIOS_TREINO)) assert.ok(AVALIADORES[id as keyof typeof AVALIADORES], `${id} sem avaliação`)
 })
 
 /** Postura em pé vista de frente; troca só o que cada caso precisa. */

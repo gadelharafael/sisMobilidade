@@ -47,6 +47,13 @@ import videocam_off from '@material-symbols/svg-500/rounded/videocam_off-fill.sv
 import volume_off from '@material-symbols/svg-500/rounded/volume_off-fill.svg?raw'
 import volume_up from '@material-symbols/svg-500/rounded/volume_up-fill.svg?raw'
 import warning from '@material-symbols/svg-500/rounded/warning-fill.svg?raw'
+import edit from '@material-symbols/svg-500/rounded/edit-fill.svg?raw'
+import motion_sensor_active from '@material-symbols/svg-500/rounded/motion_sensor_active-fill.svg?raw'
+import orthopedics from '@material-symbols/svg-500/rounded/orthopedics-fill.svg?raw'
+import pulmonology from '@material-symbols/svg-500/rounded/pulmonology-fill.svg?raw'
+import sports_gymnastics from '@material-symbols/svg-500/rounded/sports_gymnastics-fill.svg?raw'
+import mapa from '@material-symbols/svg-500/rounded/map-fill.svg?raw'
+import route from '@material-symbols/svg-500/rounded/route-fill.svg?raw'
 
 const ICONES = {
   accessibility_new,
@@ -97,6 +104,13 @@ const ICONES = {
   volume_off,
   volume_up,
   warning,
+  edit,
+  motion_sensor_active,
+  orthopedics,
+  pulmonology,
+  sports_gymnastics,
+  map: mapa,
+  route,
 }
 
 export type NomeIcone = keyof typeof ICONES

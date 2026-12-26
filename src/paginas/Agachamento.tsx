@@ -38,7 +38,7 @@ function faixaDe(status: StatusCamera, a: Agachamento, salvo: boolean): Faixa {
     const icone = bemFeita(ultima) ? 'check_circle' : 'warning'
     return { tom: 'ok', icone, texto: `Rep. ${a.repeticoes.length}: ${comentar(ultima)}` }
   }
-  return { tom: 'ok', icone: 'fitness_center', texto: 'Desça só até onde não doer' }
+  return { tom: 'ok', icone: 'fitness_center', texto: 'Desça com o tronco firme' }
 }
 
 export function PaginaAgachamento() {

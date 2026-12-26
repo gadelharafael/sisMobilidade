@@ -2,15 +2,18 @@
 // ergométrica, a câmera avaliando a técnica enquanto o tempo corre.
 import { useEffect, useRef, useState } from 'react'
 import type { Tecnica } from '../analise/cardio.ts'
-import { andar, novoPercurso, pausarPercurso, quilometros, ritmo, velocidade } from '../analise/percurso.ts'
+import { andar, novoPercurso, pausarPercurso, quilometros, reduzir, ritmo, velocidade, type Ponto, type Trilha } from '../analise/percurso.ts'
 import { duracaoDe, duracaoFalada, NIVEIS, roteiroDe, trechoEm, type TreinoCardio } from '../dados/cardio.ts'
-import { registrarTreino } from '../lib/armazenamento.ts'
+import { zonaCardiaca } from '../dados/perfil.ts'
+import { registrarTreino, useDados } from '../lib/armazenamento.ts'
 import { relogio } from '../lib/formato.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { atrasoDaVoz, calar, falar, falarSeLivre } from '../lib/voz.ts'
+import { Demonstracao } from './Demonstracao.tsx'
 import { FontesDaCamera } from './FontesDaCamera.tsx'
 import { Icone } from './Icone.tsx'
 import { ItensTecnica } from './ItensTecnica.tsx'
+import { MapaDoPercurso } from './MapaDoPercurso.tsx'
 import { Palco } from './Palco.tsx'
 import { useTecnica } from './useTecnica.ts'
 
@@ -32,6 +35,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const [segundos, setSegundos] = useState(0)
   const [pausado, setPausado] = useState(false)
   const [metros, setMetros] = useState(0)
+  const [trajeto, setTrajeto] = useState<{ trilha: Trilha; marcos: Ponto[] }>({ trilha: [], marcos: [] })
   const [gps, setGps] = useState('Procurando o GPS…')
   const [comCamera, setComCamera] = useState(false)
   const [fim, setFim] = useState<Fim | null>(null)
@@ -47,6 +51,8 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const terminadoRef = useRef(false)
   const tecnica = useTecnica(treino.modalidade)
   const { camera } = tecnica
+  const { perfil, personal } = useDados()
+  const video = corrida ? 'ac-corrida' : 'ac-bike'
   useTelaLigada()
 
   useEffect(() => calar, [])
@@ -54,7 +60,16 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const posicao = trechoEm(treino, segundos)
   const atual = treino.trechos[posicao?.indice ?? treino.trechos.length - 1]
   const proximo = posicao ? treino.trechos[posicao.indice + 1] : undefined
-  const nome = `${corrida ? 'Corrida' : 'Bike'} · ${treino.nome}`
+  // "Corrida contínua 30 min" já diz o que é; os outros ganham a modalidade na frente.
+  const esporte = corrida ? 'Corrida' : 'Bike'
+  const nome = treino.nome.startsWith(esporte) ? treino.nome : `${esporte} · ${treino.nome}`
+
+  /** O caminho feito, enxugado, para rever no histórico. */
+  const trajetoParaGuardar = (metrosFeitos: number, segundosFeitos: number) => {
+    const { trilha, marcos, quilometros: tempos } = percursoRef.current
+    const enxuta = reduzir(trilha)
+    return enxuta.length ? { modalidade: treino.modalidade, trilha: enxuta, marcos, metros: metrosFeitos, segundos: segundosFeitos, quilometros: tempos } : undefined
+  }
 
   const terminar = () => {
     // O relógio pode bater mais uma vez antes de a tela trocar: registra só uma.
@@ -83,6 +98,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
           .filter(Boolean)
           .join(' · '),
         minutos: Math.round(feito / 60),
+        trajeto: local === 'rua' ? trajetoParaGuardar(distancia, feito) : undefined,
       })
     }
     setFim({ segundos: feito, completo, metros: distancia, tecnica: avaliada, salvo })
@@ -149,7 +165,9 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
           feitos(),
           corrida ? 12 : 25,
         )
-        setMetros(percursoRef.current.metros)
+        const { metros: total, trilha, marcos } = percursoRef.current
+        setMetros(total)
+        setTrajeto((t) => (t.trilha === trilha ? t : { trilha, marcos }))
         if (!km) return
         const tempos = percursoRef.current.quilometros
         const doKm = tempos[km - 1] - (tempos[km - 2] ?? 0)
@@ -169,10 +187,19 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const comecar = () => {
     cronometroRef.current = { acumulado: 0, desde: Date.now() }
     percursoRef.current = novoPercurso()
+    setMetros(0)
+    setTrajeto({ trilha: [], marcos: [] })
     trechoRef.current = 0
     setFase('treino')
     const primeiro = treino.trechos[0]
-    falar(`${primeiro.nome}. ${duracaoFalada(primeiro.segundos)}.`)
+    const olhando = personal && local === 'dentro'
+    falar(`${primeiro.nome}. ${duracaoFalada(primeiro.segundos)}.${olhando ? ' Filme de lado para eu corrigir.' : ''}`)
+    // Dentro de casa, a câmera já acompanha a técnica.
+    if (olhando) {
+      tecnica.reiniciar()
+      setComCamera(true)
+      void camera.ligar()
+    }
   }
 
   const pausar = () => {
@@ -229,7 +256,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   )
 
   /** A barra do treino: a largura é o tempo e a altura, a intensidade. */
-  const perfil = (
+  const barraDoTreino = (
     <ol className="perfil" aria-hidden="true">
       {treino.trechos.map((t, i) => (
         <li
@@ -259,13 +286,23 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
     </ul>
   )
 
+  /** Batimentos esperados no trecho, pela idade. */
+  const zona = (nivel: keyof typeof NIVEIS) => {
+    if (!perfil) return ''
+    const [de, ate] = zonaCardiaca(perfil.idade, nivel === 'moderado' ? 'moderada' : nivel)
+    return ` · ${de}–${ate} bpm`
+  }
+
   if (fase === 'preparo')
     return (
       <div className="tela-fim">
         {topo}
         <section className="cartao resultado-serie" aria-label="Como é o treino">
           <div className="placar-serie">
-            {perfil}
+            <div className="video-cardio">
+              <Demonstracao movimento={video} titulo={treino.nome} />
+            </div>
+            {barraDoTreino}
             <ul className="roteiro">
               {roteiroDe(treino).map((l) => (
                 <li key={l}>{l}</li>
@@ -279,7 +316,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
                 Na rua
               </button>
             </div>
-            <p className="nota">{local === 'rua' ? 'O GPS mede: deixe a tela ligada' : 'A câmera pode avaliar a técnica'}</p>
+            <p className="nota">{local === 'rua' ? 'O mapa traça o caminho: deixe a tela ligada' : 'A câmera pode avaliar a técnica'}</p>
           </div>
         </section>
         <div className="controles">
@@ -302,6 +339,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
               </p>
             ) : null}
             <h3>{fim.completo ? 'Treino concluído' : 'Treino encerrado'}</h3>
+            {local === 'rua' && trajeto.trilha.length ? <MapaDoPercurso trilha={trajeto.trilha} marcos={trajeto.marcos} /> : null}
             {kpis([{ nome: 'tempo', valor: relogio(fim.segundos) }, ...(local === 'rua' ? distancia(fim.metros, fim.segundos) : [])])}
             {fim.tecnica ? <ItensTecnica itens={fim.tecnica.itens} /> : null}
             <p className="nota">{fim.salvo ? 'Salvo em Evolução' : 'Menos de 1 minuto: não salvo'}</p>
@@ -318,11 +356,12 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const resta = posicao?.resta ?? 0
   const treinado = segundos - puladoRef.current
   return (
-    <div className="tela-cardio" data-camera={comCamera ? 'ligada' : 'desligada'}>
+    <div className="tela-cardio" data-camera={comCamera ? 'ligada' : 'desligada'} data-mapa={local === 'rua' ? '' : undefined}>
       {topo}
       <section className="cartao agora" data-nivel={atual.nivel} aria-label="Trecho atual">
         <p className="selo-nivel">
-          {NIVEIS[atual.nivel].nome} · {NIVEIS[atual.nivel].sinal.toLowerCase()}
+          {NIVEIS[atual.nivel].nome}
+          {zona(atual.nivel) || ` · ${NIVEIS[atual.nivel].sinal.toLowerCase()}`}
         </p>
         <p className="relogio-grande" role="timer" aria-live="off">
           {relogio(Math.ceil(resta))}
@@ -331,7 +370,9 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
         <p className="nota">{proximo ? `A seguir: ${proximo.nome} · ${relogio(proximo.segundos)}` : 'Último trecho'}</p>
       </section>
 
-      {comCamera ? (
+      {local === 'rua' ? (
+        <MapaDoPercurso trilha={trajeto.trilha} marcos={trajeto.marcos} aoVivo vazio={gps || 'Esperando o primeiro ponto…'} />
+      ) : comCamera ? (
         <Palco
           videoRef={camera.videoRef}
           canvasRef={tecnica.canvasRef}
@@ -341,21 +382,30 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
           convite={corrida ? 'De lado para a esteira' : 'De lado para a bicicleta'}
           faixa={tecnica.faixa}
           passo={tecnica.passo}
+          demo={
+            <div className="video-cardio">
+              <Demonstracao movimento={video} titulo={treino.nome} />
+            </div>
+          }
           aoLigar={() => void camera.ligar()}
           opcoes={<FontesDaCamera aoEscolher={(f) => void camera.ligar(f)} semVideo />}
         />
-      ) : null}
+      ) : (
+        <div className="video-cardio">
+          <Demonstracao movimento={video} titulo={treino.nome} />
+        </div>
+      )}
 
       <div className="dados-cardio">
-        {perfil}
+        {barraDoTreino}
         {kpis([
           { nome: 'tempo', valor: relogio(Math.max(0, treinado)) },
           ...(local === 'rua' ? distancia(metros, treinado) : [{ nome: 'faltam', valor: relogio(Math.ceil(total - segundos)) }]),
         ])}
-        {local === 'rua' && gps ? (
+        {local === 'rua' ? (
           <p className="ajuste">
-            <Icone nome="location_on" tamanho={16} />
-            <span>{gps}</span>
+            <Icone nome={gps ? 'location_on' : 'monitoring'} tamanho={16} />
+            <span>{gps || `${NIVEIS[atual.nivel].nome}${zona(atual.nivel) || ` · ${NIVEIS[atual.nivel].sinal.toLowerCase()}`}`}</span>
           </p>
         ) : null}
       </div>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { comparar } from '../analise/inclinacao.ts'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
-import { Player } from '../componentes/Player.tsx'
+import { TreinoPlayer } from '../componentes/TreinoPlayer.tsx'
 import { EXERCICIOS, resumoDose, sugerir, type Exercicio } from '../dados/exercicios.ts'
+import { planoDoAvulso } from '../dados/gerador.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { useDados } from '../lib/armazenamento.ts'
 import { falar } from '../lib/voz.ts'
@@ -30,10 +31,7 @@ export function Exercicios() {
 
   return (
     <div className="tela-exercicios">
-      <header className="titulo-pagina">
-        <h2>Exercícios</h2>
-        <p>{sugestao?.titulo ?? 'Faça o teste para ver sugestões'}</p>
-      </header>
+      <p className="nota">{sugestao?.titulo ?? 'Faça a simetria para ver sugestões'}</p>
       <ul className="cartoes">
         {lista.map((e) => {
           const sugerido = sugestao?.ids.includes(e.id)
@@ -62,8 +60,8 @@ export function Exercicios() {
           )
         })}
       </ul>
-      <p className="nota">Pare se a dor aumentar</p>
-      {aberto ? <Player key={aberto.id} exercicio={aberto} aoFechar={() => setAberto(null)} /> : null}
+      <p className="nota">Abdômen firme protege a lombar</p>
+      {aberto ? <TreinoPlayer key={aberto.id} plano={planoDoAvulso(aberto)} nome={aberto.nome} aoFechar={() => setAberto(null)} /> : null}
     </div>
   )
 }

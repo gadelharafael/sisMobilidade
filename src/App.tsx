@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Icone, type NomeIcone } from './componentes/Icone.tsx'
 import { Conta } from './componentes/Conta.tsx'
+import { DadosDoCorpo } from './componentes/DadosDoCorpo.tsx'
 import { Entrada } from './componentes/Entrada.tsx'
-import { alertaDe, Triagem } from './componentes/Triagem.tsx'
+import { Alertas } from './componentes/Triagem.tsx'
 import { BANCO } from './dados/cadastro.ts'
-import { lerDados, useDados } from './lib/armazenamento.ts'
+import type { Tipo } from './dados/gerador.ts'
+import { useDados } from './lib/armazenamento.ts'
 import {
   lerPainel,
   lerPessoa,
@@ -16,28 +18,30 @@ import {
   type SessaoAdm,
 } from './lib/cadastro.ts'
 import { alternarVoz, calar } from './lib/voz.ts'
-import { Academia } from './paginas/Academia.tsx'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
+import { Analise } from './paginas/Analise.tsx'
+import { Area } from './paginas/Area.tsx'
 import { Avaliacao } from './paginas/Avaliacao.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
-import { Exercicios } from './paginas/Exercicios.tsx'
-import { PaginaTreino } from './paginas/Treino.tsx'
+import { Inicio } from './paginas/Inicio.tsx'
 
-export type Aba = 'treino' | 'academia' | 'simetria' | 'agachamento' | 'exercicios' | 'evolucao'
+const TEMAS: Tipo[] = ['lombar', 'calistenia', 'yoga', 'academia', 'respiracao', 'corrida', 'bike']
+/** `exercicios` abre a lombar direto nos exercícios (é para onde a simetria manda). */
+const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'analise', 'agachamento', 'simetria', 'raiox', 'evolucao'] as const
+export type Rota = (typeof ROTAS)[number]
 
+type Aba = 'inicio' | 'analise' | 'evolucao'
 const ABAS: { id: Aba; nome: string; icone: NomeIcone }[] = [
-  { id: 'treino', nome: 'Treino', icone: 'local_fire_department' },
-  { id: 'academia', nome: 'Personal', icone: 'exercise' },
-  { id: 'simetria', nome: 'Simetria', icone: 'balance' },
-  { id: 'agachamento', nome: 'Agachamento', icone: 'fitness_center' },
-  { id: 'exercicios', nome: 'Exercícios', icone: 'self_improvement' },
+  { id: 'inicio', nome: 'Treinos', icone: 'fitness_center' },
+  { id: 'analise', nome: 'Análise IA', icone: 'motion_sensor_active' },
   { id: 'evolucao', nome: 'Evolução', icone: 'monitoring' },
 ]
+const ABA_DE: Partial<Record<Rota, Aba>> = { analise: 'analise', agachamento: 'analise', simetria: 'analise', raiox: 'analise', evolucao: 'evolucao' }
 
-const abaDaUrl = (): Aba => ABAS.find((a) => a.id === location.hash.slice(1))?.id ?? 'treino'
+const rotaDaUrl = (): Rota => ROTAS.find((r) => r === location.hash.slice(1)) ?? 'inicio'
 
-const irPara = (aba: Aba) => {
-  location.hash = aba
+const irPara = (rota: Rota) => {
+  location.hash = rota
 }
 
 // Sem o endereço e a chave do banco, o app abre direto, como antes.
@@ -45,10 +49,11 @@ const comCadastro = Boolean(BANCO.url && BANCO.chave)
 const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
 export function App() {
-  const [aba, setAba] = useState(abaDaUrl)
-  const [triagemAberta, setTriagemAberta] = useState(() => !lerDados().triagem)
-  const { triagem, voz } = useDados()
-  const alerta = triagem ? alertaDe(triagem.sinais) : null
+  const [rota, setRota] = useState(rotaDaUrl)
+  const { voz, perfil } = useDados()
+  const [alertas, setAlertas] = useState(false)
+  // Quem ainda não informou idade, peso e altura informa uma vez.
+  const [adiou, setAdiou] = useState(false)
   const [pessoa, setPessoa] = useState(() => (comCadastro ? lerPessoa() : null))
   const [adm, setAdm] = useState<SessaoAdm | null>(() => (comCadastro ? lerSessaoAdm() : null))
   const [painel, setPainel] = useState<Painel | null>(null)
@@ -116,7 +121,10 @@ export function App() {
   ) : null
 
   useEffect(() => {
-    const mudou = () => setAba(abaDaUrl())
+    const mudou = () => {
+      calar()
+      setRota(rotaDaUrl())
+    }
     addEventListener('hashchange', mudou)
     return () => removeEventListener('hashchange', mudou)
   }, [])
@@ -136,6 +144,9 @@ export function App() {
     )
   }
 
+  const aba = ABA_DE[rota] ?? 'inicio'
+  const tema = TEMAS.find((t) => t === rota)
+
   return (
     <div className="app">
       {/* Marca, menu e botões são irmãos para o CSS levar o menu ao rodapé no celular. */}
@@ -147,7 +158,7 @@ export function App() {
           <h1>
             <span>sis</span>Mobilidade
           </h1>
-          <p>Direita e esquerda, lado a lado</p>
+          <p>Treino com personal e IA</p>
           {painel ? (
             <small className="contador">
               {contar(painel.pessoas, 'pessoa', 'pessoas')} · {contar(painel.acessos, 'acesso', 'acessos')}
@@ -172,28 +183,24 @@ export function App() {
         <button className="botao-icone" onClick={alternarVoz} aria-label={voz ? 'Desligar a voz' : 'Ligar a voz'} title={voz ? 'Voz ligada' : 'Voz desligada'}>
           <Icone nome={voz ? 'volume_up' : 'volume_off'} />
         </button>
-        <button className="botao-icone" onClick={() => setTriagemAberta(true)} aria-label="Sinais de alerta" title="Sinais de alerta">
+        <button className="botao-icone" onClick={() => setAlertas(true)} aria-label="Quando parar" title="Quando parar">
           <Icone nome="health_and_safety" />
         </button>
       </div>
 
-      {alerta ? (
-        <p className="banner" role="alert">
-          <Icone nome="warning" tamanho={20} />
-          <span>{alerta.texto}</span>
-        </p>
-      ) : null}
-
       <main>
-        {aba === 'treino' ? <PaginaTreino /> : null}
-        {aba === 'academia' ? <Academia /> : null}
-        {aba === 'simetria' ? <Avaliacao irPara={irPara} /> : null}
-        {aba === 'agachamento' ? <PaginaAgachamento /> : null}
-        {aba === 'exercicios' ? <Exercicios /> : null}
-        {aba === 'evolucao' ? <Evolucao irPara={irPara} /> : null}
+        {rota === 'inicio' ? <Inicio /> : null}
+        {tema ? <Area key={tema} tema={tema} /> : null}
+        {rota === 'exercicios' ? <Area key="exercicios" tema="lombar" secaoInicial="exercicios" /> : null}
+        {rota === 'analise' ? <Analise /> : null}
+        {rota === 'agachamento' ? <PaginaAgachamento /> : null}
+        {rota === 'simetria' ? <Avaliacao key="simetria" irPara={irPara} /> : null}
+        {rota === 'raiox' ? <Avaliacao key="raiox" irPara={irPara} inicial="raiox" /> : null}
+        {rota === 'evolucao' ? <Evolucao irPara={irPara} /> : null}
       </main>
 
-      <Triagem aberta={triagemAberta} aoFechar={() => setTriagemAberta(false)} />
+      {!perfil && !adiou ? <DadosDoCorpo aoFechar={() => setAdiou(true)} /> : null}
+      {alertas ? <Alertas aoFechar={() => setAlertas(false)} /> : null}
       {janelaConta}
     </div>
   )

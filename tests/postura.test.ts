@@ -12,7 +12,7 @@ import {
   sugeridos,
   type Captura,
 } from '../src/analise/postura.ts'
-import { montarRoteiro } from '../src/analise/roteiro.ts'
+import { DO_MOVIMENTO } from '../src/dados/gerador.ts'
 import { MOVIMENTOS } from '../src/dados/movimentos.ts'
 import { lerCorpo, P, type Corpo, type Marco } from '../src/pose/geometria.ts'
 
@@ -115,7 +115,8 @@ test('achados, nota e exercícios com vídeo', () => {
     for (const m of a.movimentos) {
       assert.ok(MOVIMENTOS[m], m)
       assert.ok(exercicioDe(m).nome.length <= 16, exercicioDe(m).nome)
-      assert.ok(montarRoteiro(exercicioDe(m)).length > 1)
+      // Todo exercício sugerido abre no personal, com a câmera.
+      assert.ok(DO_MOVIMENTO[m], m)
     }
   }
 })

@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { comparar } from '../analise/inclinacao.ts'
-import type { Aba } from '../App.tsx'
-import { EscalaDor } from '../componentes/EscalaDor.tsx'
+import { quilometros, ritmo, velocidade, type Trajeto } from '../analise/percurso.ts'
+import type { Rota } from '../App.tsx'
 import { Grafico } from '../componentes/Grafico.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
-import { apagarTudo, atualizar, carimbo, useDados, type Dados } from '../lib/armazenamento.ts'
-import { baixarCsv, dia, gerarCsv } from '../lib/formato.ts'
+import { Janela } from '../componentes/Janela.tsx'
+import { MapaDoPercurso } from '../componentes/MapaDoPercurso.tsx'
+import { apagarTudo, useDados, type Dados } from '../lib/armazenamento.ts'
+import { baixarCsv, dia, gerarCsv, relogio } from '../lib/formato.ts'
 import { COR_DIREITA, COR_ESQUERDA } from '../pose/desenho.ts'
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000
-const COR_DOR = '#8b5cf6'
 const VISOES = [
   { id: 'resumo', nome: 'Resumo' },
   { id: 'graficos', nome: 'Gráficos' },
@@ -18,8 +19,9 @@ const VISOES = [
 
 type Visao = (typeof VISOES)[number]['id']
 
+type Item = { id: string; data: string; icone: NomeIcone; titulo: string; texto: string; trajeto?: Trajeto }
+
 function historico({ testes, treinos, dores, raiox }: Dados) {
-  type Item = { id: string; data: string; icone: NomeIcone; titulo: string; texto: string }
   const itens: Item[] = [
     ...testes.map((t) => ({
       id: t.id,
@@ -31,38 +33,30 @@ function historico({ testes, treinos, dores, raiox }: Dados) {
     ...treinos.map((t) => ({
       id: t.id,
       data: t.data,
-      icone: 'fitness_center' as const,
+      icone: t.trajeto ? ('route' as const) : ('fitness_center' as const),
       titulo: t.exercicio,
       texto: t.ladoDificil && t.ladoDificil !== 'iguais' ? `${t.detalhe} · pior ${t.ladoDificil}` : t.detalhe,
+      trajeto: t.trajeto,
     })),
+    // Registros antigos: o app já não pergunta, mas não apaga o que foi anotado.
     ...dores.map((r) => ({ id: r.id, data: r.data, icone: 'health_and_safety' as const, titulo: 'Dor', texto: `${r.nota} de 10` })),
     ...raiox.map((r) => ({ id: r.id, data: r.data, icone: 'accessibility_new' as const, titulo: 'Raio-X da postura', texto: `Nota ${r.nota} de 10` })),
   ]
   return itens.toSorted((a, b) => b.data.localeCompare(a.data)).slice(0, 30)
 }
 
-export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
+export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
   const dados = useDados()
   const [visao, setVisao] = useState<Visao>('resumo')
-  const [dorAgora, setDorAgora] = useState<number | null>(null)
   const [confirmar, setConfirmar] = useState(false)
-  const { testes, treinos, dores } = dados
+  const [percurso, setPercurso] = useState<(Item & { trajeto: Trajeto }) | null>(null)
+  const { testes, treinos } = dados
 
   const ultimo = testes.at(-1)
-  const semana = treinos.filter((t) => Date.now() - Date.parse(t.data) < SEMANA).length
+  const daSemana = treinos.filter((t) => Date.now() - Date.parse(t.data) < SEMANA)
+  const minutos = daSemana.reduce((total, t) => total + (t.minutos ?? 0), 0)
   const testesRecentes = testes.slice(-12)
-  const doresRecentes = dores.slice(-12)
   const itens = historico(dados)
-
-  const registrarDor = (nota: number) => {
-    setDorAgora(nota)
-    atualizar((d) => {
-      // Um segundo toque logo em seguida corrige o número, em vez de criar outro registro.
-      const anterior = d.dores.at(-1)
-      const corrigir = anterior && Date.now() - Date.parse(anterior.data) < 2 * 60 * 1000
-      return { ...d, dores: [...(corrigir ? d.dores.slice(0, -1) : d.dores), { ...carimbo(), nota }] }
-    })
-  }
 
   return (
     <div className="tela-evolucao">
@@ -89,22 +83,14 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
               <span>Diferença entre os lados</span>
             </div>
             <div className="cartao kpi">
-              <b>{semana}</b>
+              <b>{daSemana.length}</b>
               <span>Sessões em 7 dias</span>
             </div>
             <div className="cartao kpi">
-              <b>{dores.at(-1)?.nota ?? '–'}</b>
-              <span>Última dor</span>
+              <b>{minutos}</b>
+              <span>Minutos em 7 dias</span>
             </div>
           </div>
-
-          <section className="cartao">
-            <h3>Como está sua dor agora?</h3>
-            <EscalaDor valor={dorAgora} aoEscolher={registrarDor} />
-            <p className="nota" role="status">
-              {dorAgora === null ? 'Toque num número' : `Dor ${dorAgora} registrada`}
-            </p>
-          </section>
 
           {itens.length ? null : (
             <button className="botao botao--principal" onClick={() => irPara('simetria')}>
@@ -116,34 +102,22 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
       ) : null}
 
       {visao === 'graficos' ? (
-        testes.length || dores.length ? (
+        testes.length ? (
           <div className="graficos">
-            {testes.length ? (
-              <section className="cartao">
-                <Grafico
-                  titulo="Inclinação"
-                  unidade="°"
-                  rotulos={testesRecentes.map((t) => dia(t.data))}
-                  series={[
-                    { nome: 'Esquerda', cor: COR_ESQUERDA, valores: testesRecentes.map((t) => t.esquerda) },
-                    { nome: 'Direita', cor: COR_DIREITA, valores: testesRecentes.map((t) => t.direita) },
-                  ]}
-                />
-              </section>
-            ) : null}
-            {dores.length ? (
-              <section className="cartao">
-                <Grafico
-                  titulo="Dor (0 a 10)"
-                  unidade=""
-                  rotulos={doresRecentes.map((r) => dia(r.data))}
-                  series={[{ nome: 'Dor', cor: COR_DOR, valores: doresRecentes.map((r) => r.nota) }]}
-                />
-              </section>
-            ) : null}
+            <section className="cartao">
+              <Grafico
+                titulo="Inclinação"
+                unidade="°"
+                rotulos={testesRecentes.map((t) => dia(t.data))}
+                series={[
+                  { nome: 'Esquerda', cor: COR_ESQUERDA, valores: testesRecentes.map((t) => t.esquerda) },
+                  { nome: 'Direita', cor: COR_DIREITA, valores: testesRecentes.map((t) => t.direita) },
+                ]}
+              />
+            </section>
           </div>
         ) : (
-          <p className="cartao">Sem dados ainda</p>
+          <p className="cartao">Sem testes de simetria ainda</p>
         )
       ) : null}
 
@@ -161,6 +135,11 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
                       <b>{i.titulo}</b>
                       <small>{i.texto}</small>
                     </div>
+                    {i.trajeto ? (
+                      <button className="chip chip--mapa" onClick={() => setPercurso({ ...i, trajeto: i.trajeto! })}>
+                        <Icone nome="map" tamanho={14} /> Mapa
+                      </button>
+                    ) : null}
                     <time dateTime={i.data}>{dia(i.data)}</time>
                   </li>
                 ))}
@@ -188,6 +167,33 @@ export function Evolucao({ irPara }: { irPara: (aba: Aba) => void }) {
           ) : null}
         </>
       ) : null}
+
+      {percurso ? <JanelaDoPercurso titulo={percurso.titulo} data={percurso.data} trajeto={percurso.trajeto} aoFechar={() => setPercurso(null)} /> : null}
     </div>
+  )
+}
+
+/** O caminho de um treino na rua, com os números dele. */
+function JanelaDoPercurso({ titulo, data, trajeto, aoFechar }: { titulo: string; data: string; trajeto: Trajeto; aoFechar: () => void }) {
+  const { modalidade, metros, segundos, trilha, marcos } = trajeto
+  const numeros = [
+    { nome: 'tempo', valor: relogio(segundos) },
+    { nome: 'km', valor: quilometros(metros) },
+    modalidade === 'corrida'
+      ? { nome: 'por km', valor: ritmo(metros, segundos) ?? '–' }
+      : { nome: 'km/h', valor: velocidade(metros, segundos)?.toFixed(1).replace('.', ',') ?? '–' },
+  ]
+  return (
+    <Janela titulo={titulo} subtitulo={dia(data)} className="janela-mapa" aoFechar={aoFechar}>
+      <MapaDoPercurso trilha={trilha} marcos={marcos} />
+      <ul className="kpis-serie" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        {numeros.map((n) => (
+          <li key={n.nome}>
+            <b>{n.valor}</b>
+            <span>{n.nome}</span>
+          </li>
+        ))}
+      </ul>
+    </Janela>
   )
 }

@@ -70,7 +70,7 @@ export const EXERCICIOS: Exercicio[] = [
     id: 'inclinacao-suave',
     nome: 'Inclinação suave',
     icone: 'alongar',
-    objetivo: 'Alonga sem dor',
+    objetivo: 'Alonga a lateral',
     movimento: 'inclinacao',
     series: 1,
     repeticoes: 5,

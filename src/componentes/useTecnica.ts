@@ -36,7 +36,9 @@ export function useTecnica(modalidade: Modalidade, aoTerminar?: () => void) {
     setAoVivo({ tecnica, falta: falta.startsWith('Pouco') ? 'Medindo o movimento…' : falta, progresso: q.progresso ?? 0 })
     if (tecnica && q.agora - r.falado > ENTRE_FALAS) {
       r.falado = q.agora
-      falarSeLivre(tecnica.itens.find((i) => i.conselho)?.conselho ?? 'Boa técnica, continue.')
+      // A voz também conta o ritmo: passos ou pedaladas por minuto.
+      const ritmo = `${tecnica.cadencia} ${modalidade === 'corrida' ? 'passos' : 'pedaladas'} por minuto`
+      falarSeLivre(tecnica.itens.find((i) => i.conselho)?.conselho ?? `Boa técnica: ${ritmo}.`)
     }
   }
 

@@ -4,38 +4,58 @@ import { PADROES } from '../analise/academia.ts'
 import { avaliarPelaMeta, PASSO } from '../analise/carga.ts'
 import { EXERCICIOS_ACADEMIA, type ExercicioAcademia } from '../dados/academia.ts'
 import type { Ficha, ItemFicha } from '../dados/fichas.ts'
+import { minutosDoBloco, type Bloco } from '../dados/treinos.ts'
 import { registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { calar, falar, falarSeLivre } from '../lib/voz.ts'
 import { CampoCarga } from './CampoCarga.tsx'
 import { Icone } from './Icone.tsx'
-import { SerieAcademia, type Feita } from './SerieAcademia.tsx'
+import { falaDeEntrada, SerieAcademia, type Feita } from './SerieAcademia.tsx'
+import { TreinoPlayer } from './TreinoPlayer.tsx'
 
 type Registro = Feita & { item: number }
-type Fase = 'lista' | 'serie' | 'descanso' | 'fim'
+type Fase = 'lista' | 'aquecimento' | 'serie' | 'descanso' | 'fim'
+/** `iniciar` pula a lista e já começa (o treino montado mostra a lista antes). */
+type Props = { ficha: Ficha; aoVoltar: () => void; aquecimento?: Bloco[]; iniciar?: boolean }
 
 const achar = (id: string) => EXERCICIOS_ACADEMIA.find((e) => e.id === id)!
-const anuncio = (e: ExercicioAcademia) => `${e.nome}. ${PADROES[e.padrao].camera}.`
 
 const media = (notas: number[]) => (notas.length ? Math.round(notas.reduce((a, b) => a + b, 0) / notas.length) : null)
 const notasDe = (feitas: Registro[]) => feitas.flatMap((f) => (f.resumo ? [f.resumo.nota] : []))
 
-export function FichaAcademia({ ficha, aoVoltar }: { ficha: Ficha; aoVoltar: () => void }) {
-  const [fase, setFase] = useState<Fase>('lista')
+export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false }: Props) {
+  const [fase, setFase] = useState<Fase>(!iniciar ? 'lista' : aquecimento ? 'aquecimento' : 'serie')
   const [pos, setPos] = useState({ item: 0, serie: 0 })
   const [feitas, setFeitas] = useState<Registro[]>([])
   const [cargas, setCargas] = useState<Record<string, number>>({})
   const [minutos, setMinutos] = useState(0)
   const inicioRef = useRef(0)
+  const aquecidoRef = useRef(false)
 
   const item = ficha.itens[Math.min(pos.item, ficha.itens.length - 1)]
   const exercicio = achar(item.exercicio)
   const ultima = feitas.at(-1)
 
+  // Chegando direto ao treino, o relógio começa na abertura.
+  useEffect(() => {
+    if (iniciar) inicioRef.current ||= Date.now()
+  }, [iniciar])
+
   const comecar = () => {
     inicioRef.current ||= Date.now()
-    falar(anuncio(exercicio))
+    if (aquecimento && !aquecidoRef.current) {
+      falar('Vamos aquecer.')
+      setFase('aquecimento')
+      return
+    }
+    falar(falaDeEntrada(exercicio))
+    setFase('serie')
+  }
+
+  const aqueceu = () => {
+    aquecidoRef.current = true
+    falar(falaDeEntrada(exercicio))
     setFase('serie')
   }
 
@@ -74,8 +94,12 @@ export function FichaAcademia({ ficha, aoVoltar }: { ficha: Ficha; aoVoltar: () 
     const proximo = pos.item + 1
     setPos({ item: proximo, serie: 0 })
     if (proximo >= ficha.itens.length) terminar(feitas)
-    else falar(anuncio(achar(ficha.itens[proximo].exercicio)))
+    else falar(falaDeEntrada(achar(ficha.itens[proximo].exercicio)))
   }
+
+  // Sair do aquecimento volta à lista; no fim dele, segue para as séries.
+  if (fase === 'aquecimento' && aquecimento)
+    return <TreinoPlayer plano={aquecimento} nome="Aquecimento" aoFechar={() => setFase('lista')} aoSeguir={aqueceu} />
 
   if (fase === 'serie')
     return (
@@ -166,6 +190,13 @@ export function FichaAcademia({ ficha, aoVoltar }: { ficha: Ficha; aoVoltar: () 
       <Topo titulo={ficha.nome} aoVoltar={() => (emAndamento ? terminar(feitas) : aoVoltar())} />
       <p className="nota centro">Cada série é filmada e avaliada</p>
       <ul className="linhas linhas--ficha">
+        {aquecimento ? (
+          <li className={aquecidoRef.current ? 'feito' : undefined}>
+            <Icone nome={aquecidoRef.current ? 'check_circle' : 'accessibility_new'} tamanho={16} />
+            <span>Aquecimento guiado</span>
+            <b>{minutosDoBloco(aquecimento[0])} min</b>
+          </li>
+        ) : null}
         {ficha.itens.map((it: ItemFicha, i) => (
           <li key={it.exercicio} className={i < pos.item ? 'feito' : emAndamento && i === pos.item ? 'atual' : undefined}>
             <Icone nome={i < pos.item ? 'check_circle' : 'fitness_center'} tamanho={16} />

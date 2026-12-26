@@ -1,4 +1,5 @@
-// Treino do dia: força (peso do corpo e elásticos), mobilidade e queima de gordura, sem saltos, por causa da lombar.
+// Os exercícios de calistenia, coluna e yoga, e a sessão cronometrada. Tudo sem salto, pensando
+// na lombar. Quem escolhe o que entra em cada treino é dados/gerador.ts.
 // Base: ACSM 2026 (força nos grupos grandes 2+ vezes por semana, 2 a 3 séries, sem chegar à falha,
 // peso do corpo vale) e OMS 2020 (150 a 300 min moderados por semana). Para gordura, intervalado e
 // contínuo dão resultados parecidos; o intervalado rende em menos tempo.
@@ -51,7 +52,22 @@ export const EXERCICIOS_TREINO = {
   agachamentoElastico: {
     nome: 'Agachamento elástico',
     movimento: 'agachamento-elastico',
-    dicas: ['Pise no elástico', 'Segure na altura dos ombros', 'Só até onde não doer'],
+    dicas: ['Pise no elástico', 'Segure na altura dos ombros', 'Só até onde for confortável'],
+  },
+  agachamento: {
+    nome: 'Agachamento',
+    movimento: 'agachamento',
+    dicas: ['Pés na largura dos ombros', 'Sente para trás e desça', 'Costas retas, peito aberto'],
+  },
+  sentarLevantar: {
+    nome: 'Sentar e levantar',
+    movimento: 'agachamento',
+    dicas: ['Cadeira firme atrás de você', 'Sente devagar e levante', 'Braços à frente ajudam'],
+  },
+  ponte: {
+    nome: 'Ponte de glúteo',
+    movimento: 'ponte',
+    dicas: ['Joelhos dobrados, pés no chão', 'Aperte o glúteo e suba', 'Pare com o corpo em linha'],
   },
   ponteElastico: {
     nome: 'Ponte com elástico',
@@ -293,7 +309,7 @@ export type IdExercicio = keyof typeof EXERCICIOS_TREINO
 
 export const exercicio = (id: IdExercicio): ExercicioTreino => EXERCICIOS_TREINO[id]
 
-export type IdBloco = 'aquecimento' | 'forca' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar' | 'musculo'
+export type IdBloco = 'aquecimento' | 'coluna' | 'musculo' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar' | 'analise'
 
 export type Bloco = {
   id: IdBloco
@@ -306,224 +322,6 @@ export type Bloco = {
   trabalhoPorLado?: number
   descanso: number
   voltas: number
-}
-
-export type Dia = 'A' | 'B' | 'C' | 'R'
-
-export const NOME_DIA: Record<Dia, string> = {
-  A: 'Treino A: pernas',
-  B: 'Treino B: tronco',
-  C: 'Treino C: corpo todo',
-  R: 'Recuperação ativa',
-}
-
-/** Segunda A, terça B, quarta C, e repete; domingo é recuperação. */
-export const diaDe = (data: Date): Dia => (['R', 'A', 'B', 'C', 'A', 'B', 'C'] as const)[data.getDay()]
-
-const FORCA: Record<Exclude<Dia, 'R'>, IdExercicio[]> = {
-  A: ['agachamentoElastico', 'ponteElastico', 'afundo', 'bomDia', 'pranchaLateral', 'perdigueiro'],
-  B: ['flexao', 'remadaElastico', 'abertura', 'puxada', 'pranchaJoelhos', 'deadBug'],
-  C: ['agachamentoElastico', 'empurrar', 'remadaElastico', 'bomDia', 'rosca', 'pranchaLateral'],
-}
-const CORE: Record<Exclude<Dia, 'R'>, IdExercicio[]> = {
-  A: ['curlUp', 'deadBug', 'pranchaJoelhos'],
-  B: ['curlUp', 'perdigueiro', 'pranchaLateral'],
-  C: ['curlUp', 'deadBug', 'pranchaJoelhos'],
-}
-
-const AQUECIMENTO: Bloco = {
-  id: 'aquecimento',
-  nome: 'Aquecimento',
-  ritmo: 'Leve e sem pressa',
-  exercicios: ['marcha', 'circulos', 'gatoCamelo', 'flexor', 'tornozelo', 'inclinacao'],
-  trabalho: 40,
-  descanso: 10,
-  voltas: 1,
-}
-
-const VOLTA_CALMA: Bloco = {
-  id: 'volta',
-  nome: 'Volta à calma',
-  ritmo: 'Relaxe e respire',
-  exercicios: ['crianca', 'posterior', 'figura4', 'respiracao'],
-  trabalho: 50,
-  descanso: 10,
-  voltas: 1,
-}
-
-/**
- * Treinos de 45 minutos. No domingo é recuperação ativa (mobilidade e caminhada longa).
- * A versão leve, para dia de dor forte, é curta de propósito.
- */
-export function planoDo(dia: Dia, leve = false): Bloco[] {
-  if (leve || dia === 'R') {
-    const caminhada: Bloco = {
-      id: 'caminhada',
-      nome: 'Caminhada',
-      ritmo: 'Ritmo de conversa',
-      exercicios: ['caminhada'],
-      trabalho: leve ? 10 * 60 : 36 * 60,
-      descanso: 15,
-      voltas: 1,
-    }
-    return [AQUECIMENTO, caminhada, VOLTA_CALMA]
-  }
-
-  const forca: Bloco = {
-    id: 'forca',
-    nome: 'Força',
-    ritmo: 'Pare 2 reps antes da falha',
-    exercicios: FORCA[dia],
-    trabalho: 40,
-    descanso: 20,
-    voltas: 3,
-  }
-  const queima: Bloco = {
-    id: 'queima',
-    nome: 'Queima de gordura',
-    ritmo: 'Forte: fale frases curtas',
-    exercicios: ['joelhoAlto', 'polichinelo', 'soco', 'passoElastico', 'degrau'],
-    trabalho: 40,
-    descanso: 20,
-    voltas: 3,
-  }
-  const core: Bloco = {
-    id: 'core',
-    nome: 'Core',
-    ritmo: 'Devagar e firme',
-    exercicios: CORE[dia],
-    trabalho: 40,
-    descanso: 20,
-    voltas: 1,
-  }
-  return [AQUECIMENTO, forca, queima, core, VOLTA_CALMA]
-}
-
-/**
- * Yoga suave, cerca de 30 minutos, pensada para a lombar: sem flexão com pernas esticadas
- * e sem extensão forçada. Na revisão Cochrane de 2022 ela ajudou tanto quanto outros
- * exercícios para as costas; o efeito adverso mais comum foi a própria dor, daí a versão leve.
- */
-export function planoYoga(leve = false): Bloco[] {
-  const chegada: Bloco = {
-    id: 'chegada',
-    nome: 'Chegada',
-    ritmo: 'Respire devagar',
-    exercicios: ['respiracao', 'gatoCamelo', 'crianca'],
-    trabalho: 80,
-    descanso: 10,
-    voltas: 1,
-  }
-  // Primeiro as posturas vistas de frente, depois as de lado, para virar uma vez só.
-  const emPe: Bloco = {
-    id: 'emPe',
-    nome: 'Posturas em pé',
-    ritmo: 'Firme, sem prender o ar',
-    exercicios: ['montanha', 'guerreiro2', 'triangulo', 'arvore', 'guerreiro1', 'cachorro'],
-    trabalho: 60,
-    descanso: 15,
-    voltas: 2,
-  }
-  const chao: Bloco = {
-    id: 'chao',
-    nome: 'Posturas no chão',
-    ritmo: 'Solte o peso no chão',
-    exercicios: leve ? ['figura4', 'pernasParede'] : ['esfinge', 'ponteYoga', 'figura4', 'torcao', 'pernasParede'],
-    trabalho: 75,
-    descanso: 15,
-    voltas: 1,
-  }
-  const relaxar: Bloco = {
-    id: 'relaxar',
-    nome: 'Relaxamento',
-    ritmo: 'Só respire',
-    exercicios: ['savasana'],
-    trabalho: 3 * 60,
-    descanso: 15,
-    voltas: 1,
-  }
-  return leve ? [chegada, chao, relaxar] : [chegada, emPe, chao, relaxar]
-}
-
-/* ---------------- força e crescimento ---------------- */
-
-export type IdDivisao = 'peito' | 'costas' | 'bracos' | 'pernas'
-
-export const DIVISOES: { id: IdDivisao; nome: string; resumo: string; exercicios: IdExercicio[] }[] = [
-  {
-    id: 'peito',
-    nome: 'Peito e tríceps',
-    resumo: 'Flexão, supino, crucifixo',
-    exercicios: ['flexao', 'tricepsPorta', 'empurrar', 'tricepsFrances', 'crucifixo', 'flexaoFechada'],
-  },
-  {
-    id: 'costas',
-    nome: 'Costas e bíceps',
-    resumo: 'Puxada, remada, rosca',
-    exercicios: ['puxada', 'rosca', 'remadaElastico', 'roscaMartelo', 'abertura', 'perdigueiro'],
-  },
-  {
-    id: 'bracos',
-    nome: 'Ombros e braços',
-    resumo: 'Ombro, bíceps e tríceps',
-    exercicios: ['desenvolvimento', 'rosca', 'tricepsPorta', 'elevacaoLateral', 'roscaMartelo', 'tricepsFrances'],
-  },
-  {
-    id: 'pernas',
-    nome: 'Pernas e glúteos',
-    resumo: 'Agachamento, ponte, afundo',
-    exercicios: ['agachamentoElastico', 'ponteElastico', 'afundo', 'bomDia', 'passoElastico', 'panturrilha'],
-  },
-]
-
-/** Nome que vai para o histórico; começa com "Treino" para contar na semana. */
-export const nomeDaDivisao = (id: IdDivisao) => `Treino ${DIVISOES.find((d) => d.id === id)!.nome.toLowerCase()}`
-
-/** A próxima da fila depois da última feita. */
-export function proximaDivisao(historico: string[]): IdDivisao {
-  for (let i = historico.length - 1; i >= 0; i--) {
-    const feita = DIVISOES.findIndex((d) => nomeDaDivisao(d.id) === historico[i])
-    if (feita >= 0) return DIVISOES[(feita + 1) % DIVISOES.length].id
-  }
-  return DIVISOES[0].id
-}
-
-/**
- * Força e crescimento, cerca de 45 minutos. Quatro séries por exercício, alternando os músculos:
- * enquanto um trabalha o outro descansa. Fica perto das 10 séries por músculo por semana que o
- * resumo do ACSM 2026 indica para crescer, com elástico e peso do corpo.
- */
-export function planoMusculo(id: IdDivisao): Bloco[] {
-  const divisao = DIVISOES.find((d) => d.id === id)!
-  const aquecimento: Bloco = {
-    id: 'aquecimento',
-    nome: 'Aquecimento',
-    ritmo: 'Leve e sem pressa',
-    exercicios: ['marcha', 'circulos', 'gatoCamelo', 'inclinacao'],
-    trabalho: 45,
-    descanso: 10,
-    voltas: 1,
-  }
-  const principal: Bloco = {
-    id: 'musculo',
-    nome: divisao.nome,
-    ritmo: 'Pare 1 a 2 reps da falha',
-    exercicios: divisao.exercicios,
-    trabalho: 45,
-    trabalhoPorLado: 70,
-    descanso: 50,
-    voltas: 4,
-  }
-  const volta: Bloco = {
-    id: 'volta',
-    nome: 'Volta à calma',
-    ritmo: 'Relaxe e respire',
-    exercicios: ['crianca', 'figura4', 'respiracao'],
-    trabalho: 45,
-    descanso: 10,
-    voltas: 1,
-  }
-  return [aquecimento, principal, volta]
 }
 
 export const segundosDoTrabalho = (b: Bloco, id: IdExercicio) => (b.trabalhoPorLado && exercicio(id).porLado ? b.trabalhoPorLado : b.trabalho)

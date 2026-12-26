@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { avancarAgachamento, novoAgachamento } from '../src/analise/agachamento.ts'
 import { avancar, comparar, novoTeste, resultado, type Teste } from '../src/analise/inclinacao.ts'
-import { montarRoteiro } from '../src/analise/roteiro.ts'
 import { EXERCICIOS } from '../src/dados/exercicios.ts'
+import { planoDeUm } from '../src/dados/gerador.ts'
 import { duracaoDe, fimDoTrecho, MOVIMENTOS, quadroEm, type Movimento } from '../src/dados/movimentos.ts'
-import { diaDe, EXERCICIOS_TREINO, montarSessao, planoDo, segundosDe } from '../src/dados/treinos.ts'
+import { EXERCICIOS_TREINO, montarSessao } from '../src/dados/treinos.ts'
 import { lerCorpo, P, type Marco } from '../src/pose/geometria.ts'
 
 const W = 1280
@@ -168,37 +168,16 @@ test('cada exercício tem demonstração que fica no quadro, com legendas curtas
   }
 })
 
-test('treino do dia dura o prometido e os textos cabem em uma linha', () => {
-  const datas = [21, 22, 23, 24, 25, 26, 27].map((d) => diaDe(new Date(2026, 11, d)))
-  assert.deepEqual(datas, ['A', 'B', 'C', 'A', 'B', 'C', 'R'])
-
-  for (const dia of ['A', 'B', 'C', 'R'] as const) {
-    const minutos = segundosDe(montarSessao(planoDo(dia))) / 60
-    assert.ok(minutos >= 43 && minutos <= 47, `${dia} longo: ${minutos}`)
-  }
-  assert.ok(segundosDe(montarSessao(planoDo('A', true))) / 60 < 25, 'versão leve é curta')
-  assert.ok(planoDo('A', true).every((b) => b.id !== 'queima' && b.id !== 'forca'))
-
+test('os textos dos exercícios cabem em uma linha e a sessão descansa antes do próximo', () => {
   for (const [id, e] of Object.entries(EXERCICIOS_TREINO)) {
     assert.ok(MOVIMENTOS[e.movimento], id)
     assert.ok(e.nome.length <= 22, `${id}: nome longo`)
     for (const dica of e.dicas) assert.ok(dica.length <= 30, `${id}: dica longa "${dica}"`)
   }
 
-  const etapas = montarSessao(planoDo('A'))
-  assert.equal(etapas[0].tipo, 'preparo')
-  assert.equal(etapas.at(-1)!.tipo, 'trabalho')
+  const etapas = montarSessao([...planoDeUm('ponte'), ...planoDeUm('curlUp')])
+  assert.deepEqual(etapas.map((e) => e.tipo), ['preparo', 'trabalho', 'descanso', 'trabalho'])
   assert.ok(etapas.every((e, i) => e.tipo !== 'descanso' || etapas[i + 1].exercicio === e.exercicio))
-})
-
-test('roteiro alterna os lados e põe descanso entre eles', () => {
-  const roteiro = montarRoteiro(EXERCICIOS.find((e) => e.id === 'perdigueiro')!)
-  assert.deepEqual(
-    roteiro.filter((s) => s.tipo === 'fazer').map((s) => s.lado),
-    ['esquerdo', 'direito', 'esquerdo', 'direito'],
-  )
-  assert.equal(roteiro.filter((s) => s.tipo === 'descanso').length, 3)
-  assert.equal(roteiro[0].tipo, 'preparo')
 })
 
 test('o vídeo sabe onde cada legenda termina, para esperar a voz', () => {

@@ -6,6 +6,8 @@ import { avaliarCarga, estimarReserva, PASSO, type Reserva } from '../analise/ca
 import type { Fala, Situacao } from '../analise/personal.ts'
 import { avancarSerie, novaSerie, resumir, type Resumo } from '../analise/serie.ts'
 import type { ExercicioAcademia } from '../dados/academia.ts'
+import { MOVIMENTOS } from '../dados/movimentos.ts'
+import { demoDe } from '../dados/movimentosAcademia.ts'
 import { lerDados, registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
 import { calar, falar, falarSeLivre } from '../lib/voz.ts'
@@ -13,6 +15,7 @@ import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Fonte, type Quadro } from '../pose/usePoseCamera.ts'
 import { CampoCarga } from './CampoCarga.tsx'
+import { Demonstracao } from './Demonstracao.tsx'
 import { FontesDaCamera } from './FontesDaCamera.tsx'
 import { Icone } from './Icone.tsx'
 import { Palco, type Faixa } from './Palco.tsx'
@@ -52,6 +55,10 @@ const RESERVAS: { valor: Reserva; nome: string }[] = [
 
 const veredito = (nota: number) =>
   nota >= 9 ? 'Execução excelente' : nota >= 8 ? 'Série muito boa' : nota >= 6 ? 'Dá para melhorar' : 'Reveja a técnica'
+
+/** A primeira fala do vídeo ao abrir a série: o toque que abre já pode dizê-la (o iPhone exige). */
+export const falaDeEntrada = (e: ExercicioAcademia) =>
+  `${e.nome}. ${PADROES[e.padrao].camera}. ${MOVIMENTOS[demoDe(e.id)].chaves[0].legenda}.`
 
 /** A carga da última série salva deste exercício. */
 const ultimaCarga = (nome: string) => lerDados().treinos.findLast((t) => t.exercicio === nome && t.peso)?.peso ?? 0
@@ -184,9 +191,8 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
   }
 
   useEffect(() => {
-    if (!ficha) return
-    if (ficha.ligarAoAbrir) comecar({ tipo: ficha.ligarAoAbrir }, 'Próxima série. Pare na posição inicial.')
-    else falar(`${exercicio.nome}. ${padrao.camera}.`)
+    // Sem câmera ligada ao abrir, quem fala é o vídeo que ensina o exercício.
+    if (ficha?.ligarAoAbrir) comecar({ tipo: ficha.ligarAoAbrir }, 'Próxima série. Pare na posição inicial.')
     // Só ao abrir a série.
   }, [])
 
@@ -338,9 +344,12 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
   const cuidados = (
     <>
       {exercicio.apoio ? <p className="cuidado">Use travas ou peça apoio</p> : null}
-      {exercicio.lombar ? <p className="cuidado">Com dor lombar, vá leve</p> : null}
+      {exercicio.lombar ? <p className="cuidado">Abdômen firme protege a lombar</p> : null}
     </>
   )
+  const video = demoDe(exercicio.id)
+  // Antes de ligar a câmera, o vídeo ensina em voz alta; depois quem fala é o personal.
+  const ensinando = !ficha?.ligarAoAbrir && (status === 'desligada' || status === 'erro')
 
   return (
     <div className="tela-camera tela-serie" data-camera={ligada ? 'ligada' : 'desligada'}>
@@ -355,9 +364,13 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
         passo={doVideo && visao.progresso ? `${Math.round(visao.progresso * 100)}%` : undefined}
         demo={
           <div className="preparo">
-            <span className="selo selo--grande">
-              <Icone nome="exercise" tamanho={28} />
-            </span>
+            <Demonstracao
+              movimento={video}
+              titulo={exercicio.nome}
+              narrar={ensinando}
+              abertura={`${exercicio.nome}. ${padrao.camera}.`}
+              umaVez
+            />
             {cuidados}
           </div>
         }
@@ -378,6 +391,11 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
           </FontesDaCamera>
         }
       >
+        {ligada ? (
+          <div className="pip pip--serie">
+            <Demonstracao movimento={video} titulo={exercicio.nome} />
+          </div>
+        ) : null}
         {ligada && visao.comecou ? (
           <div className="marcadores">
             <div className="marcador">

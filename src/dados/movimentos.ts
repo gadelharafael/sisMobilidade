@@ -2,60 +2,33 @@
 // Quadro de 320 × 200, y cresce para baixo. Ângulos em graus: 0 = direita, 90 = baixo.
 // Legendas precisam caber em uma linha no celular: até ~28 letras.
 
-export type Ponto = [number, number]
-export type Cor = 'corpo' | 'apoio' | 'esq' | 'dir'
-export type Peca =
-  | { tipo: 'membro'; pontos: Ponto[]; cor: Cor; longe?: boolean }
-  | { tipo: 'tronco'; de: Ponto; controle: Ponto; ate: Ponto }
-  | { tipo: 'cabeca'; centro: Ponto }
-  /** Móvel ou parede em cena. */
-  | { tipo: 'objeto'; pontos: Ponto[] }
-  | { tipo: 'elastico'; pontos: Ponto[] }
+import {
+  VOLTA,
+  articulacao,
+  braco,
+  cabeca,
+  chave,
+  comPe,
+  elastico,
+  longe,
+  membro,
+  misturar,
+  misturarPonto,
+  objeto,
+  passos,
+  polar,
+  rad,
+  somar,
+  tronco,
+  type Chave,
+  type Cor,
+  type Movimento,
+  type Peca,
+  type Ponto,
+} from './boneco.ts'
+import { MOVIMENTOS_ACADEMIA } from './movimentosAcademia.ts'
 
-/** Vai até a posição p em "mover" ms e fica nela por "segurar" ms. */
-export type Chave = { p: number; mover: number; segurar: number; legenda: string }
-
-export type Movimento = {
-  chao: number
-  chaves: Chave[]
-  /** Movimento contínuo (caminhada, polichinelo…): duração de um ciclo em ms. */
-  ciclo?: number
-  desenhar: (p: number) => Peca[]
-}
-
-const VOLTA = 2 * Math.PI
-const rad = (graus: number) => (graus * Math.PI) / 180
-const polar = (o: Ponto, graus: number, comprimento: number): Ponto => [
-  o[0] + comprimento * Math.cos(rad(graus)),
-  o[1] + comprimento * Math.sin(rad(graus)),
-]
-const misturar = (a: number, b: number, p: number) => a + (b - a) * p
-const misturarPonto = (a: Ponto, b: Ponto, p: number): Ponto => [misturar(a[0], b[0], p), misturar(a[1], b[1], p)]
-const somar = (a: Ponto, x: number, y: number): Ponto => [a[0] + x, a[1] + y]
-
-/** Joelho ou cotovelo entre dois pontos, sem esticar os ossos. */
-export function articulacao(a: Ponto, c: Ponto, primeiro: number, segundo: number, lado: 1 | -1): Ponto {
-  const dx = c[0] - a[0]
-  const dy = c[1] - a[1]
-  const d = Math.min(primeiro + segundo - 0.001, Math.max(Math.abs(primeiro - segundo) + 0.001, Math.hypot(dx, dy)))
-  const abertura = Math.acos((primeiro ** 2 + d ** 2 - segundo ** 2) / (2 * primeiro * d))
-  const angulo = Math.atan2(dy, dx) + lado * abertura
-  return [a[0] + primeiro * Math.cos(angulo), a[1] + primeiro * Math.sin(angulo)]
-}
-
-const membro = (cor: Cor, ...pontos: Ponto[]): Peca => ({ tipo: 'membro', cor, pontos })
-const longe = (cor: Cor, ...pontos: Ponto[]): Peca => ({ tipo: 'membro', cor, pontos, longe: true })
-const tronco = (de: Ponto, ate: Ponto, controle = misturarPonto(de, ate, 0.5)): Peca => ({ tipo: 'tronco', de, controle, ate })
-const cabeca = (centro: Ponto): Peca => ({ tipo: 'cabeca', centro })
-const objeto = (...pontos: Ponto[]): Peca => ({ tipo: 'objeto', pontos })
-const elastico = (...pontos: Ponto[]): Peca => ({ tipo: 'elastico', pontos })
-
-const chave = (p: number, legenda: string, mover = 1300, segurar = 1100): Chave => ({ p, mover, segurar, legenda })
-const passos = (...legendas: string[]) => legendas.map((l) => chave(0, l))
-
-/** Braço com cotovelo calculado (ombro → mão). */
-const braco = (cor: Cor, ombro: Ponto, mao: Ponto, lado: 1 | -1) => membro(cor, ombro, articulacao(ombro, mao, 27, 25, lado), mao)
-const comPe = (quadril: Ponto, joelho: Ponto, tornozelo: Ponto): Ponto[] => [quadril, joelho, tornozelo, somar(tornozelo, 11, 1)]
+export type { Chave, Cor, Movimento, Peca, Ponto } from './boneco.ts'
 
 /** Pernas e quadril de uma figura de frente, parada. */
 const pernasDeFrente = (): Peca[] => [
@@ -273,7 +246,7 @@ export const MOVIMENTOS = {
     chaves: [
       chave(0, 'Pés na largura do quadril', 900, 1000),
       chave(1, 'Quadril para trás e desça', 1700, 500),
-      chave(1, 'Só até onde não doer', 0, 1200),
+      chave(1, 'Só até onde for confortável', 0, 1200),
       chave(0, 'Suba empurrando o chão', 1400, 400),
     ],
     desenhar: (p) => agachar(p),
@@ -284,7 +257,7 @@ export const MOVIMENTOS = {
     chaves: [
       chave(0, 'Pise no meio do elástico', 900, 1000),
       chave(1, 'Quadril para trás e desça', 1700, 500),
-      chave(1, 'Só até onde não doer', 0, 1200),
+      chave(1, 'Só até onde for confortável', 0, 1200),
       chave(0, 'Suba empurrando o chão', 1400, 400),
     ],
     desenhar: (p) => agachar(p, true),
@@ -1306,6 +1279,9 @@ export const MOVIMENTOS = {
       ]
     },
   },
+
+  // Academia, corrida e bicicleta.
+  ...MOVIMENTOS_ACADEMIA,
 } satisfies Record<string, Movimento>
 
 export type NomeMovimento = keyof typeof MOVIMENTOS

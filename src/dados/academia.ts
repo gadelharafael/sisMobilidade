@@ -26,7 +26,7 @@ export type ExercicioAcademia = {
   equipamento: Equipamento
   /** Peso sobre o corpo: pedir travas ou alguém de apoio. */
   apoio?: boolean
-  /** Exige a lombar: aviso para quem tem dor. */
+  /** Exige a lombar: lembrete de abdômen firme. */
   lombar?: boolean
 }
 

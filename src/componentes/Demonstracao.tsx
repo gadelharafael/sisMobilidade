@@ -1,6 +1,6 @@
 // Toca a demonstração animada de um movimento, com legenda e, se pedido, narração.
 import { useEffect, useRef, useState } from 'react'
-import { fimDoTrecho, MOVIMENTOS, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
+import { duracaoDe, fimDoTrecho, MOVIMENTOS, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
 import { falar, vozLigada, vozOcupada } from '../lib/voz.ts'
 import { Icone } from './Icone.tsx'
 
@@ -9,6 +9,9 @@ const CORES: Record<Cor, string> = { corpo: '#dbeafe', apoio: '#8fb0e8', esq: 'v
 function desenhar(peca: Peca, i: number) {
   if (peca.tipo === 'cabeca') {
     return <circle key={i} className="demo-cabeca" cx={peca.centro[0]} cy={peca.centro[1]} r={12} />
+  }
+  if (peca.tipo === 'peso') {
+    return <circle key={i} className="demo-peso" cx={peca.centro[0]} cy={peca.centro[1]} r={peca.raio} />
   }
   if (peca.tipo === 'tronco') {
     return <path key={i} className="demo-tronco" d={`M ${peca.de} Q ${peca.controle} ${peca.ate}`} />
@@ -26,9 +29,17 @@ function desenhar(peca: Peca, i: number) {
   )
 }
 
-type Props = { movimento: NomeMovimento; titulo: string; narrar?: boolean }
+type Props = {
+  movimento: NomeMovimento
+  titulo: string
+  narrar?: boolean
+  /** Dito antes da primeira legenda (nome do exercício e onde pôr o celular). */
+  abertura?: string
+  /** Explica uma vez só; depois o vídeo continua em silêncio. */
+  umaVez?: boolean
+}
 
-export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
+export function Demonstracao({ movimento, titulo, narrar: pedirNarracao = false, abertura, umaVez = false }: Props) {
   // Dois relógios: o da imagem e o da legenda, que na narração anda no ritmo da voz.
   const [tempos, setTempos] = useState({ imagem: 0, legenda: 0 })
   const temposRef = useRef(tempos)
@@ -36,6 +47,8 @@ export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
   const m: Movimento = MOVIMENTOS[movimento]
   const { p } = quadroEm(m, tempos.imagem)
   const { indice, legenda } = quadroEm(m, tempos.legenda)
+  const primeiraVolta = tempos.legenda < duracaoDe(m)
+  const narrar = pedirNarracao && (!umaVez || primeiraVolta)
 
   useEffect(() => {
     if (pausado) return
@@ -53,7 +66,8 @@ export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
         const avanco = acumulado
         acumulado = 0
         let { imagem, legenda } = temposRef.current
-        if (!narrar || !vozLigada()) legenda = imagem += avanco
+        // Explicando uma vez só, a última legenda não puxa a primeira de novo.
+        if (!narrar || !vozLigada() || (umaVez && fimDoTrecho(m, legenda) >= duracaoDe(m))) legenda = imagem += avanco
         else {
           const fim = fimDoTrecho(m, legenda)
           const texto = quadroEm(m, fim).legenda
@@ -84,7 +98,7 @@ export function Demonstracao({ movimento, titulo, narrar = false }: Props) {
   }, [pausado, narrar, m])
 
   useEffect(() => {
-    if (narrar && !pausado) falar(legenda)
+    if (narrar && !pausado) falar(abertura && primeiraVolta && indice === 0 ? `${abertura} ${legenda}.` : legenda)
   }, [legenda, narrar, pausado])
 
   return (

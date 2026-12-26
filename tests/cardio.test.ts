@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { avaliarTecnica, coletar, novaColeta, oQueFalta, topos } from '../src/analise/cardio.ts'
-import { andar, metrosEntre, novoPercurso, quilometros, ritmo, velocidade, type Posicao } from '../src/analise/percurso.ts'
+import { andar, metrosEntre, novoPercurso, pausarPercurso, quilometros, reduzir, ritmo, soTrajetosRecentes, velocidade, type Posicao, type Trajeto, type Trilha } from '../src/analise/percurso.ts'
 import { EXERCICIOS_ACADEMIA } from '../src/dados/academia.ts'
 import { duracaoDe, duracaoFalada, NIVEIS, roteiroDe, TREINOS_CARDIO, trechoEm } from '../src/dados/cardio.ts'
 import { FICHAS } from '../src/dados/fichas.ts'
+import { desenhoDe, estiloDoMapa, limitesDe, linhasDe } from '../src/dados/mapa.ts'
 import { lerCorpo, P, type Corpo, type Marco } from '../src/pose/geometria.ts'
 
 type Ponto = [number, number]
@@ -163,6 +164,61 @@ test('GPS: soma o caminho, ignora tremido, leitura ruim e salto', () => {
   const antes = p.metros
   andar(p, em(3000, 430), 430)
   assert.equal(p.metros, antes, 'salto não conta')
+})
+
+test('GPS: o trajeto segue o caminho e marca cada quilômetro', () => {
+  const em = (metros: number, t: number): Posicao => ({ lat: -10, lon: -48 + metros / 109_500, precisao: 8, t: t * 1000 })
+  const p = novoPercurso()
+  for (let i = 0; i <= 110; i++) andar(p, em(i * 10, i * 4), i * 4)
+  assert.equal(p.trilha.length, 1)
+  assert.equal(p.trilha[0].length, 111)
+  assert.equal(p.marcos.length, 1)
+  assert.deepEqual(p.marcos[0], p.trilha[0][100])
+
+  // Parado no sinal por um minuto, a linha continua a mesma.
+  for (let i = 1; i <= 60; i++) andar(p, em(1100, 440 + i), 440 + i)
+  andar(p, em(1110, 504), 504)
+  assert.equal(p.trilha.length, 1)
+
+  // Tela apagada: volta longe minutos depois, e o mapa não risca a reta.
+  andar(p, em(1500, 900), 900)
+  assert.equal(p.trilha.length, 2)
+  // Pausa e salto impossível também abrem outro trecho.
+  pausarPercurso(p)
+  andar(p, em(1600, 1000), 1000)
+  andar(p, em(4000, 1002), 1002)
+  assert.equal(p.trilha.length, 4)
+})
+
+test('trajeto guardado: menos pontos, só os mais novos', () => {
+  const reta: Trilha = [Array.from({ length: 101 }, (_, i) => [-48 + (i * 3) / 109_500, -10] as [number, number]), [[-48, -10]]]
+  const [curta, ...resto] = reduzir(reta)
+  assert.equal(resto.length, 0, 'trecho de um ponto só não é linha')
+  assert.ok(curta.length < 40 && curta.length > 20, `${curta.length} pontos`)
+  assert.deepEqual([curta[0], curta.at(-1)], [reta[0][0], reta[0].at(-1)])
+
+  const trajeto: Trajeto = { modalidade: 'corrida', trilha: [curta], marcos: [], metros: 300, segundos: 120, quilometros: [] }
+  const treinos = Array.from({ length: 5 }, (_, i) => ({ id: i, trajeto: i === 1 ? undefined : trajeto }))
+  assert.deepEqual(
+    soTrajetosRecentes(treinos, 2).map((t) => !!t.trajeto),
+    [false, false, false, true, true],
+  )
+  assert.equal(soTrajetosRecentes(treinos, 2).length, 5)
+})
+
+test('mapa: linhas, enquadramento e traçado sem internet', () => {
+  const trilha: Trilha = [[[-48, -10], [-47.99, -10]], [[-47.98, -10]]]
+  assert.equal(linhasDe(trilha).features.length, 1)
+  assert.deepEqual(limitesDe(trilha)[0][0], -48)
+  // Um ponto só ainda dá um quadro com uns cem metros.
+  const [[oeste, sul], [leste, norte]] = limitesDe([[[-48, -10]]])
+  assert.ok(leste - oeste > 0.0009 && norte - sul > 0.0009)
+  const desenho = desenhoDe(trilha)
+  assert.match(desenho.viewBox, /^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/)
+  assert.equal(desenho.linhas.length, 2)
+  const estilo = estiloDoMapa()
+  assert.ok(estilo.layers.some((c) => c.id === 'percurso'))
+  assert.ok(estilo.sources.percurso.type === 'geojson' && estilo.sources.percurso.lineMetrics)
 })
 
 test('GPS: ritmo, velocidade e distância na escrita daqui', () => {

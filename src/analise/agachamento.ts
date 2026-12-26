@@ -103,12 +103,12 @@ export function avancarAgachamento(a: Agachamento, corpo: Corpo | null, agora: n
   return { ...s, atual: null, repeticoes: [...s.repeticoes, repeticao] }
 }
 
-/** Profundidade parcial não é erro: com dor lombar, vale ir até onde for confortável. */
+/** Profundidade parcial não é erro: para a lombar, vale ir até onde a coluna fica firme. */
 export const bemFeita = (r: Repeticao) => r.tronco === 'ok' && r.ritmo === 'ok'
 
 export function comentar(r: Repeticao) {
   if (r.tronco === 'inclinado') return 'Abra o peito'
   if (r.ritmo === 'rapido') return 'Mais devagar'
-  if (r.profundidade === 'parcial') return 'Desça mais, sem dor'
+  if (r.profundidade === 'parcial') return 'Desça mais, com controle'
   return 'Boa!'
 }

@@ -10,7 +10,7 @@ import {
   type Resultado,
   type Teste,
 } from '../analise/inclinacao.ts'
-import type { Aba } from '../App.tsx'
+import type { Rota } from '../App.tsx'
 import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { Goniometro } from '../componentes/Goniometro.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
@@ -84,7 +84,7 @@ const desnivelTexto = (parte: string, graus: number) =>
     ? `${parte} parados: nivelados`
     : `${parte}: direito ${Math.abs(Math.round(graus))}° ${graus > 0 ? 'acima' : 'abaixo'}`
 
-function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (aba: Aba) => void }) {
+function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (rota: Rota) => void }) {
   const sugestao = sugerir(r)
   return (
     <div className="cartao resultado">
@@ -109,7 +109,7 @@ function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (aba: Aba) => vo
   )
 }
 
-export function Simetria({ irPara }: { irPara: (aba: Aba) => void }) {
+export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const testeRef = useRef(novoTeste())
   const [teste, setTeste] = useState(novoTeste)

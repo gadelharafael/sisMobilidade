@@ -17,7 +17,8 @@ import {
 import { FontesDaCamera } from '../componentes/FontesDaCamera.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
-import { Player } from '../componentes/Player.tsx'
+import { TreinoPlayer } from '../componentes/TreinoPlayer.tsx'
+import { planoDoAvulso } from '../dados/gerador.ts'
 import type { Exercicio } from '../dados/exercicios.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { atualizar, carimbo, lerDados, type RaioXSalvo } from '../lib/armazenamento.ts'
@@ -272,7 +273,7 @@ function CartaoRaioX({ r, aoRefazer }: { r: Resultado; aoRefazer: () => void }) 
       </div>
       <p className="nota centro">Referência do app, não clínica</p>
 
-      {aberto ? <Player key={aberto.id} exercicio={aberto} aoFechar={() => setAberto(null)} /> : null}
+      {aberto ? <TreinoPlayer key={aberto.id} plano={planoDoAvulso(aberto)} nome={aberto.nome} aoFechar={() => setAberto(null)} /> : null}
     </div>
   )
 }

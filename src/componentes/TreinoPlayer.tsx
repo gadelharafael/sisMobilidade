@@ -1,4 +1,4 @@
-// Treino do dia e yoga em tela cheia: vídeo, explicação, cronômetro, voz e o personal com a câmera.
+// Treino, yoga e análise em tela cheia: vídeo que ensina, voz, cronômetro e o personal com a câmera.
 import { useEffect, useRef, useState } from 'react'
 import {
   acompanhar,
@@ -6,6 +6,7 @@ import {
   compararLados,
   falaDaSimetria,
   novoTreinador,
+  type Avaliador,
   type Fala,
   type Simetria,
   type Situacao,
@@ -19,18 +20,20 @@ import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
 import { Demonstracao } from './Demonstracao.tsx'
-import { EscalaDor } from './EscalaDor.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
 /** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta;
- * no treino de músculo ela conta as séries e sugere quando aumentar a carga. */
-type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; aoFechar: () => void }
+ * no treino de músculo ela conta as séries e sugere quando aumentar a carga. Com `aoSeguir` é o
+ * aquecimento de outro treino: no fim segue para ele, sem salvar (o tempo é contado lá). */
+type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; aoFechar: () => void; aoSeguir?: () => void }
 type Registro = { nome: string; reps: number; certas: number; simetria: Simetria | null }
 type Visao = { situacao: Situacao; aviso: string; reps: number; simetria: number | null }
 
 const VISAO_INICIAL: Visao = { situacao: 'tempo', aviso: '', reps: 0, simetria: null }
 const ICONES: Record<Situacao, NomeIcone> = { certo: 'check_circle', corrigir: 'warning', posicao: 'accessibility_new', tempo: 'timer' }
 const POSICAO: Record<Vista, string> = { frente: 'Fique de frente', lado: 'Fique de lado', qualquer: 'Apareça inteiro' }
+/** Como se colocar para a câmera ver o exercício. */
+const posicaoDe = (a: Avaliador) => a.posicao ?? POSICAO[a.vista]
 
 /** Lembretes durante as posturas; não marcam o ritmo, para ninguém prender o ar. */
 const RESPIROS = ['Respire devagar', 'Solte o ar sem pressa', 'Não prenda o ar', 'Ombros soltos, respire']
@@ -51,14 +54,13 @@ function resumir(registros: Registro[]) {
   }
 }
 
-export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFechar }: Props) {
+export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFechar, aoSeguir }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [etapas] = useState(() => montarSessao(plano))
   const [passo, setPasso] = useState({ indice: 0, decorrido: 0 })
   const [pausado, setPausado] = useState(false)
   const [confirmarSaida, setConfirmarSaida] = useState(false)
-  const [dor, setDor] = useState<number | null>(null)
   const [visao, setVisao] = useState(VISAO_INICIAL)
   const [registros, setRegistros] = useState<Registro[]>([])
   const { voz, personal } = useDados()
@@ -191,13 +193,13 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     const e = etapas[indice]
     if (!e) {
       const { capriche } = resumir(registro ? [...registrosRef.current, registro] : registrosRef.current)
-      const final = yoga ? 'Prática concluída. Muito bem.' : 'Treino concluído. Parabéns!'
+      const final = aoSeguir ? 'Aquecido. Agora as séries.' : yoga ? 'Prática concluída. Muito bem.' : 'Treino concluído. Parabéns!'
       narrar([...comentario, final, ...(capriche ? [`Capriche no lado ${capriche} na próxima.`] : [])])
       return
     }
     const { nome: proximo, dicas, porLado } = exercicio(e.exercicio)
     const a = AVALIADORES[e.exercicio]
-    const posicao = personalRef.current && a ? [`${POSICAO[a.vista]} para a câmera.`] : []
+    const posicao = personalRef.current && a ? [a.posicao ? `${a.posicao}.` : `${POSICAO[a.vista]} para a câmera.`] : []
     const explicacao = [...posicao, ...dicas.map((d) => `${d}.`)]
     if (e.tipo === 'trabalho') {
       // "Vai!" vem primeiro, para soar junto com o cronômetro; depois o que não coube no descanso.
@@ -298,7 +300,6 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
           simetria: resumo.simetria ?? undefined,
         },
       ],
-      dores: dor === null ? d.dores : [...d.dores, { ...carimbo(), nota: dor }],
     }))
     aoFechar()
   }
@@ -311,11 +312,15 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     : metade ? 'Lado esquerdo'
     : 'Lado direito'
 
-  const situacao: Situacao = etapa?.tipo === 'trabalho' ? visao.situacao : 'posicao'
+  // Sem câmera (bloqueada ou ausente), o vídeo que ensina continua grande e o tempo conduz.
+  const semImagem = status === 'erro'
+  const acompanhando = etapa?.tipo === 'trabalho' && !semImagem
+  const situacao: Situacao = acompanhando ? visao.situacao : semImagem ? 'tempo' : 'posicao'
   const aviso =
     !etapa ? ''
-    : etapa.tipo === 'preparo' ? `${POSICAO[avaliador?.vista ?? 'qualquer']}, a 2 metros`
-    : etapa.tipo === 'descanso' ? (avaliador ? `Próximo: ${POSICAO[avaliador.vista].toLowerCase()}` : 'Descanse')
+    : semImagem ? 'Sem câmera: siga o vídeo'
+    : etapa.tipo === 'preparo' ? (avaliador?.posicao ?? `${POSICAO[avaliador?.vista ?? 'qualquer']}, a 2 metros`)
+    : etapa.tipo === 'descanso' ? (avaliador ? (avaliador.posicao ?? `Próximo: ${posicaoDe(avaliador).toLowerCase()}`) : 'Descanse')
     : !avaliador ? 'Acompanhando pelo tempo'
     : visao.aviso || 'Acompanhando você'
 
@@ -332,7 +337,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
     >
       <header>
         <div>
-          <h2 id="treino-titulo">{etapa ? etapa.bloco.nome : yoga ? 'Yoga' : 'Treino do dia'}</h2>
+          <h2 id="treino-titulo">{etapa ? etapa.bloco.nome : nome}</h2>
           {etapa && etapa.bloco.voltas > 1 ? (
             <small>
               {serie ? 'Série' : 'Volta'} {etapa.volta} de {etapa.bloco.voltas}
@@ -367,7 +372,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
           <span className="selo selo--grande">
             <Icone nome="check_circle" tamanho={30} />
           </span>
-          <p className="player-titulo">{yoga ? 'Prática concluída' : 'Treino concluído'}</p>
+          <p className="player-titulo">{aoSeguir ? 'Aquecimento concluído' : yoga ? 'Prática concluída' : 'Treino concluído'}</p>
           <p className="player-dose">{minutos} min de atividade</p>
           {resumo.reps ? (
             <p className="player-nota">
@@ -380,13 +385,15 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
               {r.nome}: {r.simetria!.menor} menos
             </p>
           ))}
-          <fieldset>
-            <legend>Como está a dor agora?</legend>
-            <EscalaDor valor={dor} aoEscolher={setDor} />
-          </fieldset>
-          <button className="botao botao--principal botao--largo" onClick={salvar}>
-            <Icone nome="save" /> {yoga ? 'Salvar prática' : 'Salvar treino'}
-          </button>
+          {aoSeguir ? (
+            <button className="botao botao--principal botao--largo" onClick={aoSeguir}>
+              <Icone nome="play_arrow" /> Ir para as séries
+            </button>
+          ) : (
+            <button className="botao botao--principal botao--largo" onClick={salvar}>
+              <Icone nome="save" /> {yoga ? 'Salvar prática' : 'Salvar treino'}
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -402,7 +409,8 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
           </div>
 
           {personal ? (
-            <div className="personal">
+            // Antes e entre os exercícios o vídeo que ensina fica grande; a câmera, embaixo.
+            <div className={acompanhando ? 'personal' : 'personal personal--ensinando'}>
               {/* A imagem da câmera nunca é escondida enquanto ligada (bug do Safari). */}
               <video ref={videoRef} playsInline muted />
               <canvas ref={canvasRef} />
@@ -413,7 +421,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
               <div className="pip">
                 <Demonstracao key={etapa.exercicio} movimento={ex.movimento} titulo={ex.nome} />
               </div>
-              {etapa.tipo === 'trabalho' && avaliador ? (
+              {acompanhando && avaliador ? (
                 <div className="placar-personal">
                   {avaliador.tipo === 'sustentar' ? <i /> : (
                     <span>
@@ -445,7 +453,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
           )}
 
           <p className="player-titulo">{ex.nome}</p>
-          {personal ? null : (
+          {personal && etapa.tipo === 'trabalho' ? null : (
             <ul className="dicas">
               {ex.dicas.map((d) => (
                 <li key={d}>{d}</li>

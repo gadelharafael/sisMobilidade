@@ -1,6 +1,9 @@
-// Primeira tela de quem vai testar: nome e e-mail, com o aceite. Não mostra ninguém nem os totais.
+// Primeira tela de quem vai testar: nome e e-mail, com o aceite, e idade, peso e altura (que ficam
+// só no aparelho). Não mostra ninguém nem os totais.
 import { useState, type FormEvent } from 'react'
+import { lerPerfil } from '../dados/perfil.ts'
 import { emailValido, limparEmail, limparNome, nomeValido, type Pessoa } from '../lib/cadastro.ts'
+import { CamposDoCorpo, camposDe, salvarPerfil } from './DadosDoCorpo.tsx'
 import { Icone } from './Icone.tsx'
 
 type Props = { aoEntrar: (pessoa: Pessoa) => void; aoAbrirAdm: () => void }
@@ -8,12 +11,17 @@ type Props = { aoEntrar: (pessoa: Pessoa) => void; aoAbrirAdm: () => void }
 export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
+  const [campos, setCampos] = useState(() => camposDe(null))
   const [aceito, setAceito] = useState(false)
-  const pronto = nomeValido(nome) && emailValido(email) && aceito
+  const perfil = lerPerfil(campos.idade, campos.peso, campos.altura)
+  const pronto = nomeValido(nome) && emailValido(email) && perfil !== null && aceito
 
   const enviar = (evento: FormEvent) => {
     evento.preventDefault()
-    if (pronto) aoEntrar({ nome: limparNome(nome), email: limparEmail(email), ultimoAcesso: 0 })
+    if (!pronto) return
+    const pessoa = { nome: limparNome(nome), email: limparEmail(email), ultimoAcesso: 0 }
+    salvarPerfil(perfil, pessoa.email)
+    aoEntrar(pessoa)
   }
 
   return (
@@ -31,6 +39,7 @@ export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
           E-mail
           <input type="email" autoComplete="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(limparEmail(email))} required />
         </label>
+        <CamposDoCorpo valor={campos} aoMudar={setCampos} />
         <label className="aceite">
           <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} />
           <span>Aceito enviar nome e e-mail</span>
@@ -38,7 +47,7 @@ export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
         <button className="botao botao--principal botao--largo" disabled={!pronto}>
           <Icone nome="play_arrow" /> Entrar
         </button>
-        <p className="nota">Só o criador vê. Saúde não é enviada.</p>
+        <p className="nota">Idade, peso e altura não são enviados</p>
         <button type="button" className="ligacao" onClick={aoAbrirAdm}>
           Administrador
         </button>

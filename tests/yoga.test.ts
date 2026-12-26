@@ -1,22 +1,26 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { DURACOES, GRUPOS_ANALISE, PLANOS } from '../src/dados/gerador.ts'
 import { cicloDe, ciclosEm, faseEm, TECNICAS } from '../src/dados/respiracao.ts'
-import { EXERCICIOS_TREINO, montarSessao, planoYoga, segundosDe, type ExercicioTreino } from '../src/dados/treinos.ts'
-
-const minutos = (leve: boolean) => segundosDe(montarSessao(planoYoga(leve))) / 60
-
-test('a yoga dura cerca de 30 minutos; a leve é curta e sem posturas em pé', () => {
-  assert.ok(minutos(false) >= 28 && minutos(false) <= 33, `${minutos(false)} min`)
-  assert.ok(minutos(true) < 15, `${minutos(true)} min`)
-  assert.ok(planoYoga(true).every((b) => b.id !== 'emPe'))
-})
+import { EXERCICIOS_TREINO, exercicio, type IdExercicio } from '../src/dados/treinos.ts'
 
 test('nas posturas de um lado por vez há pelo menos 30 segundos para cada lado', () => {
-  for (const bloco of planoYoga()) {
-    for (const id of bloco.exercicios) {
-      if ((EXERCICIOS_TREINO[id] as ExercicioTreino).porLado) assert.ok(bloco.trabalho / 2 >= 30, id)
+  for (const idade of [30, 70]) {
+    for (const minutos of DURACOES) {
+      for (const intensidade of ['leve', 'moderada', 'forte'] as const) {
+        for (const bloco of PLANOS.yoga({ minutos, intensidade, perfil: { idade, peso: 70, altura: 170 } })) {
+          for (const id of bloco.exercicios) {
+            if (exercicio(id).porLado) assert.ok(bloco.trabalho / 2 >= 30, `${minutos} ${intensidade} ${idade}: ${id} ${bloco.trabalho}`)
+          }
+        }
+      }
     }
   }
+})
+
+test('as listas da análise cobrem todos os exercícios', () => {
+  const listados = new Set<IdExercicio>(Object.values(GRUPOS_ANALISE).flat())
+  for (const id of Object.keys(EXERCICIOS_TREINO)) assert.ok(listados.has(id as IdExercicio), `${id} fora da análise`)
 })
 
 test('as fases da respiração se sucedem e o ciclo recomeça', () => {
