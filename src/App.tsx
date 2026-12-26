@@ -16,16 +16,18 @@ import {
   type SessaoAdm,
 } from './lib/cadastro.ts'
 import { alternarVoz, calar } from './lib/voz.ts'
+import { Academia } from './paginas/Academia.tsx'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Exercicios } from './paginas/Exercicios.tsx'
 import { Simetria } from './paginas/Simetria.tsx'
 import { PaginaTreino } from './paginas/Treino.tsx'
 
-export type Aba = 'treino' | 'simetria' | 'agachamento' | 'exercicios' | 'evolucao'
+export type Aba = 'treino' | 'academia' | 'simetria' | 'agachamento' | 'exercicios' | 'evolucao'
 
 const ABAS: { id: Aba; nome: string; icone: NomeIcone }[] = [
   { id: 'treino', nome: 'Treino', icone: 'local_fire_department' },
+  { id: 'academia', nome: 'Personal', icone: 'exercise' },
   { id: 'simetria', nome: 'Simetria', icone: 'balance' },
   { id: 'agachamento', nome: 'Agachamento', icone: 'fitness_center' },
   { id: 'exercicios', nome: 'Exercícios', icone: 'self_improvement' },
@@ -184,6 +186,7 @@ export function App() {
 
       <main>
         {aba === 'treino' ? <PaginaTreino /> : null}
+        {aba === 'academia' ? <Academia /> : null}
         {aba === 'simetria' ? <Simetria irPara={irPara} /> : null}
         {aba === 'agachamento' ? <PaginaAgachamento /> : null}
         {aba === 'exercicios' ? <Exercicios /> : null}

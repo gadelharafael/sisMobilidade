@@ -12,6 +12,8 @@ export type TreinoSalvo = {
   minutos?: number
   /** Igualdade entre os lados, em %, medida pelo personal. */
   simetria?: number
+  /** Carga usada, em kg. */
+  peso?: number
 }
 export type DorSalva = { id: string; data: string; nota: number }
 

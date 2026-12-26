@@ -28,7 +28,8 @@ export type Medida = {
   /** Lado que está trabalhando agora, nos movimentos alternados. */
   ativo?: keyof Lados
 }
-type Memoria = { referencia: number }
+/** O que o avaliador lembra da posição inicial; cada um usa o que precisar. */
+export type Memoria = { referencia: number; tronco?: number; altura?: number; x?: number }
 
 export type Avaliador = {
   vista: Vista
@@ -43,17 +44,19 @@ export type Avaliador = {
   paciencia?: number
   /** Yoga: menos falas, para não quebrar a concentração. */
   calma?: boolean
+  /** O que dizer quando o corpo não aparece (no lugar de "Fique de lado, inteiro"). */
+  semCorpo?: string
   /** null quando os pontos necessários não aparecem. */
   medir: (c: Corpo, m: Memoria) => Medida | null
 }
 
-const limitar = (v: number) => Math.max(0, Math.min(1, v))
-const ve = (...pontos: Ponto[]) => visiveis(pontos, 0.5)
-const deFrente = (c: Corpo) => larguraRelativaOmbros(c) > 0.5
-const troncoDe = (c: Corpo) => comprimentoTronco(c) || 1
+export const limitar = (v: number) => Math.max(0, Math.min(1, v))
+export const ve = (...pontos: Ponto[]) => visiveis(pontos, 0.5)
+export const deFrente = (c: Corpo) => larguraRelativaOmbros(c) > 0.5
+export const troncoDe = (c: Corpo) => comprimentoTronco(c) || 1
 
 /** De perfil um lado fica encoberto: usa o mais visível. */
-function lado(c: Corpo) {
+export function lado(c: Corpo) {
   const soma = (l: 'E' | 'D') =>
     [c[`ombro${l}`], c[`cotovelo${l}`], c[`punho${l}`], c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`]].reduce((t, p) => t + p.v, 0)
   const l = soma('E') >= soma('D') ? 'E' : 'D'
@@ -691,6 +694,8 @@ export type Treinador = {
   soma: { E: number; D: number; n: number }
   metades: [Metade, Metade]
   ultimoQuadro: number
+  /** O que o avaliador mediu no último quadro. */
+  medida: Medida | null
 }
 
 const metade = (): Metade => ({ certo: 0, total: 0, picos: [] })
@@ -736,6 +741,7 @@ export const novoTreinador = (): Treinador => ({
   soma: { E: 0, D: 0, n: 0 },
   metades: [metade(), metade()],
   ultimoQuadro: 0,
+  medida: null,
 })
 
 /** Analisa um quadro. Altera o treinador e devolve o que falar agora, se houver algo. */
@@ -765,11 +771,13 @@ export function acompanhar(
   const podeRepetir = (texto: string, ms: number) => agora - (t.ultimas[texto] ?? -Infinity) > ms
 
   const medida = corpo ? a.medir(corpo, t.memoria) : null
+  t.medida = medida
   if (!medida) {
     t.semCorpoDesde ??= agora
     t.certoDesde = null
     if (agora - t.semCorpoDesde < 2000) return null
-    const texto = a.vista === 'lado' ? 'Fique de lado, inteiro' : a.vista === 'frente' ? 'Fique de frente, inteiro' : 'Apareça inteiro'
+    const texto =
+      a.semCorpo ?? (a.vista === 'lado' ? 'Fique de lado, inteiro' : a.vista === 'frente' ? 'Fique de frente, inteiro' : 'Apareça inteiro')
     t.situacao = 'posicao'
     t.aviso = texto
     return podeRepetir(texto, 10000) && agora - t.ultimaFala > 3000 ? falar('posicao', texto) : null

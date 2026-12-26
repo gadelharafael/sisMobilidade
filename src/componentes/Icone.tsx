@@ -2,6 +2,10 @@
 import accessibility_new from '@material-symbols/svg-500/rounded/accessibility_new-fill.svg?raw'
 import account_circle from '@material-symbols/svg-500/rounded/account_circle-fill.svg?raw'
 import logout from '@material-symbols/svg-500/rounded/logout-fill.svg?raw'
+import add from '@material-symbols/svg-500/rounded/add-fill.svg?raw'
+import remove from '@material-symbols/svg-500/rounded/remove-fill.svg?raw'
+import exercise from '@material-symbols/svg-500/rounded/exercise-fill.svg?raw'
+import stop_circle from '@material-symbols/svg-500/rounded/stop_circle-fill.svg?raw'
 import air from '@material-symbols/svg-500/rounded/air-fill.svg?raw'
 import airline_seat_flat from '@material-symbols/svg-500/rounded/airline_seat_flat-fill.svg?raw'
 import bedtime from '@material-symbols/svg-500/rounded/bedtime-fill.svg?raw'
@@ -42,6 +46,10 @@ const ICONES = {
   accessibility_new,
   account_circle,
   logout,
+  add,
+  remove,
+  exercise,
+  stop_circle,
   air,
   airline_seat_flat,
   bedtime,
