@@ -126,14 +126,15 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   }
 
   // No descanso e no que não se avalia, a análise fica lenta, para o celular não esquentar.
-  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber, {
+  const { videoRef, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber, {
     quadrosPorSegundo: () => (etapa?.tipo !== 'trabalho' || !avaliador ? 8 : window.matchMedia('(pointer: coarse)').matches ? 20 : 30),
   })
 
   useEffect(() => {
     if (comCamera) void ligar()
-    else parar()
-  }, [comCamera, ligar, parar])
+    else if (personal) parar()
+    else desligarCamera()
+  }, [comCamera, personal, ligar, parar, desligarCamera])
 
   useTelaLigada()
 

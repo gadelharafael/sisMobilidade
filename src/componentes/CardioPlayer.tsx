@@ -228,7 +228,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
 
   const alternarCamera = () => {
     if (comCamera) {
-      camera.parar()
+      camera.desligarCamera()
     } else {
       tecnica.reiniciar()
     }

@@ -131,7 +131,7 @@ export function RaioX() {
     }
   }
 
-  const { videoRef, status, erro, fonte, preparando, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, fonte, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     capturaRef.current = novaCaptura()
@@ -146,7 +146,7 @@ export function RaioX() {
     void ligar(origem)
   }
   const desligar = () => {
-    parar()
+    desligarCamera()
     calar()
     zerar()
   }

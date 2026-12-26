@@ -74,7 +74,7 @@ export function PaginaAgachamento() {
     }
   }
 
-  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, preparando, ligar, desligarCamera } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     estadoRef.current = novoAgachamento()
@@ -146,7 +146,7 @@ export function PaginaAgachamento() {
           <button
             className="botao"
             onClick={() => {
-              parar()
+              desligarCamera()
               calar()
             }}
           >

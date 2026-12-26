@@ -1,6 +1,6 @@
-// Carrega o modelo que encontra o corpo. Ele roda numa "worker", fora da tela principal, para a
-// câmera, os botões e a voz não engasgarem enquanto a imagem é analisada. Se o aparelho não
-// aceitar, roda na própria tela, como antes.
+// Carrega o modelo que encontra o corpo. No Android e no computador ele roda numa "worker", fora da
+// tela principal, para a câmera, os botões e a voz não engasgarem enquanto a imagem é analisada. No
+// iPhone, e onde a worker não for aceita, roda na própria tela.
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { Pedido, Resposta } from './analisador.worker.ts'
 import Analisador from './analisador.worker.ts?worker'
@@ -81,8 +81,17 @@ function abrirCanal() {
   return { pedir, encerrar }
 }
 
+/**
+ * No iPhone (motor WebKit), copiar cada quadro do vídeo para a worker é lento (bug 234920 do WebKit):
+ * lá a análise lê o vídeo direto, na própria tela.
+ */
+const noWebKit = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.vendor.startsWith('Apple')
+
+/** No celular da Apple a análise ocupa a própria tela: começa pelo modelo leve, que mal se sente. */
+export const variantePadrao = (): Variante => (noWebKit() && window.matchMedia('(pointer: coarse)').matches ? 'lite' : 'full')
+
 const suportaSeparar = () =>
-  typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function'
+  !noWebKit() && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function'
 
 /** Depois de falhar duas vezes neste aparelho, a análise fica na tela principal. */
 let falhas = 0
@@ -183,7 +192,7 @@ async function carregarNaTela(variante: Variante): Promise<Modelo> {
 }
 
 /** Carrega uma vez só; o MediaPipe só é baixado quando a câmera é usada. */
-export async function carregarModelo(variante: Variante = 'full'): Promise<Modelo> {
+export async function carregarModelo(variante: Variante = variantePadrao()): Promise<Modelo> {
   if (falhas < 2 && suportaSeparar()) {
     try {
       return await carregarSeparado(variante)

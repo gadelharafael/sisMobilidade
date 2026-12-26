@@ -159,7 +159,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
     }
   }
 
-  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber)
+  const { videoRef, status, erro, preparando, ligar, desligarCamera } = usePoseCamera(aoReceber)
 
   const recomecar = () => {
     calar()
@@ -172,7 +172,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
     void ligar()
   }
   const desligar = () => {
-    parar()
+    desligarCamera()
     calar()
     if (testeRef.current.fase !== 'fim') mostrar(novoTeste())
   }

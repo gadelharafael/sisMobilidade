@@ -69,12 +69,13 @@ export function Respiracao({ passos, aoFechar }: Props) {
     }
   }
 
-  const { videoRef, status, erro, preparando, ligar, parar } = usePoseCamera(aoReceber, { quadrosPorSegundo: () => 8 })
+  const { videoRef, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber, { quadrosPorSegundo: () => 8 })
 
   useEffect(() => {
     if (comCamera) void ligar()
-    else parar()
-  }, [comCamera, ligar, parar])
+    else if (personal) parar()
+    else desligarCamera()
+  }, [comCamera, personal, ligar, parar, desligarCamera])
 
   useTelaLigada()
 

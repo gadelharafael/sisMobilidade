@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { abrirCamera, desligarCamera as fecharCamera } from './camera.ts'
 import type { Marco } from './geometria.ts'
-import { carregarModelo, type Analise, type Modelo, type Variante } from './modelo.ts'
+import { carregarModelo, variantePadrao, type Analise, type Modelo, type Variante } from './modelo.ts'
 
 export type Quadro = {
   /** Relógio do movimento em ms: o da tela, ou o tempo do vídeo quando é um arquivo. */
@@ -74,10 +75,17 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
     encerrarRef.current = null
   }, [])
 
+  /** Para a análise. A câmera fica aberta por um tempo, para a próxima tela não pedir de novo. */
   const parar = useCallback(() => {
     soltar()
     setStatus('desligada')
   }, [soltar])
+
+  /** A pessoa mandou desligar: a câmera fecha na hora. */
+  const desligarCamera = useCallback(() => {
+    parar()
+    fecharCamera()
+  }, [parar])
 
   useEffect(() => soltar, [soltar])
 
@@ -104,16 +112,17 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       const modeloPromessa = carregarModelo()
       modeloPromessa.catch(() => {})
 
-      let fluxo: MediaStream | null = null
+      let camera: Awaited<ReturnType<typeof abrirCamera>> | null = null
       if (!arquivo) {
         try {
-          fluxo = await navigator.mediaDevices.getUserMedia({ video: restricoes(origem.tipo === 'traseira'), audio: false })
+          camera = await abrirCamera(origem.tipo === 'traseira', restricoes(origem.tipo === 'traseira'))
         } catch (e) {
           falhar(mensagemDaCamera(e))
           return
         }
       }
-      const soltarFluxo = () => fluxo?.getTracks().forEach((t) => t.stop())
+      const fluxo = camera?.fluxo ?? null
+      const soltarFluxo = () => camera?.soltar()
 
       let modelo: Modelo
       try {
@@ -138,11 +147,12 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       let ultimoSinal = performance.now()
       let ultimaAnalise = 0
       let ultimoTempo = -1
-      let variante: Variante = 'full'
+      let variante: Variante = variantePadrao()
       let custoTotal = 0
       // As primeiras análises preparam o aparelho e são bem mais lentas: não entram na média.
       let analises = -3
-      let teto = Infinity
+      // Analisando na própria tela do celular, 12 por segundo bastam para contar e sobram para os botões.
+      let teto = !modelo.separado && noCelular() ? 12 : Infinity
       let ocupado = false
       let respondeu = false
       let acabou = false
@@ -185,6 +195,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       try {
         await video.play()
       } catch {
+        if (!arquivo) fecharCamera()
         falhar(arquivo ? 'Não abri este vídeo' : 'O vídeo não abriu')
         return
       }
@@ -280,13 +291,20 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       // Se o iPhone congelar o vídeo (ligação, troca de app), tenta retomar e depois religa.
       document.addEventListener('visibilitychange', aoVoltar)
       if (!fluxo) return
+      let ronda = performance.now()
       vigia = window.setInterval(() => {
-        if (document.visibilityState !== 'visible') {
-          ultimoSinal = performance.now()
+        const agora = performance.now()
+        // Se a própria ronda atrasou, quem parou foi a tela (a análise no primeiro uso), não a câmera.
+        const telaPresa = agora - ronda > 4000
+        ronda = agora
+        if (telaPresa || document.visibilityState !== 'visible') {
+          ultimoSinal = agora
           return
         }
-        const parado = performance.now() - ultimoSinal
+        const parado = agora - ultimoSinal
         if (fluxo.getVideoTracks()[0]?.readyState === 'ended' || parado > 7000) {
+          // A imagem travada não é reaproveitada: religar pede a câmera de novo.
+          fecharCamera()
           if (tentativa < 2) religarRef.current(tentativa + 1, origem)
           else {
             encerrarRef.current?.()
@@ -304,5 +322,5 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
 
   const ligar = useCallback((origem: Fonte = { tipo: 'frontal' }) => abrir(0, origem), [abrir])
 
-  return { videoRef, status, erro, fonte, preparando: status === 'ligada' && !analisou, ligar, parar }
+  return { videoRef, status, erro, fonte, preparando: status === 'ligada' && !analisou, ligar, parar, desligarCamera }
 }
