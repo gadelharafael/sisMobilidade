@@ -13,7 +13,7 @@
     "postinstall": "node scripts/copiar-mediapipe.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
     "@material-symbols/svg-500": "^0.51.0",
     "@mediapipe/tasks-vision": "^1.5.0",
     "react": "^19.3.1",

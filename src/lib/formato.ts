@@ -1,3 +1,4 @@
+import { achar, ajustes } from '../analise/postura.ts'
 import type { Dados } from './armazenamento.ts'
 
 const DIA = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
@@ -18,6 +19,10 @@ export function gerarCsv(d: Dados) {
     ...d.testes.map((t) => ['teste', diaHora(t.data), t.esquerda, t.direita, '', '', '', '']),
     ...d.dores.map((r) => ['dor', diaHora(r.data), '', '', r.nota, '', '', '']),
     ...d.treinos.map((t) => ['treino', diaHora(t.data), '', '', '', t.exercicio, t.detalhe, t.ladoDificil ?? '']),
+    ...d.raiox.map((r) => {
+      const detalhe = ajustes(achar(r.medidas)).map((a) => `${a.nome} ${a.valor}`)
+      return ['raio-x', diaHora(r.data), '', '', '', `Postura: nota ${r.nota}`, detalhe.join(', ') || 'alinhada', '']
+    }),
   ]
   return linhas.map((l) => l.map(celula).join(';')).join('\r\n')
 }

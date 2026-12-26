@@ -1,0 +1,364 @@
+/* Acabamento: vidro em camadas e neon suave. Só cores, bordas, sombras e movimento;
+   tamanhos e posições ficam em estilo.css, para nada sair do lugar. */
+
+/* Ângulo animável da luz que corre em volta do botão principal. */
+@property --giro {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --grad: linear-gradient(135deg, #2bb3f3 0%, #2563eb 55%, #3b32b8 100%);
+  --brilho: 0 0 18px rgba(56, 189, 248, 0.42);
+  --borda-luz: rgba(125, 211, 252, 0.34);
+}
+
+/* Ciano no alto, à esquerda; âmbar embaixo, à direita: as cores dos dois lados do corpo. */
+body {
+  background:
+    radial-gradient(90% 46% at 8% -4%, rgba(56, 189, 248, 0.2), transparent 70%),
+    radial-gradient(75% 38% at 104% 104%, rgba(245, 158, 11, 0.11), transparent 70%),
+    radial-gradient(1200px 600px at 15% -10%, #12306b 0%, transparent 60%),
+    linear-gradient(180deg, var(--bg1), var(--bg0));
+}
+
+/* ---------- Toque ---------- */
+
+.botao,
+.chip,
+.botao-icone,
+.bloco,
+.exercicio,
+.aba,
+.escala button {
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    filter 0.2s ease;
+}
+
+.botao:active:not(:disabled),
+.chip:active,
+.botao-icone:active,
+.bloco:active,
+.lista-academia .cartao:active,
+.exercicio:active,
+.escala button:active {
+  transform: scale(0.965);
+}
+
+/* ---------- Vidro ---------- */
+
+.cartao,
+.entrada form,
+.linhas li,
+.kpis-serie li {
+  background: linear-gradient(165deg, rgba(148, 197, 255, 0.11), rgba(148, 197, 255, 0.04) 48%, rgba(255, 255, 255, 0.025));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 10px 24px rgba(1, 6, 20, 0.36);
+}
+
+.cartao.exercicio--sugerido {
+  border-color: #7dd3fc;
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, 0.24),
+    0 0 16px rgba(56, 189, 248, 0.32);
+}
+
+.linhas--ficha li.atual {
+  background: rgba(37, 99, 235, 0.34);
+  box-shadow: var(--brilho);
+}
+
+.entrada form {
+  border-color: var(--borda-luz);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 44px rgba(56, 189, 248, 0.18);
+}
+
+.modal {
+  background: linear-gradient(180deg, #11265a, #0b1938 55%, #081229);
+  border-color: var(--borda-luz);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 30px 80px rgba(0, 0, 0, 0.65),
+    0 0 42px rgba(56, 189, 248, 0.2);
+}
+
+/* ---------- Marca, botões e selos ---------- */
+
+.marca h1 span {
+  color: #7dd3fc;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+}
+
+.selo {
+  background: linear-gradient(145deg, #4cc9ff, #2563eb 60%, #3b32b8);
+  border-color: rgba(224, 242, 254, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 3px rgba(56, 189, 248, 0.13),
+    0 0 18px rgba(56, 189, 248, 0.42);
+}
+
+.botao-icone {
+  background: linear-gradient(160deg, rgba(148, 197, 255, 0.17), rgba(148, 197, 255, 0.05));
+  border-color: rgba(147, 197, 253, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.botao--principal {
+  border-color: rgba(224, 242, 254, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 18px rgba(37, 99, 235, 0.48),
+    0 0 22px rgba(56, 189, 248, 0.34);
+}
+
+/* O botão que começa o treino do dia: uma luz dá a volta na borda. */
+.botao--comecar {
+  background:
+    var(--grad) padding-box,
+    conic-gradient(from var(--giro), rgba(186, 230, 253, 0.3) 0 62%, #fff 76%, rgba(186, 230, 253, 0.3) 90%) border-box;
+  border: 2px solid transparent;
+}
+
+.botao[aria-pressed='true'],
+.chip[aria-pressed='true'],
+.bloco[aria-pressed='true'],
+.escala button[aria-pressed='true'] {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(37, 99, 235, 0.66));
+  border-color: #bae6fd;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 14px rgba(56, 189, 248, 0.46);
+}
+
+/* ---------- Menu ---------- */
+
+.abas {
+  background: linear-gradient(180deg, rgba(24, 48, 100, 0.72), rgba(8, 17, 40, 0.86));
+  border-color: rgba(147, 197, 253, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 28px rgba(1, 6, 20, 0.55),
+    0 0 22px rgba(56, 189, 248, 0.13);
+}
+
+.aba[aria-current='page'] {
+  background: linear-gradient(160deg, rgba(56, 189, 248, 0.52), rgba(37, 99, 235, 0.82));
+  box-shadow:
+    inset 0 0 0 1px rgba(186, 230, 253, 0.55),
+    0 0 18px rgba(56, 189, 248, 0.55);
+}
+
+.aba[aria-current='page'] .icone {
+  filter: drop-shadow(0 0 6px rgba(224, 242, 254, 0.95));
+}
+
+/* ---------- Câmera e avisos ---------- */
+
+.palco,
+.personal {
+  border-color: var(--borda-luz);
+  box-shadow:
+    0 0 24px rgba(56, 189, 248, 0.18),
+    inset 0 0 44px rgba(37, 99, 235, 0.2);
+}
+
+.simetrografo {
+  background-image:
+    linear-gradient(to right, rgba(125, 211, 252, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(125, 211, 252, 0.14) 1px, transparent 1px);
+}
+
+.faixa--ok {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 22px rgba(56, 189, 248, 0.55);
+}
+
+.faixa--alerta {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 22px rgba(251, 113, 133, 0.6);
+}
+
+.aviso-personal--certo {
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.6);
+}
+
+.aviso-personal--corrigir {
+  box-shadow: 0 0 22px rgba(251, 113, 133, 0.65);
+}
+
+.banner {
+  box-shadow: 0 0 20px rgba(225, 29, 72, 0.32);
+}
+
+/* ---------- Números grandes: acesos ---------- */
+
+.relogio-grande,
+.contador b,
+.nota-serie b,
+.marcador b,
+.placar-personal b,
+.player-tempo b,
+.kpi b,
+.nota-raiox,
+.contagem {
+  background: linear-gradient(180deg, #fff 30%, #7dd3fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 9px rgba(56, 189, 248, 0.5));
+}
+
+/* A pausa continua com o tom próprio. */
+.player-tempo--pausa b {
+  background-image: linear-gradient(180deg, #dbeafe, #3b82f6);
+}
+
+/* A unidade ao lado da nota não entra no degradê. */
+.nota-raiox i {
+  -webkit-text-fill-color: #b7c6e8;
+}
+
+/* ---------- Andamento ---------- */
+
+.barra i {
+  background: linear-gradient(90deg, #2563eb, #38bdf8 75%, #e0f2fe);
+}
+
+.semana li.hoje {
+  box-shadow:
+    inset 0 0 9px rgba(186, 230, 253, 0.28),
+    0 0 11px rgba(56, 189, 248, 0.45);
+}
+
+.semana li.feito {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.perfil li.atual {
+  box-shadow:
+    inset 0 0 0 2px var(--texto),
+    0 0 14px rgba(56, 189, 248, 0.85);
+}
+
+.meta-serie {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.grafico .linha {
+  filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.55));
+}
+
+/* ---------- Respiração e demonstrações ---------- */
+
+.folego::before {
+  border-color: rgba(125, 211, 252, 0.55);
+  box-shadow:
+    0 0 26px rgba(56, 189, 248, 0.24),
+    inset 0 0 26px rgba(56, 189, 248, 0.16);
+}
+
+.folego i {
+  background: radial-gradient(circle at 40% 34%, rgba(186, 230, 253, 0.9), rgba(56, 189, 248, 0.72) 34%, rgba(37, 99, 235, 0.58) 68%, rgba(49, 46, 129, 0.4));
+  box-shadow:
+    0 0 42px rgba(56, 189, 248, 0.6),
+    inset 0 0 30px rgba(224, 242, 254, 0.32);
+}
+
+.folego b {
+  text-shadow: 0 0 14px rgba(8, 17, 40, 0.75);
+}
+
+.demo-tela {
+  box-shadow: inset 0 0 30px rgba(37, 99, 235, 0.26);
+}
+
+.demo-tela svg {
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+}
+
+/* Com a câmera analisando, o vídeo do canto fica sem efeito para não pesar. */
+.pip .demo-tela svg {
+  filter: none;
+}
+
+/* ---------- Campos ---------- */
+
+.entrada input:focus-visible,
+.formulario input:focus-visible,
+.campo-carga input:focus-visible {
+  outline: none;
+  border-color: #7dd3fc;
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.25),
+    0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+/* ---------- Movimento ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .botao--comecar {
+    animation: giro 3.6s linear infinite;
+  }
+
+  /* Cada tela sobe de leve ao abrir; os cartões chegam um depois do outro. */
+  main > *,
+  .tela-raiox,
+  .blocos li,
+  .cartoes li {
+    animation: surgir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .blocos li:nth-child(2),
+  .cartoes li:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  .blocos li:nth-child(3),
+  .cartoes li:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+
+  .blocos li:nth-child(4),
+  .cartoes li:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+
+  .blocos li:nth-child(n + 5),
+  .cartoes li:nth-child(n + 5) {
+    animation-delay: 0.2s;
+  }
+
+  .contagem {
+    animation: bater 0.9s ease-out backwards;
+  }
+}
+
+@keyframes giro {
+  to {
+    --giro: 360deg;
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes bater {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}

@@ -38,6 +38,7 @@ import restart_alt from '@material-symbols/svg-500/rounded/restart_alt-fill.svg?
 import save from '@material-symbols/svg-500/rounded/save-fill.svg?raw'
 import self_improvement from '@material-symbols/svg-500/rounded/self_improvement-fill.svg?raw'
 import settings_accessibility from '@material-symbols/svg-500/rounded/settings_accessibility-fill.svg?raw'
+import share from '@material-symbols/svg-500/rounded/share-fill.svg?raw'
 import skip_next from '@material-symbols/svg-500/rounded/skip_next-fill.svg?raw'
 import swap_horiz from '@material-symbols/svg-500/rounded/swap_horiz-fill.svg?raw'
 import timer from '@material-symbols/svg-500/rounded/timer-fill.svg?raw'
@@ -87,6 +88,7 @@ const ICONES = {
   save,
   self_improvement,
   settings_accessibility,
+  share,
   skip_next,
   swap_horiz,
   timer,

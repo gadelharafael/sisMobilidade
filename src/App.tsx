@@ -18,9 +18,9 @@ import {
 import { alternarVoz, calar } from './lib/voz.ts'
 import { Academia } from './paginas/Academia.tsx'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
+import { Avaliacao } from './paginas/Avaliacao.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Exercicios } from './paginas/Exercicios.tsx'
-import { Simetria } from './paginas/Simetria.tsx'
 import { PaginaTreino } from './paginas/Treino.tsx'
 
 export type Aba = 'treino' | 'academia' | 'simetria' | 'agachamento' | 'exercicios' | 'evolucao'
@@ -187,7 +187,7 @@ export function App() {
       <main>
         {aba === 'treino' ? <PaginaTreino /> : null}
         {aba === 'academia' ? <Academia /> : null}
-        {aba === 'simetria' ? <Simetria irPara={irPara} /> : null}
+        {aba === 'simetria' ? <Avaliacao irPara={irPara} /> : null}
         {aba === 'agachamento' ? <PaginaAgachamento /> : null}
         {aba === 'exercicios' ? <Exercicios /> : null}
         {aba === 'evolucao' ? <Evolucao irPara={irPara} /> : null}

@@ -60,6 +60,10 @@ A pessoa escolhe uma ficha pronta ou um exercício na lista (peito, costas, ombr
 
 Onde há câmera no Personal, **Alguém filma** usa a câmera de trás e **Analisar vídeo** abre uma gravação da galeria. A análise acontece no aparelho: o vídeo não é enviado.
 
+## Raio-X da postura
+
+Na aba Simetria. A câmera conta 3, 2, 1 e fotografa de frente; depois de lado. O app mede cabeça, ombros, quadris, tronco e joelhos, dá uma nota de 0 a 10, mostra o que corrigir, indica três exercícios com vídeo, compara com o raio-X anterior e monta uma imagem para compartilhar. As fotos não são guardadas, só os números. Os limites são referência do app, não medida clínica, e ainda não foram conferidos com um profissional.
+
 ## Voz
 
 Tudo é falado em português: os avisos de tempo (30, 20 e 10 segundos), a contagem final (5 a 1 no exercício, 3 a 1 no descanso), as repetições, as correções e os incentivos. O botão de volume no topo liga e desliga.
@@ -112,7 +116,7 @@ No Supabase, as pessoas também aparecem no **Table Editor**, em `pessoas`; os n
 | Tela | O que faz |
 |---|---|
 | Treino | O treino do dia, a força para os músculos, a yoga, a respiração, a semana e a meta de 150 minutos |
-| Simetria | De frente: mede a inclinação do tronco para cada lado e a altura de ombros e quadris |
+| Simetria | Os dois lados em movimento (inclinação do tronco, ombros e quadris) e o raio-X da postura |
 | Personal | Fichas de academia, corrida e bicicleta, com a câmera avaliando a técnica |
 | Agachamento | De lado: conta repetições e avisa sobre tronco inclinado e ritmo |
 | Exercícios | Treino guiado por voz e cronômetro, com sugestões a partir do último teste |
@@ -139,12 +143,14 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 | Exercícios, séries e tempos | `src/dados/exercicios.ts` |
 | Regras do teste de simetria | `src/analise/inclinacao.ts` |
 | Regras do agachamento | `src/analise/agachamento.ts` |
+| Regras do raio-X | `src/analise/postura.ts` |
 | Exercícios de academia | `src/dados/academia.ts` e `src/analise/academia.ts` |
 | Fichas de academia | `src/dados/fichas.ts` |
 | Treinos de corrida e bicicleta | `src/dados/cardio.ts` |
 | Técnica de corrida e pedalada | `src/analise/cardio.ts` |
 | Distância pelo GPS | `src/analise/percurso.ts` |
-| Cores e visual | `src/estilo.css` |
+| Medidas e posições | `src/estilo.css` |
+| Vidro, neon e movimento | `src/neon.css` |
 
 ## Publicar na web
 

@@ -1,5 +1,6 @@
 // Tudo fica só no navegador deste aparelho (localStorage).
 import { useSyncExternalStore } from 'react'
+import type { Medidas } from '../analise/postura.ts'
 
 export type TesteSalvo = { id: string; data: string; esquerda: number; direita: number; ombros: number; quadris: number }
 export type TreinoSalvo = {
@@ -16,11 +17,14 @@ export type TreinoSalvo = {
   peso?: number
 }
 export type DorSalva = { id: string; data: string; nota: number }
+/** Só os números do raio-X; as fotos não são guardadas. */
+export type RaioXSalvo = { id: string; data: string; nota: number; medidas: Medidas }
 
 export type Dados = {
   testes: TesteSalvo[]
   treinos: TreinoSalvo[]
   dores: DorSalva[]
+  raiox: RaioXSalvo[]
   triagem: { data: string; sinais: string[] } | null
   voz: boolean
   /** Treinar com a câmera corrigindo. */
@@ -28,7 +32,7 @@ export type Dados = {
 }
 
 const CHAVE = 'sismobilidade:v1'
-const VAZIO: Dados = { testes: [], treinos: [], dores: [], triagem: null, voz: true, personal: true }
+const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], triagem: null, voz: true, personal: true }
 
 function carregar(): Dados {
   try {

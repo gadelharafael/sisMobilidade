@@ -18,7 +18,7 @@ const VISOES = [
 
 type Visao = (typeof VISOES)[number]['id']
 
-function historico({ testes, treinos, dores }: Dados) {
+function historico({ testes, treinos, dores, raiox }: Dados) {
   type Item = { id: string; data: string; icone: NomeIcone; titulo: string; texto: string }
   const itens: Item[] = [
     ...testes.map((t) => ({
@@ -36,6 +36,7 @@ function historico({ testes, treinos, dores }: Dados) {
       texto: t.ladoDificil && t.ladoDificil !== 'iguais' ? `${t.detalhe} · pior ${t.ladoDificil}` : t.detalhe,
     })),
     ...dores.map((r) => ({ id: r.id, data: r.data, icone: 'health_and_safety' as const, titulo: 'Dor', texto: `${r.nota} de 10` })),
+    ...raiox.map((r) => ({ id: r.id, data: r.data, icone: 'accessibility_new' as const, titulo: 'Raio-X da postura', texto: `Nota ${r.nota} de 10` })),
   ]
   return itens.toSorted((a, b) => b.data.localeCompare(a.data)).slice(0, 30)
 }

@@ -1,6 +1,8 @@
 /** Índices do MediaPipe Pose. E/D é o lado anatômico da própria pessoa. */
 export const P = {
   nariz: 0,
+  orelhaE: 7,
+  orelhaD: 8,
   ombroE: 11,
   ombroD: 12,
   cotoveloE: 13,
@@ -24,7 +26,7 @@ export type Marco = { x: number; y: number; z?: number; visibility?: number }
 export type Ponto = { x: number; y: number; v: number }
 export type Corpo = Record<keyof typeof P, Ponto>
 
-const PARES = ['ombro', 'cotovelo', 'punho', 'quadril', 'joelho', 'tornozelo', 'calcanhar', 'pe'] as const
+const PARES = ['orelha', 'ombro', 'cotovelo', 'punho', 'quadril', 'joelho', 'tornozelo', 'calcanhar', 'pe'] as const
 
 /** Converte os marcos (0 a 1) em pixels; ângulos calculados sem isso saem distorcidos. */
 export function lerCorpo(marcos: readonly Marco[], largura: number, altura: number, trocarLados = false): Corpo {
