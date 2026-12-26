@@ -1,16 +1,17 @@
-// Histórico na conta de quem entra com senha: o aparelho e a conta ficam com a soma dos dois.
-// Nada some por engano: só o que foi apagado de propósito, com a conta aberta.
+// Histórico guardado pelo e-mail: o aparelho e o e-mail ficam com a soma dos dois.
+// Sem senha, então só é enviado o que a pessoa aceitou guardar; os percursos no mapa nunca vão.
 import { useSyncExternalStore } from 'react'
 import { soTrajetosRecentes } from '../analise/percurso.ts'
 import { assinarDados, atualizar, lerDados, ligarConta, type Dados } from './armazenamento.ts'
-import { guardarHistorico, lerHistorico, lerSessao, SessaoEncerrada, sessaoEmDia, type Banco } from './cadastro.ts'
+import { guardarHistorico, lerHistorico, lerPessoa, type Banco } from './cadastro.ts'
 
-/** O que vai para a conta. Voz e personal são preferências de cada aparelho. */
+/** O que vai para o e-mail. Voz e personal são preferências de cada aparelho. */
 export type Historico = Pick<Dados, 'testes' | 'treinos' | 'dores' | 'raiox' | 'triagem' | 'perfil' | 'apagadoEm'>
 
 export const paraConta = ({ testes, treinos, dores, raiox, triagem, perfil, apagadoEm }: Dados): Historico => ({
   testes,
-  treinos,
+  // O percurso mostraria onde a pessoa mora a quem digitasse o e-mail dela.
+  treinos: treinos.map(({ trajeto: _, ...resto }) => resto),
   dores,
   raiox,
   triagem,
@@ -23,7 +24,7 @@ const unir = <T extends { id: string; data: string }>(aqui: T[], conta: T[] | un
     .filter((r) => r.data > apagadoEm)
     .sort((a, b) => a.data.localeCompare(b.data))
 
-// No empate (dados antigos, sem data) vale o da conta: senão cada aparelho regravaria o seu.
+// No empate (dados antigos, sem data) vale o do e-mail: senão cada aparelho regravaria o seu.
 const maisNovo = <T>(aqui: T | null, conta: T | null | undefined, quando: (x: T) => string) =>
   conta && (!aqui || quando(conta) >= quando(aqui)) ? conta : aqui
 
@@ -47,22 +48,25 @@ const assinatura = (valor: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
   )
 
-/** Uma volta: traz o que a conta tem, soma com o aparelho e devolve a soma. Sem ler, nada é enviado. */
-export async function sincronizar(banco: Banco, buscar: typeof fetch = fetch) {
-  const sessao = await sessaoEmDia(banco, { buscar })
-  const resposta = await lerHistorico(banco, sessao.token, buscar)
-  const nome = resposta.nome
-  const dados = resposta.dados as Partial<Historico> | null
-  // Saiu enquanto esperava: não mexe em nada.
-  if (lerSessao()?.usuario !== sessao.usuario) throw new SessaoEncerrada()
-  ligarConta(sessao.usuario)
+/**
+ * Uma volta: traz o que o e-mail tem, soma com o aparelho e devolve a soma. Sem ler, nada é
+ * enviado. Só guarda quem aceitou, aqui ou em outro aparelho, e nunca quem recusou neste.
+ */
+export async function sincronizar(banco: Banco, email: string, buscar: typeof fetch = fetch) {
+  const dados = (await lerHistorico(banco, email, buscar)) as Partial<Historico> | null
+  const pessoa = lerPessoa()
+  // Saiu ou trocou de e-mail enquanto esperava, ou não é para guardar: não mexe em nada.
+  if (pessoa?.email !== email || pessoa.guardar === false || (!dados && !pessoa.guardar)) {
+    return { salvo: false, enviado: assinatura(paraConta(lerDados())) }
+  }
+  ligarConta(email)
   if (assinatura(juntar(lerDados(), dados)) !== assinatura(lerDados())) atualizar((d) => juntar(d, dados))
   const envio = paraConta(lerDados())
-  if (assinatura(envio) !== assinatura(dados)) await guardarHistorico(banco, sessao.token, envio, buscar)
-  return { nome, enviado: assinatura(envio) }
+  if (assinatura(envio) !== assinatura(dados)) await guardarHistorico(banco, email, envio, buscar)
+  return { salvo: true, enviado: assinatura(envio) }
 }
 
-export type Situacao = { estado: 'parado' | 'enviando' | 'salvo' | 'falhou'; motivo?: string }
+export type Situacao = { estado: 'parado' | 'enviando' | 'salvo' | 'local' | 'falhou'; motivo?: string }
 
 let situacao: Situacao = { estado: 'parado' }
 const ouvintes = new Set<() => void>()
@@ -81,18 +85,24 @@ function assinarSituacao(avisar: () => void) {
 
 export const useSituacao = () => useSyncExternalStore(assinarSituacao, () => situacao)
 
+/** Se o que se apaga ou informa aqui também vale no e-mail. */
+export const noEmail = ({ estado }: Situacao) => estado === 'salvo' || lerPessoa()?.guardar === true
+
 /** Uma linha para a tela. */
 export function textoDaSituacao({ estado, motivo }: Situacao) {
-  if (estado === 'salvo') return 'Histórico salvo na sua conta'
+  if (estado === 'salvo') return 'Histórico salvo no seu e-mail'
+  if (estado === 'local') return 'Salvo só neste aparelho'
   if (estado !== 'falhou') return 'Sincronizando…'
   return motivo === 'Sem conexão' ? 'Sem conexão: salvo só neste aparelho' : motivo
 }
 
 /**
- * Enquanto houver login: sincroniza ao entrar, ao sair e voltar ao app, ao abrir a Evolução, quando
+ * Enquanto a pessoa estiver no app: confere ao entrar, ao sair e voltar, ao abrir a Evolução, quando
  * a internet volta e dois segundos depois de cada registro novo. Devolve como desligar.
  */
-export function manterNaConta(banco: Banco, aoSincronizar: (nome: string | null) => void, aoEncerrar: () => void) {
+export function manterNoEmail(banco: Banco, email: string) {
+  // Os dados deste aparelho passam a ser deste e-mail; os de outro ficam à parte.
+  ligarConta(email)
   let enviado = ''
   let rodando = false
   let denovo = false
@@ -109,20 +119,19 @@ export function manterNaConta(banco: Banco, aoSincronizar: (nome: string | null)
     rodando = true
     do {
       denovo = false
-      mudarSituacao({ estado: 'enviando' })
+      // Quem já viu o resultado não precisa de "Sincronizando" a cada volta.
+      if (situacao.estado === 'parado' || situacao.estado === 'falhou') mudarSituacao({ estado: 'enviando' })
       try {
-        const volta = await sincronizar(banco)
+        const volta = await sincronizar(banco, email)
         if (!ligado) break
         enviado = volta.enviado
         // O que a própria volta mudou no aparelho não pede outra.
         if (jaFoi()) clearTimeout(espera)
-        mudarSituacao({ estado: 'salvo' })
-        aoSincronizar(volta.nome)
+        mudarSituacao({ estado: volta.salvo ? 'salvo' : 'local' })
       } catch (erro) {
         if (!ligado) break
         const { name, message } = erro as Error
         mudarSituacao({ estado: 'falhou', motivo: name === 'TypeError' || name === 'TimeoutError' ? 'Sem conexão' : message })
-        if (erro instanceof SessaoEncerrada) aoEncerrar()
       }
     } while (denovo && ligado)
     rodando = false
@@ -132,7 +141,6 @@ export function manterNaConta(banco: Banco, aoSincronizar: (nome: string | null)
     clearTimeout(espera)
     espera = setTimeout(rodar, 2000)
   }
-
   // Na hora de olhar o histórico, busca o que o outro aparelho enviou.
   const aoTrocarDeTela = () => {
     if (location.hash === '#evolucao') rodar()

@@ -7,7 +7,7 @@ export type Ponto = [number, number]
 /** Trechos contínuos do trajeto: pausa ou perda de sinal abre outro. */
 export type Trilha = Ponto[][]
 
-/** O trajeto guardado no histórico (vai para a conta de quem entra com senha). */
+/** O trajeto guardado no histórico, só neste aparelho: não vai para o e-mail. */
 export type Trajeto = { modalidade: 'corrida' | 'bike'; trilha: Trilha; marcos: Ponto[]; metros: number; segundos: number; quilometros: number[] }
 
 export type Percurso = {

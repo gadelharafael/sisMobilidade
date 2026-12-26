@@ -1,5 +1,5 @@
-// Janela da conta: quem está neste aparelho, o login com senha (o histórico passa a ficar na conta),
-// o botão Sair e, para o administrador, os cadastros.
+// Janela da conta: quem está neste aparelho, onde o histórico está guardado, o botão Sair e, para o
+// administrador (com senha), os cadastros.
 import { useState, type FormEvent } from 'react'
 import { BANCO } from '../dados/cadastro.ts'
 import { entrar, limparEmail, type Painel, type Pessoa, type Sessao } from '../lib/cadastro.ts'
@@ -13,10 +13,10 @@ type Props = {
   painel: Painel | null
   /** Motivo de o painel não ter vindo. */
   aviso: string
-  /** Abre já no formulário de e-mail e senha. */
-  direto: boolean
   aoEntrar: (sessao: Sessao) => void
   aoAtualizar: () => void
+  /** Abre o pedido para guardar o histórico no e-mail. */
+  aoGuardar: () => void
   aoSair: () => void
   aoFechar: () => void
 }
@@ -24,10 +24,10 @@ type Props = {
 const quando = (data: string) =>
   new Date(data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-export function Conta({ pessoa, sessao, painel, aviso, direto, aoEntrar, aoAtualizar, aoSair, aoFechar }: Props) {
+export function Conta({ pessoa, sessao, painel, aviso, aoEntrar, aoAtualizar, aoGuardar, aoSair, aoFechar }: Props) {
   const situacao = useSituacao()
-  // Sem cadastro neste aparelho, só se chega aqui para entrar com senha.
-  const [pedindoLogin, setPedindoLogin] = useState(!pessoa || direto)
+  // Sem cadastro neste aparelho, só se chega aqui pelo link do administrador.
+  const [pedindoLogin, setPedindoLogin] = useState(!pessoa)
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -53,8 +53,21 @@ export function Conta({ pessoa, sessao, painel, aviso, direto, aoEntrar, aoAtual
     </a>
   )
 
+  const guardado = pessoa ? (
+    <>
+      <p className="nota" role="status">
+        {textoDaSituacao(situacao)}
+      </p>
+      {situacao.estado === 'local' ? (
+        <button type="button" className="botao botao--largo" onClick={aoGuardar}>
+          <Icone nome="check_circle" /> Guardar no e-mail
+        </button>
+      ) : null}
+    </>
+  ) : null
+
   return (
-    <Janela titulo={painel ? 'Administrador' : !sessao && pedindoLogin ? 'Entrar com senha' : 'Sua conta'} className="conta" aoFechar={aoFechar}>
+    <Janela titulo={painel || (!sessao && pedindoLogin) ? 'Administrador' : 'Sua conta'} className="conta" aoFechar={aoFechar}>
       {sessao ? (
         <div className="conta-pessoa">
           {painel ? (
@@ -95,9 +108,7 @@ export function Conta({ pessoa, sessao, painel, aviso, direto, aoEntrar, aoAtual
               <p className="nota">{sessao.email}</p>
             </>
           )}
-          <p className="nota" role="status">
-            {textoDaSituacao(situacao)}
-          </p>
+          {guardado}
           {aviso ? <p className="nota">{aviso}</p> : null}
           <div className="opcoes">
             {painel || aviso ? (
@@ -136,11 +147,12 @@ export function Conta({ pessoa, sessao, painel, aviso, direto, aoEntrar, aoAtual
             <b>{pessoa.nome}</b>
           </p>
           <p className="nota">{pessoa.email}</p>
-          <button type="button" className="botao botao--principal botao--largo" onClick={() => setPedindoLogin(true)}>
-            <Icone nome="account_circle" /> Entrar com senha
-          </button>
+          {guardado}
           <button type="button" className="botao botao--largo" onClick={aoSair}>
             <Icone nome="logout" /> Sair
+          </button>
+          <button type="button" className="ligacao" onClick={() => setPedindoLogin(true)}>
+            Administrador
           </button>
           {diagnostico}
         </div>

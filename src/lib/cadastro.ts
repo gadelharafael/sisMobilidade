@@ -1,9 +1,9 @@
-// Cadastro de quem testa, contagem de acessos, login com senha e área do administrador.
-// De quem informa só nome e e-mail, nada de saúde sai do aparelho. O histórico vai para o banco
-// apenas na conta de quem entra com senha.
+// Cadastro de quem testa, contagem de acessos, histórico guardado pelo e-mail e, com senha, a
+// área do administrador. Treinos e medidas só saem do aparelho de quem aceitar guardá-los.
 export type Banco = { url: string; chave: string }
-export type Pessoa = { nome: string; email: string; ultimoAcesso: number }
-/** Login com senha: fica no aparelho até tocar em Sair. */
+/** `guardar`: aceitou (ou não) guardar o histórico no e-mail; sem resposta, fica vazio. */
+export type Pessoa = { nome: string; email: string; ultimoAcesso: number; guardar?: boolean }
+/** Login com senha do administrador: fica no aparelho até tocar em Sair. */
 export type Sessao = { token: string; expira: number; renovacao: string; usuario: string; email: string }
 export type Cadastrado = { nome: string; email: string; acessos: number; ultimo_acesso: string }
 export type Painel = { pessoas: number; acessos: number; hoje: number; semana: number; lista: Cadastrado[] }
@@ -166,22 +166,22 @@ export async function encerrar(banco: Banco, sessao: Sessao, buscar: typeof fetc
   await pedir(banco, '/auth/v1/logout?scope=local', {}, buscar, sessao.token).catch(() => {})
 }
 
-async function funcaoDaConta(banco: Banco, funcao: string, corpo: object, token: string, buscar: typeof fetch) {
-  // Com os percursos, o histórico demora mais que um login numa internet fraca.
-  const resposta = await pedir(banco, `/rest/v1/rpc/${funcao}`, corpo, buscar, token, 20_000)
+async function funcaoDoHistorico(banco: Banco, funcao: string, corpo: object, buscar: typeof fetch) {
+  // Um histórico grande demora mais que um login numa internet fraca.
+  const resposta = await pedir(banco, `/rest/v1/rpc/${funcao}`, corpo, buscar, undefined, 20_000)
   if (resposta.status === 404) throw new Error('Falta rodar o SQL do histórico')
   if (!resposta.ok) throw new Error('Não deu para salvar agora')
   return resposta
 }
 
-/** O que a conta tem guardado (supabase/historico.sql) e o nome do cadastro. */
-export async function lerHistorico(banco: Banco, token: string, buscar: typeof fetch = fetch) {
-  const resposta = await funcaoDaConta(banco, 'ler_historico', {}, token, buscar)
-  return (await resposta.json()) as { nome: string | null; dados: unknown }
+/** O que está guardado neste e-mail (supabase/historico.sql); nada, se a pessoa nunca guardou. */
+export async function lerHistorico(banco: Banco, email: string, buscar: typeof fetch = fetch): Promise<unknown> {
+  const resposta = await funcaoDoHistorico(banco, 'ler_historico_email', { p_email: email }, buscar)
+  return ((await resposta.json()) as { dados: unknown }).dados
 }
 
-export async function guardarHistorico(banco: Banco, token: string, dados: object, buscar: typeof fetch = fetch) {
-  await funcaoDaConta(banco, 'guardar_historico', { p_dados: dados }, token, buscar)
+export async function guardarHistorico(banco: Banco, email: string, dados: object, buscar: typeof fetch = fetch) {
+  await funcaoDoHistorico(banco, 'guardar_historico_email', { p_email: email, p_dados: dados }, buscar)
 }
 
 const SEM_BANCO = 'Banco não preparado: rode o SQL'

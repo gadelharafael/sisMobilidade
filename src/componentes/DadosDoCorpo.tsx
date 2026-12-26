@@ -1,8 +1,9 @@
-// Idade, peso e altura: o app monta os treinos com eles. Vão para a conta só de quem entra com senha.
+// Idade, peso e altura: o app monta os treinos com eles. Vão para o e-mail só de quem aceitar.
 import { useState, type FormEvent } from 'react'
 import { lerPerfil, type Perfil } from '../dados/perfil.ts'
 import { atualizar, useDados } from '../lib/armazenamento.ts'
-import { lerPessoa, lerSessao } from '../lib/cadastro.ts'
+import { lerPessoa } from '../lib/cadastro.ts'
+import { noEmail, useSituacao } from '../lib/historico.ts'
 import { Icone } from './Icone.tsx'
 import { Janela } from './Janela.tsx'
 
@@ -43,6 +44,7 @@ export function CamposDoCorpo({ valor, aoMudar }: { valor: Campos; aoMudar: (v: 
 export function DadosDoCorpo({ aoFechar }: { aoFechar: () => void }) {
   const { perfil } = useDados()
   const [campos, setCampos] = useState(() => camposDe(perfil))
+  const situacao = useSituacao()
   const novo = lerPerfil(campos.idade, campos.peso, campos.altura)
   const salvar = (e: FormEvent) => {
     e.preventDefault()
@@ -54,7 +56,7 @@ export function DadosDoCorpo({ aoFechar }: { aoFechar: () => void }) {
     <Janela titulo="Seus dados" subtitulo="Para montar seus treinos" aoFechar={aoFechar}>
       <form className="formulario" onSubmit={salvar}>
         <CamposDoCorpo valor={campos} aoMudar={setCampos} />
-        <p className="nota">{lerSessao() ? 'Salvos na sua conta' : 'Ficam só neste aparelho'}</p>
+        <p className="nota">{noEmail(situacao) ? 'Salvos no seu e-mail' : 'Ficam só neste aparelho'}</p>
         <button className="botao botao--principal botao--largo" disabled={!novo}>
           <Icone nome="check_circle" /> Salvar
         </button>

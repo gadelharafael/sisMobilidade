@@ -1,5 +1,5 @@
 // Idade, peso e altura de quem treina: escolhem os exercícios, o descanso e o esforço.
-// Não vão para o cadastro; só quem entra com senha os guarda na conta, junto com o histórico.
+// Não vão para o cadastro; só quem aceitar os guarda no e-mail, junto com o histórico.
 
 export type Perfil = {
   idade: number

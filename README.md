@@ -17,7 +17,7 @@ Requer Node 24. No primeiro uso da câmera o navegador baixa o modelo de movimen
 
 Oito temas, com a **Análise IA** (o diferencial do app) em primeiro lugar e em destaque, seguida de **Calistenia**, **Yoga**, **Academia**, **Respiração**, **Corrida**, **Bike** e **Lombar**. Embaixo ficam as abas Treinos, Análise IA e Evolução.
 
-Na primeira vez o app pede idade, peso e altura (dá para mudar no botão com esses dados, no início). Eles não vão para o cadastro e ficam no aparelho (quem [entra com senha](#histórico-no-celular-e-no-computador) também os guarda na conta).
+Na primeira vez o app pede idade, peso e altura (dá para mudar no botão com esses dados, no início). Eles não vão para o cadastro e ficam no aparelho (quem [guarda o histórico no e-mail](#histórico-no-celular-e-no-computador) também os envia).
 
 ## Análise IA
 
@@ -113,15 +113,17 @@ Base: [yoga na dor lombar, revisão Cochrane 2022](https://www.cochrane.org/CD01
 
 ## Cadastro de quem testa
 
-Na primeira vez, o app pede nome e e-mail (com aceite). Cada e-mail é um cadastro só: entrar de novo, até em outro aparelho, soma um acesso em vez de duplicar. Voltar depois de 30 minutos também conta como outro acesso. Para quem entra assim, treinos, idade, peso, altura e percursos ficam só no aparelho; a imagem nunca sai dele.
+Na primeira vez, o app pede nome e e-mail (com aceite). Cada e-mail é um cadastro só: entrar de novo, até em outro aparelho, soma um acesso em vez de duplicar. Voltar depois de 30 minutos também conta como outro acesso. Treinos, idade, peso e altura só saem do aparelho de quem [aceitar guardá-los](#histórico-no-celular-e-no-computador); percursos e imagem nunca saem.
 
-O botão da conta, no topo, mostra quem está no aparelho e tem o **Sair**. Os totais e a lista de cadastros aparecem **só para o administrador**: botão da conta → **Entrar com senha** (ou **Tenho senha: ver meu histórico**, na primeira tela).
+O botão da conta, no topo, mostra quem está no aparelho e onde o histórico está guardado, e tem o **Sair**. Os totais e a lista de cadastros aparecem **só para o administrador**: botão da conta → **Administrador** (o mesmo link existe na primeira tela), com e-mail e senha.
 
 ## Histórico no celular e no computador
 
-Sem senha, cada aparelho guarda o seu. Quem entra com e-mail e senha passa a ter o histórico e os dados do corpo na conta: o app soma o que está no aparelho com o que está na conta, ao entrar, ao voltar para o app, ao abrir a Evolução e depois de cada registro. Entre primeiro no aparelho que já tem o histórico; o login fica salvo até tocar em **Sair** (em computador dos outros, saia ao terminar). **Apagar registros**, com a conta aberta, apaga nela também. Cada conta só lê o próprio histórico.
+O e-mail é a chave, sem senha. Quem marca **Guardar histórico no e-mail** na primeira tela (ou toca em **Guardar** quando o app pergunta) passa a ter o histórico e os dados do corpo também no banco, e basta entrar com o mesmo e-mail em outro aparelho para eles aparecerem. O app soma o que está no aparelho com o que está no e-mail, ao entrar, ao voltar para o app, ao abrir a Evolução e depois de cada registro. **Apagar registros** apaga lá também. Os percursos no mapa não são enviados.
 
-Para ligar, rode uma vez no **SQL Editor** o arquivo `supabase/historico.sql`. Senha para outra pessoa: **Authentication → Users → Add user**, com **Auto Confirm User** marcado (ela não vira administradora).
+**Fase de teste:** quem souber o e-mail de alguém consegue ver, alterar e apagar o que essa pessoa guardou. O app avisa antes de guardar; quem responde **Agora não** fica só no aparelho.
+
+Para ligar, rode uma vez no **SQL Editor** o arquivo `supabase/historico.sql`. Para apagar o que alguém guardou, veja a última linha do arquivo.
 
 Para ligar ou refazer, no [Supabase](https://supabase.com/dashboard):
 
@@ -150,7 +152,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 - O modelo de movimento **não tem pontos na coluna**: o app não mede a curvatura lombar.
 - Com uma câmera só, profundidade é imprecisa. Exercícios no chão são guiados por tempo, sem análise de imagem.
 - Os limites de "diferença entre os lados" (10% e 20%) são referência do app, não critério clínico.
-- A imagem é analisada no próprio aparelho: o app não grava nem envia vídeo, nem o que é escolhido da galeria. Os registros ficam no `localStorage` do navegador; só quem entra com senha os guarda também na conta, com os percursos. O mapa pede as imagens da região ao OpenFreeMap. Do cadastro, saem só o nome e o e-mail.
+- A imagem é analisada no próprio aparelho: o app não grava nem envia vídeo, nem o que é escolhido da galeria. Os registros ficam no `localStorage` do navegador; só quem aceita guardar no e-mail os envia também ao banco, sem os percursos. O mapa pede as imagens da região ao OpenFreeMap. Do cadastro, saem só o nome e o e-mail.
 
 ## Onde mudar
 

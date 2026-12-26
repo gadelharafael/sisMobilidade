@@ -1,5 +1,5 @@
-// Tudo fica no navegador deste aparelho (localStorage). Com login com senha, o histórico também
-// vai para a conta (lib/historico.ts).
+// Tudo fica no navegador deste aparelho (localStorage). Quem aceitar também guarda o histórico no
+// e-mail (lib/historico.ts).
 import { useSyncExternalStore } from 'react'
 import { soTrajetosRecentes, type Trajeto } from '../analise/percurso.ts'
 import type { Medidas } from '../analise/postura.ts'
@@ -36,9 +36,9 @@ export type Dados = {
   personal: boolean
   /** Idade, peso e altura, para montar os treinos. */
   perfil: Perfil | null
-  /** Conta dona destes dados; vazio enquanto ninguém entrou com senha. */
+  /** E-mail de quem são estes dados. */
   conta?: string
-  /** Quando os registros foram apagados com a conta aberta: o que é mais antigo não volta dela. */
+  /** Quando os registros guardados no e-mail foram apagados: o que é mais antigo não volta. */
   apagadoEm?: string
 }
 
@@ -81,17 +81,18 @@ export function atualizar(mudar: (d: Dados) => Dados) {
 }
 
 /**
- * Passa o aparelho para esta conta. No primeiro login, o que já estava aqui é dela; os dados de
- * outra conta ficam guardados à parte, sem misturar.
+ * Passa o aparelho para este e-mail. O que ainda não tinha dono é dele; os dados de outro e-mail
+ * ficam guardados à parte, sem misturar.
  */
 export function ligarConta(conta: string) {
   if (atual.conta === conta) return
-  const anterior = atual.conta
+  // A versão com senha marcava os dados com um código, não com o e-mail: são de quem está aqui.
+  const anterior = atual.conta?.includes('@') ? atual.conta : undefined
   if (anterior) gravar(`${CHAVE}:${anterior}`, atual)
   atualizar((d) =>
     anterior
       ? { ...carregar(`${CHAVE}:${conta}`), voz: d.voz, personal: d.personal, conta }
-      : // Um "apagar" feito antes de haver conta não vale para o que está nela.
+      : // Um "apagar" feito antes de haver dono não vale para o que está no e-mail.
         { ...d, apagadoEm: undefined, conta },
   )
 }
@@ -100,7 +101,7 @@ export function ligarConta(conta: string) {
 export const registrarTreino = (treino: Omit<TreinoSalvo, 'id' | 'data'>) =>
   atualizar((d) => ({ ...d, treinos: soTrajetosRecentes([...d.treinos, { ...carimbo(), ...treino }]) }))
 
-/** Apaga o histórico; o perfil e as preferências continuam. Com a conta aberta, apaga nela também. */
+/** Apaga o histórico; o perfil e as preferências continuam. Se está guardado no e-mail, apaga lá também. */
 export const apagarTudo = (naConta = false) =>
   atualizar((d) => ({
     ...VAZIO,

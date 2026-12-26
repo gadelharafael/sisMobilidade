@@ -7,9 +7,8 @@ import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { Janela } from '../componentes/Janela.tsx'
 import { MapaDoPercurso } from '../componentes/MapaDoPercurso.tsx'
 import { apagarTudo, useDados, type Dados } from '../lib/armazenamento.ts'
-import { lerSessao } from '../lib/cadastro.ts'
 import { baixarCsv, dia, gerarCsv, relogio } from '../lib/formato.ts'
-import { textoDaSituacao, useSituacao } from '../lib/historico.ts'
+import { noEmail, textoDaSituacao, useSituacao } from '../lib/historico.ts'
 import { COR_DIREITA, COR_ESQUERDA } from '../pose/desenho.ts'
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000
@@ -49,27 +48,27 @@ function historico({ testes, treinos, dores, raiox }: Dados) {
 
 type Props = {
   irPara: (rota: Rota) => void
-  /** Só existe quando dá para entrar e ninguém entrou. */
-  aoEntrarComSenha?: () => void
+  /** Só existe enquanto o histórico está só neste aparelho. */
+  aoGuardarNoEmail?: () => void
 }
 
-export function Evolucao({ irPara, aoEntrarComSenha }: Props) {
+export function Evolucao({ irPara, aoGuardarNoEmail }: Props) {
   const dados = useDados()
   const [visao, setVisao] = useState<Visao>('resumo')
   const [confirmar, setConfirmar] = useState(false)
   const [percurso, setPercurso] = useState<(Item & { trajeto: Trajeto }) | null>(null)
   const { testes, treinos } = dados
   const situacao = useSituacao()
-  const comConta = lerSessao() !== null
+  const guardado = noEmail(situacao)
 
   const ultimo = testes.at(-1)
   const daSemana = treinos.filter((t) => Date.now() - Date.parse(t.data) < SEMANA)
   const minutos = daSemana.reduce((total, t) => total + (t.minutos ?? 0), 0)
   const testesRecentes = testes.slice(-12)
   const itens = historico(dados)
-  const entrarComSenha = aoEntrarComSenha ? (
-    <button type="button" className="botao" onClick={aoEntrarComSenha}>
-      <Icone nome="account_circle" /> Entrar com senha
+  const guardar = aoGuardarNoEmail ? (
+    <button type="button" className="botao" onClick={aoGuardarNoEmail}>
+      <Icone nome="check_circle" /> Guardar no e-mail
     </button>
   ) : null
 
@@ -112,8 +111,8 @@ export function Evolucao({ irPara, aoEntrarComSenha }: Props) {
               <Icone nome="balance" /> Fazer o primeiro teste
             </button>
           )}
-          <p className="nota">{comConta ? textoDaSituacao(situacao) : 'Salvo só neste aparelho'}</p>
-          {entrarComSenha}
+          <p className="nota">{situacao.estado === 'parado' ? 'Salvo só neste aparelho' : textoDaSituacao(situacao)}</p>
+          {guardar}
         </div>
       ) : null}
 
@@ -162,8 +161,8 @@ export function Evolucao({ irPara, aoEntrarComSenha }: Props) {
               </ul>
             ) : (
               <div className="vazio">
-                <p>{comConta ? 'Nada na sua conta ainda' : 'Nada registrado neste aparelho'}</p>
-                {comConta ? <p className="nota">Treinos em outro aparelho? Entre nele com senha</p> : entrarComSenha}
+                <p>Nada registrado ainda</p>
+                {guardado ? <p className="nota">Em outro aparelho, use o mesmo e-mail</p> : guardar}
               </div>
             )}
           </section>
@@ -175,12 +174,12 @@ export function Evolucao({ irPara, aoEntrarComSenha }: Props) {
               <button
                 className="botao botao--perigo"
                 onClick={() => {
-                  if (confirmar) apagarTudo(comConta)
+                  if (confirmar) apagarTudo(guardado)
                   setConfirmar(!confirmar)
                 }}
                 onBlur={() => setConfirmar(false)}
               >
-                <Icone nome="delete" /> {confirmar ? (comConta ? 'Apagar da conta?' : 'Apagar mesmo?') : 'Apagar registros'}
+                <Icone nome="delete" /> {confirmar ? (guardado ? 'Apagar do e-mail?' : 'Apagar mesmo?') : 'Apagar registros'}
               </button>
             </div>
           ) : null}

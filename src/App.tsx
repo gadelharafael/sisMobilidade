@@ -3,6 +3,7 @@ import { Icone, type NomeIcone } from './componentes/Icone.tsx'
 import { Conta } from './componentes/Conta.tsx'
 import { DadosDoCorpo } from './componentes/DadosDoCorpo.tsx'
 import { Entrada } from './componentes/Entrada.tsx'
+import { GuardarNoEmail } from './componentes/GuardarNoEmail.tsx'
 import { Alertas } from './componentes/Triagem.tsx'
 import { BANCO } from './dados/cadastro.ts'
 import type { Tipo } from './dados/gerador.ts'
@@ -21,7 +22,7 @@ import {
   type Painel,
   type Sessao,
 } from './lib/cadastro.ts'
-import { manterNaConta, useSituacao } from './lib/historico.ts'
+import { manterNoEmail, useSituacao } from './lib/historico.ts'
 import { alternarVoz, calar } from './lib/voz.ts'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Analise } from './paginas/Analise.tsx'
@@ -56,7 +57,7 @@ const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 export function App() {
   const [rota, setRota] = useState(rotaDaUrl)
-  const { voz, perfil } = useDados()
+  const { voz, perfil, testes, treinos, dores, raiox } = useDados()
   const [alertas, setAlertas] = useState(false)
   // Quem ainda não informou idade, peso e altura informa uma vez.
   const [adiou, setAdiou] = useState(false)
@@ -65,7 +66,8 @@ export function App() {
   const situacao = useSituacao()
   const [painel, setPainel] = useState<Painel | null>(null)
   const [avisoAdm, setAvisoAdm] = useState('')
-  const [conta, setConta] = useState<'conta' | 'login' | null>(null)
+  const [conta, setConta] = useState(false)
+  const [perguntando, setPerguntando] = useState(false)
 
   useEffect(() => {
     if (!comCadastro || !pessoa) return
@@ -79,20 +81,25 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', voltou)
   }, [pessoa])
 
-  // Com login, o histórico deste aparelho e o da conta são um só.
+  // O histórico deste aparelho e o guardado no e-mail são um só (para quem aceitou guardar).
   useEffect(() => {
-    if (!sessao) return
-    return manterNaConta(
-      BANCO,
-      (nome) => {
-        const guardada = lerPessoa()
-        if (!nome || guardada?.email !== sessao.email || guardada.nome === nome) return
-        salvarPessoa({ ...guardada, nome })
-        setPessoa({ ...guardada, nome })
-      },
-      () => setSessao(null),
-    )
-  }, [sessao])
+    if (!comCadastro || !pessoa) return
+    return manterNoEmail(BANCO, pessoa.email)
+  }, [pessoa?.email, pessoa?.guardar])
+
+  const responder = (guardar: boolean) => {
+    setPerguntando(false)
+    const atual = lerPessoa() ?? pessoa
+    if (!atual) return
+    salvarPessoa({ ...atual, guardar })
+    setPessoa({ ...atual, guardar })
+  }
+  // Quem já usava o app e tem registros é perguntado uma vez, sem interromper um treino.
+  const temRegistros = testes.length + treinos.length + dores.length + raiox.length > 0
+  const semResposta = pessoa?.guardar === undefined && situacao.estado === 'local' && temRegistros
+  // Espera o e-mail responder: os dados podem já estar guardados nele.
+  const pedirDados = !perfil && !adiou && (!comCadastro || (situacao.estado !== 'parado' && situacao.estado !== 'enviando'))
+  const perguntar = pessoa !== null && !conta && (perguntando || (semResposta && !pedirDados && (rota === 'inicio' || rota === 'evolucao')))
 
   // Os totais e a lista só vêm para o administrador; o banco confere.
   const atualizarPainel = useCallback(() => {
@@ -132,11 +139,11 @@ export function App() {
     setAvisoAdm('')
     salvarPessoa(null)
     setPessoa(null)
-    setConta(null)
+    setConta(false)
   }
   const abrirConta = () => {
     atualizarPainel()
-    setConta('conta')
+    setConta(true)
   }
   const janelaConta = conta ? (
     <Conta
@@ -144,11 +151,14 @@ export function App() {
       sessao={sessao}
       painel={painel}
       aviso={avisoAdm}
-      direto={conta === 'login'}
       aoEntrar={entrou}
       aoAtualizar={atualizarPainel}
+      aoGuardar={() => {
+        setConta(false)
+        setPerguntando(true)
+      }}
       aoSair={sair}
-      aoFechar={() => setConta(null)}
+      aoFechar={() => setConta(false)}
     />
   ) : null
 
@@ -169,7 +179,7 @@ export function App() {
             salvarPessoa(nova)
             setPessoa(nova)
           }}
-          aoAbrirLogin={() => setConta('login')}
+          aoAbrirLogin={() => setConta(true)}
         />
         {janelaConta}
       </>
@@ -228,14 +238,12 @@ export function App() {
         {rota === 'agachamento' ? <PaginaAgachamento /> : null}
         {rota === 'simetria' ? <Avaliacao key="simetria" irPara={irPara} /> : null}
         {rota === 'raiox' ? <Avaliacao key="raiox" irPara={irPara} inicial="raiox" /> : null}
-        {rota === 'evolucao' ? <Evolucao irPara={irPara} aoEntrarComSenha={comCadastro && !sessao ? () => setConta('login') : undefined} /> : null}
+        {rota === 'evolucao' ? <Evolucao irPara={irPara} aoGuardarNoEmail={situacao.estado === 'local' ? () => setPerguntando(true) : undefined} /> : null}
         {rota === 'diagnostico' ? <Diagnostico /> : null}
       </main>
 
-      {/* Com login, espera a conta responder: os dados podem já estar nela. */}
-      {!perfil && !adiou && (!sessao || situacao.estado === 'salvo' || situacao.estado === 'falhou') ? (
-        <DadosDoCorpo aoFechar={() => setAdiou(true)} />
-      ) : null}
+      {pedirDados ? <DadosDoCorpo aoFechar={() => setAdiou(true)} /> : null}
+      {perguntar ? <GuardarNoEmail email={pessoa.email} aoResponder={responder} /> : null}
       {alertas ? <Alertas aoFechar={() => setAlertas(false)} /> : null}
       {janelaConta}
     </div>
