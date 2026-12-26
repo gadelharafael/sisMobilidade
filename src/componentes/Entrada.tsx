@@ -29,7 +29,7 @@ export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
         </label>
         <label>
           E-mail
-          <input type="email" autoComplete="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" autoComplete="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(limparEmail(email))} required />
         </label>
         <label className="aceite">
           <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} />

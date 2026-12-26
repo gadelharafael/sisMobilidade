@@ -1,7 +1,7 @@
 // Janela da conta: quem está neste aparelho, o botão Sair e a área do administrador (com login).
 import { useState, type FormEvent } from 'react'
 import { BANCO } from '../dados/cadastro.ts'
-import { entrarComoAdm, type Painel, type Pessoa, type SessaoAdm } from '../lib/cadastro.ts'
+import { entrarComoAdm, limparEmail, type Painel, type Pessoa, type SessaoAdm } from '../lib/cadastro.ts'
 import { Icone } from './Icone.tsx'
 import { Janela } from './Janela.tsx'
 
@@ -94,7 +94,7 @@ export function Conta({ pessoa, adm, painel, aviso, aoEntrarAdm, aoAtualizar, ao
         <form className="formulario" onSubmit={entrar}>
           <label>
             E-mail
-            <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(limparEmail(email))} required />
           </label>
           <label>
             Senha

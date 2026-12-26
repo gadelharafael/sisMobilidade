@@ -1,6 +1,6 @@
 # sisMobilidade
 
-Usa a câmera para medir o movimento e comparar o lado direito com o esquerdo, com orientação falada.
+Usa a câmera para medir o movimento, com orientação falada: raio-X da postura, comparação dos dois lados, treinos de academia, corrida, bicicleta, calistenia, yoga e respiração.
 
 **Na web:** https://gadelharafael.github.io/sisMobilidade/ (abre a câmera direto no celular)
 

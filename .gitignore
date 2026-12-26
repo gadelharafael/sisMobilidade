@@ -4,3 +4,4 @@ dist/
 public/mediapipe/
 *.log
 .env*.local
+*.local.sql

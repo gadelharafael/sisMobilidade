@@ -7,6 +7,7 @@ import {
   lerPainel,
   lerPessoa,
   lerSessaoAdm,
+  limparEmail,
   limparNome,
   nomeValido,
   registrarAcesso,
@@ -111,6 +112,21 @@ test('o painel vai com o login, e o banco decide quem é administrador', async (
   assert.equal(pedidos[0].cabecalhos.apikey, banco.chave)
   await assert.rejects(lerPainel(banco, 'x', bancoFalso(403).buscar), /não é administrador/)
   await assert.rejects(lerPainel(banco, 'x', bancoFalso(401).buscar), /Entre de novo/)
+})
+
+test('erro de digitação no fim do e-mail é corrigido', () => {
+  assert.equal(limparEmail(' Maria@Gamil.com '), 'maria@gmail.com')
+  assert.equal(limparEmail('maria@hotmial.com'), 'maria@hotmail.com')
+  assert.equal(limparEmail('maria@empresa.com.br'), 'maria@empresa.com.br')
+})
+
+test('quando o login não passa, o app diz o que falta', async () => {
+  const supabase = (painel: number, corpo = '{}') =>
+    (async (url: string) => new Response(corpo, { status: url.includes('/rpc/painel') ? painel : 400 })) as typeof fetch
+  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'x', supabase(404)), /Banco não preparado/)
+  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'x', supabase(401, '{"error_code":"email_not_confirmed"}')), /sem confirmação/)
+  await assert.rejects(entrarComoAdm(banco, 'adm@exemplo.com', 'x', supabase(401)), /não conferem/)
+  await assert.rejects(lerPainel(banco, 'x', bancoFalso(404).buscar), /Banco não preparado/)
 })
 
 test('o login do administrador vence e some ao sair', () => {

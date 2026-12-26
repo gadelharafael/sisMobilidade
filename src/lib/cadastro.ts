@@ -14,7 +14,26 @@ export const INTERVALO_ACESSO = 30 * 60_000
 
 // As mesmas regras do banco (supabase/cadastro.sql).
 export const limparNome = (texto: string) => texto.replace(/\s+/g, ' ').replace(/^[=+@ -]+/, '').trim().slice(0, 60)
-export const limparEmail = (texto: string) => texto.trim().toLowerCase()
+// Erros de digitação comuns no fim do e-mail (gamil.com no lugar de gmail.com): corrigidos sozinhos.
+const DOMINIOS_ERRADOS = new Map([
+  ['gamil.com', 'gmail.com'],
+  ['gmial.com', 'gmail.com'],
+  ['gmai.com', 'gmail.com'],
+  ['gmal.com', 'gmail.com'],
+  ['gnail.com', 'gmail.com'],
+  ['gmail.con', 'gmail.com'],
+  ['gmail.com.br', 'gmail.com'],
+  ['hotmial.com', 'hotmail.com'],
+  ['hotmal.com', 'hotmail.com'],
+  ['hotmail.con', 'hotmail.com'],
+  ['outlok.com', 'outlook.com'],
+  ['yahoo.con', 'yahoo.com'],
+])
+export const limparEmail = (texto: string) =>
+  texto
+    .trim()
+    .toLowerCase()
+    .replace(/@([^@]+)$/, (tudo, dominio: string) => (DOMINIOS_ERRADOS.has(dominio) ? `@${DOMINIOS_ERRADOS.get(dominio)}` : tudo))
 export const nomeValido = (texto: string) => limparNome(texto).length >= 2
 export const emailValido = (texto: string) => {
   const email = limparEmail(texto)
@@ -94,9 +113,20 @@ export async function registrarAcesso(
 export async function entrarComoAdm(banco: Banco, email: string, senha: string, buscar: typeof fetch = fetch): Promise<SessaoAdm> {
   const corpo = { email: limparEmail(email), password: senha }
   const resposta = await pedir(banco, '/auth/v1/token?grant_type=password', corpo, buscar)
-  if (!resposta.ok) throw new Error(resposta.status === 400 ? 'E-mail ou senha não conferem' : 'Não deu para entrar agora')
+  if (!resposta.ok) throw new Error(resposta.status === 400 ? await motivoDaRecusa(banco, resposta, buscar) : 'Não deu para entrar agora')
   const { access_token, expires_in } = (await resposta.json()) as { access_token: string; expires_in: number }
   return { token: access_token, expira: Date.now() + expires_in * 1000 }
+}
+
+const SEM_BANCO = 'Banco não preparado: rode o SQL'
+
+/** Por que o login não passou: banco sem preparo, e-mail sem confirmação ou dados que não batem. */
+async function motivoDaRecusa(banco: Banco, recusa: Response, buscar: typeof fetch) {
+  // Sem login, o painel responde 401 quando o SQL já foi rodado e 404 quando ainda não.
+  const painel = await pedir(banco, '/rest/v1/rpc/painel', {}, buscar)
+  if (painel.status === 404) return SEM_BANCO
+  const corpo = (await recusa.json().catch(() => null)) as { error_code?: string } | null
+  return corpo?.error_code === 'email_not_confirmed' ? 'E-mail sem confirmação no Supabase' : 'E-mail ou senha não conferem'
 }
 
 /** Totais e cadastros. O banco só entrega para quem está em `administradores`. */
@@ -104,6 +134,7 @@ export async function lerPainel(banco: Banco, token: string, buscar: typeof fetc
   const resposta = await pedir(banco, '/rest/v1/rpc/painel', {}, buscar, token)
   if (resposta.status === 401) throw new Error('Entre de novo')
   if (resposta.status === 403) throw new Error('Este usuário não é administrador')
+  if (resposta.status === 404) throw new Error(SEM_BANCO)
   if (!resposta.ok) throw new Error('Não deu para ler agora')
   return (await resposta.json()) as Painel
 }
