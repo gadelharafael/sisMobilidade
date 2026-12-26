@@ -1,11 +1,11 @@
-// Primeira tela de quem vai testar: nome e e-mail, com o aceite. Não mostra ninguém, só o total.
+// Primeira tela de quem vai testar: nome e e-mail, com o aceite. Não mostra ninguém nem os totais.
 import { useState, type FormEvent } from 'react'
 import { emailValido, limparEmail, limparNome, nomeValido, type Pessoa } from '../lib/cadastro.ts'
 import { Icone } from './Icone.tsx'
 
-type Props = { pessoas: number | null; aoEntrar: (pessoa: Pessoa) => void }
+type Props = { aoEntrar: (pessoa: Pessoa) => void; aoAbrirAdm: () => void }
 
-export function Entrada({ pessoas, aoEntrar }: Props) {
+export function Entrada({ aoEntrar, aoAbrirAdm }: Props) {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [aceito, setAceito] = useState(false)
@@ -39,7 +39,9 @@ export function Entrada({ pessoas, aoEntrar }: Props) {
           <Icone nome="play_arrow" /> Entrar
         </button>
         <p className="nota">Só o criador vê. Saúde não é enviada.</p>
-        {pessoas ? <p className="nota">{pessoas === 1 ? '1 pessoa já testou' : `${pessoas} pessoas já testaram`}</p> : null}
+        <button type="button" className="ligacao" onClick={aoAbrirAdm}>
+          Administrador
+        </button>
       </form>
     </main>
   )

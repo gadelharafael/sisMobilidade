@@ -3,3 +3,4 @@ dist/
 .claude/
 public/mediapipe/
 *.log
+.env*.local

@@ -61,14 +61,26 @@ Base: [yoga na dor lombar, revisão Cochrane 2022](https://www.cochrane.org/CD01
 
 ## Cadastro de quem testa
 
-Na primeira vez, o app pede nome e e-mail (com aceite) e mostra no topo só os totais: quantas pessoas e quantos acessos. Voltar depois de 30 minutos conta como outro acesso. Treinos, dor e imagem continuam só no aparelho.
+Na primeira vez, o app pede nome e e-mail (com aceite). Cada e-mail é um cadastro só: entrar de novo, até em outro aparelho, soma um acesso em vez de duplicar. Voltar depois de 30 minutos também conta como outro acesso. Treinos, dor e imagem continuam só no aparelho.
+
+O botão da conta, no topo, mostra quem está no aparelho e tem o **Sair**. Os totais e a lista de cadastros aparecem **só para o administrador**: botão da conta (ou a tela de entrada) → **Administrador** → e-mail e senha.
 
 Para ligar ou refazer, no [Supabase](https://supabase.com/dashboard):
 
 1. Crie um projeto, abra o **SQL Editor**, cole `supabase/cadastro.sql` e clique em **Run**.
 2. Ponha o endereço do projeto e a chave **publicável** em `src/dados/cadastro.ts` e publique. A chave secreta nunca vai para o código.
+3. Crie o usuário administrador em **Authentication → Users → Add user → Create new user**, com senha e **Auto Confirm User** marcado.
+4. No **SQL Editor**, dê a ele o papel de administrador (troque o e-mail):
 
-As pessoas aparecem no **Table Editor**, em `pessoas`; os números por dia, em `estatisticas_por_dia`. Visitantes não leem nem apagam nada: só chamam as funções `registrar_acesso` e `contadores`. Quem pedir para sair é apagado com o comando no fim do SQL. No plano grátis, o projeto pode ser pausado depois de 7 dias com pouco uso ([como reativar](https://supabase.com/docs/guides/platform/free-project-pausing)); enquanto isso o app abre normalmente, sem contar.
+   ```sql
+   insert into public.administradores (usuario_id)
+   select id from auth.users where email = 'seu-email@exemplo.com'
+   on conflict do nothing;
+   ```
+
+5. Em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up**: ninguém mais cria usuário.
+
+No Supabase, as pessoas também aparecem no **Table Editor**, em `pessoas`; os números por dia, em `estatisticas_por_dia`. Visitantes não leem nem apagam nada: só chamam a função `registrar_acesso`, que não devolve dados. A função `painel` só responde a quem está em `administradores`. Quem pedir para sair é apagado com o comando no fim do SQL. No plano grátis, o projeto pode ser pausado depois de 7 dias com pouco uso ([como reativar](https://supabase.com/docs/guides/platform/free-project-pausing)); enquanto isso o app abre normalmente, sem contar.
 
 ## Telas
 

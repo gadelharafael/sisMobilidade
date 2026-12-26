@@ -1,11 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Icone, type NomeIcone } from './componentes/Icone.tsx'
+import { Conta } from './componentes/Conta.tsx'
 import { Entrada } from './componentes/Entrada.tsx'
 import { alertaDe, Triagem } from './componentes/Triagem.tsx'
 import { BANCO } from './dados/cadastro.ts'
 import { lerDados, useDados } from './lib/armazenamento.ts'
-import { lerContadores, lerPessoa, registrarAcesso, salvarPessoa, type Contadores } from './lib/cadastro.ts'
-import { alternarVoz } from './lib/voz.ts'
+import {
+  lerPainel,
+  lerPessoa,
+  lerSessaoAdm,
+  registrarAcesso,
+  salvarPessoa,
+  salvarSessaoAdm,
+  type Painel,
+  type SessaoAdm,
+} from './lib/cadastro.ts'
+import { alternarVoz, calar } from './lib/voz.ts'
 import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Exercicios } from './paginas/Exercicios.tsx'
@@ -38,12 +48,14 @@ export function App() {
   const { triagem, voz } = useDados()
   const alerta = triagem ? alertaDe(triagem.sinais) : null
   const [pessoa, setPessoa] = useState(() => (comCadastro ? lerPessoa() : null))
-  const [contadores, setContadores] = useState<Contadores | null>(null)
+  const [adm, setAdm] = useState<SessaoAdm | null>(() => (comCadastro ? lerSessaoAdm() : null))
+  const [painel, setPainel] = useState<Painel | null>(null)
+  const [avisoAdm, setAvisoAdm] = useState('')
+  const [conta, setConta] = useState(false)
 
   useEffect(() => {
-    if (!comCadastro) return
-    const acessar = () =>
-      (pessoa ? registrarAcesso(BANCO, pessoa) : lerContadores(BANCO)).then(setContadores).catch(() => {})
+    if (!comCadastro || !pessoa) return
+    const acessar = () => registrarAcesso(BANCO, pessoa).catch(() => {})
     acessar()
     // No celular a aba fica aberta: voltar a ela depois de um tempo também é um acesso.
     const voltou = () => {
@@ -53,6 +65,54 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', voltou)
   }, [pessoa])
 
+  // Os totais e a lista só vêm para o administrador com login; o banco confere.
+  const atualizarPainel = useCallback(() => {
+    if (!adm) return
+    setAvisoAdm('')
+    lerPainel(BANCO, adm.token)
+      .then(setPainel)
+      .catch((erro: Error) => {
+        setPainel(null)
+        setAvisoAdm(erro instanceof TypeError ? 'Sem conexão' : erro.message)
+      })
+  }, [adm])
+  useEffect(atualizarPainel, [atualizarPainel])
+
+  const entrarAdm = (sessao: SessaoAdm) => {
+    salvarSessaoAdm(sessao)
+    setAdm(sessao)
+  }
+  const sairAdm = () => {
+    salvarSessaoAdm(null)
+    setAdm(null)
+    setPainel(null)
+  }
+  const sair = () => {
+    calar()
+    sairAdm()
+    salvarPessoa(null)
+    setPessoa(null)
+    setConta(false)
+  }
+  const abrirConta = () => {
+    // O login do administrador vale uma hora: vencido, volta a pedir a senha.
+    if (adm && adm.expira <= Date.now()) sairAdm()
+    else atualizarPainel()
+    setConta(true)
+  }
+  const janelaConta = conta ? (
+    <Conta
+      pessoa={pessoa}
+      adm={adm}
+      painel={painel}
+      aviso={avisoAdm}
+      aoEntrarAdm={entrarAdm}
+      aoAtualizar={atualizarPainel}
+      aoSair={sair}
+      aoFechar={() => setConta(false)}
+    />
+  ) : null
+
   useEffect(() => {
     const mudou = () => setAba(abaDaUrl())
     addEventListener('hashchange', mudou)
@@ -61,13 +121,16 @@ export function App() {
 
   if (comCadastro && !pessoa) {
     return (
-      <Entrada
-        pessoas={contadores?.pessoas ?? null}
-        aoEntrar={(nova) => {
-          salvarPessoa(nova)
-          setPessoa(nova)
-        }}
-      />
+      <>
+        <Entrada
+          aoEntrar={(nova) => {
+            salvarPessoa(nova)
+            setPessoa(nova)
+          }}
+          aoAbrirAdm={() => setConta(true)}
+        />
+        {janelaConta}
+      </>
     )
   }
 
@@ -83,9 +146,9 @@ export function App() {
             <span>sis</span>Mobilidade
           </h1>
           <p>Direita e esquerda, lado a lado</p>
-          {contadores ? (
+          {painel ? (
             <small className="contador">
-              {contar(contadores.pessoas, 'pessoa', 'pessoas')} · {contar(contadores.acessos, 'acesso', 'acessos')}
+              {contar(painel.pessoas, 'pessoa', 'pessoas')} · {contar(painel.acessos, 'acesso', 'acessos')}
             </small>
           ) : null}
         </div>
@@ -99,6 +162,11 @@ export function App() {
         ))}
       </nav>
       <div className="botoes">
+        {comCadastro ? (
+          <button className="botao-icone" onClick={abrirConta} aria-label="Sua conta e sair" title="Sua conta">
+            <Icone nome="account_circle" />
+          </button>
+        ) : null}
         <button className="botao-icone" onClick={alternarVoz} aria-label={voz ? 'Desligar a voz' : 'Ligar a voz'} title={voz ? 'Voz ligada' : 'Voz desligada'}>
           <Icone nome={voz ? 'volume_up' : 'volume_off'} />
         </button>
@@ -123,6 +191,7 @@ export function App() {
       </main>
 
       <Triagem aberta={triagemAberta} aoFechar={() => setTriagemAberta(false)} />
+      {janelaConta}
     </div>
   )
 }
