@@ -6,7 +6,8 @@ import { Icone, type NomeIcone } from './Icone.tsx'
 export type Faixa = { texto: string; tom: 'guia' | 'alerta' | 'ok'; icone: NomeIcone }
 
 type Props = {
-  videoRef: RefObject<HTMLVideoElement | null>
+  /** Encaixa aqui o vídeo da câmera. */
+  hospedar: (no: HTMLElement | null) => void
   canvasRef: RefObject<HTMLCanvasElement | null>
   status: StatusCamera
   erro: string
@@ -27,12 +28,12 @@ type Props = {
 }
 
 /** Câmera espelhada, sempre inteira (sem corte), com a instrução e a grade do simetrógrafo por cima. */
-export function Palco({ videoRef, canvasRef, status, erro, convite, faixa, preparando, passo, demo, aoLigar, opcoes, espelhar = true, children }: Props) {
+export function Palco({ hospedar, canvasRef, status, erro, convite, faixa, preparando, passo, demo, aoLigar, opcoes, espelhar = true, children }: Props) {
   const ligada = status === 'ligada'
   const aviso: Faixa = preparando ? { tom: 'guia', icone: 'timer', texto: 'Preparando a IA…' } : faixa
   return (
     <section className={espelhar ? 'palco' : 'palco palco--direto'} aria-label="Câmera">
-      <video ref={videoRef} playsInline muted />
+      <div className="hospedeiro" ref={hospedar} />
       <canvas ref={canvasRef} hidden={!ligada} />
       <div className="simetrografo" aria-hidden="true" />
       <p className={`faixa faixa--${aviso.tom}`} role="status" aria-live="polite">

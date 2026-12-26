@@ -69,7 +69,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
     }
   }
 
-  const { videoRef, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber, { quadrosPorSegundo: () => 8 })
+  const { hospedar, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber, { quadrosPorSegundo: () => 8 })
 
   useEffect(() => {
     if (comCamera) void ligar()
@@ -187,7 +187,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
         <>
           {personal ? (
             <div className={acompanhando ? 'personal' : 'personal personal--ensinando'}>
-              <video ref={videoRef} playsInline muted />
+              <div className="hospedeiro" ref={hospedar} />
               <canvas ref={canvasRef} />
               <p className={`aviso-personal aviso-personal--${situacao}`} role="status" aria-live="polite">
                 <Icone nome={ICONES[situacao]} tamanho={22} />

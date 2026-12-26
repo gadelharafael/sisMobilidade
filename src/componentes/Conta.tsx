@@ -121,6 +121,9 @@ export function Conta({ pessoa, adm, painel, aviso, aoEntrarAdm, aoAtualizar, ao
           <button type="button" className="ligacao" onClick={() => setPedindoLogin(true)}>
             Administrador
           </button>
+          <a className="ligacao" href="#diagnostico" onClick={aoFechar}>
+            Diagnóstico da câmera
+          </a>
         </div>
       ) : null}
     </Janela>

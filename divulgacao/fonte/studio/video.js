@@ -127,10 +127,10 @@ export function criarVideo({ telas, icone, qr }) {
   function temas(g, u) {
     titulo(g, '8 jeitos', 540, 325, { tam: 150 })
     titulo(g, 'de treinar', 540, 455, { tam: 150, lados: true })
-    escrever(g, 'Escolha o tema e o personal te guia', 540, 530, { tam: 46, peso: 800, alfa: entra(u, 0.3) })
+    escrever(g, 'Escolha o tema: a IA acompanha você', 540, 530, { tam: 46, peso: 800, alfa: entra(u, 0.3) })
     por(g, fone.inicio, 540, 1070 + (1 - entra(u, 0, 0.7)) * 800)
     selo(g, 'NOVO VISUAL', 190, 600, entra(u, 0.6))
-    escrever(g, 'Do treino lombar à corrida, tudo num lugar', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 0.9) })
+    escrever(g, 'Análise pela câmera, o nosso diferencial', 540, 1612, { tam: 40, peso: 800, cor: COR.ambarClaro, alfa: entra(u, 0.9) })
   }
 
   function monta(g, u) {

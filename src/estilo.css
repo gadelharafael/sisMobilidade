@@ -533,6 +533,11 @@ h3 {
   border-radius: var(--raio);
 }
 
+/* O vídeo da câmera é um só no app: a caixa que o recebe não ocupa espaço. */
+.hospedeiro {
+  display: contents;
+}
+
 /* "contain": a imagem aparece inteira, do jeito que o modelo a enxerga. */
 .palco video,
 .palco canvas {
@@ -1243,8 +1248,12 @@ h3 {
   inset: auto 30% 6px;
   width: 40%;
   height: 26%;
-  background: #040915;
   border-radius: 10px;
+}
+
+/* O fundo é só do vídeo: no desenho, que fica por cima, ele taparia a imagem da câmera. */
+.personal--ensinando video {
+  background: #040915;
 }
 
 .personal--ensinando .pip {
@@ -1258,17 +1267,14 @@ h3 {
   width: auto;
 }
 
-/* Sem imagem ainda, o aviso da câmera fica no lugar dela, sem cobrir o vídeo. */
-.personal--ensinando:has(.personal-vazio) video,
-.personal--ensinando:has(.personal-vazio) canvas {
-  opacity: 0;
-}
-
+/* Sem imagem ainda, o aviso da câmera fica por cima do lugar dela. Esconder o vídeo pode pará-lo no iPhone. */
 .personal--ensinando .personal-vazio {
   z-index: 4;
   inset: auto 6px 6px;
   height: 26%;
   gap: 4px;
+  background: #040915;
+  border-radius: 10px;
 }
 
 .personal--ensinando .personal-vazio .botao {
@@ -3545,11 +3551,6 @@ fieldset .opcoes {
 .tema .selo {
   width: 44px;
   height: 44px;
-}
-
-/* A análise com IA é o destaque entre os temas. */
-.tema--ia {
-  border-color: rgba(125, 211, 252, 0.6);
 }
 
 /* Onze cartões: o ícone ao lado do nome. */

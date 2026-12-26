@@ -4,6 +4,7 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { Pedido, Resposta } from './analisador.worker.ts'
 import Analisador from './analisador.worker.ts?worker'
+import { anotar } from '../lib/diario.ts'
 import type { Marco } from './geometria.ts'
 
 // Modelos oficiais do Google. O navegador baixa no primeiro uso e guarda em cache.
@@ -87,9 +88,6 @@ function abrirCanal() {
  */
 const noWebKit = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.vendor.startsWith('Apple')
 
-/** No celular da Apple a análise ocupa a própria tela: começa pelo modelo leve, que mal se sente. */
-export const variantePadrao = (): Variante => (noWebKit() && window.matchMedia('(pointer: coarse)').matches ? 'lite' : 'full')
-
 const suportaSeparar = () =>
   !noWebKit() && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function'
 
@@ -162,6 +160,7 @@ function carregarSeparado(variante: Variante): Promise<Modelo> {
 const promessas: Partial<Record<Variante, Promise<PoseLandmarker>>> = {}
 
 async function criarNaTela(variante: Variante) {
+  const inicio = performance.now()
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
   const arquivos = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`)
   const opcoes = (delegate: 'GPU' | 'CPU') => ({
@@ -169,10 +168,16 @@ async function criarNaTela(variante: Variante) {
     runningMode: 'VIDEO' as const,
     numPoses: 1,
   })
+  const pronta = (onde: string) => anotar(`IA carregada (${variante}, ${onde}) em ${((performance.now() - inicio) / 1000).toFixed(1)} s`)
   try {
-    return await PoseLandmarker.createFromOptions(arquivos, opcoes('GPU'))
-  } catch {
-    return await PoseLandmarker.createFromOptions(arquivos, opcoes('CPU'))
+    const marcador = await PoseLandmarker.createFromOptions(arquivos, opcoes('GPU'))
+    pronta('GPU')
+    return marcador
+  } catch (erro) {
+    anotar(`IA sem GPU: ${String(erro).slice(0, 120)}`)
+    const marcador = await PoseLandmarker.createFromOptions(arquivos, opcoes('CPU'))
+    pronta('CPU')
+    return marcador
   }
 }
 
@@ -192,7 +197,7 @@ async function carregarNaTela(variante: Variante): Promise<Modelo> {
 }
 
 /** Carrega uma vez só; o MediaPipe só é baixado quando a câmera é usada. */
-export async function carregarModelo(variante: Variante = variantePadrao()): Promise<Modelo> {
+export async function carregarModelo(variante: Variante = 'full'): Promise<Modelo> {
   if (falhas < 2 && suportaSeparar()) {
     try {
       return await carregarSeparado(variante)

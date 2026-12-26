@@ -74,7 +74,7 @@ export function PaginaAgachamento() {
     }
   }
 
-  const { videoRef, status, erro, preparando, ligar, desligarCamera } = usePoseCamera(aoReceber)
+  const { hospedar, status, erro, preparando, ligar, desligarCamera } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     estadoRef.current = novoAgachamento()
@@ -109,7 +109,7 @@ export function PaginaAgachamento() {
   return (
     <div className="tela-camera" data-camera={ligada ? 'ligada' : 'desligada'}>
       <Palco
-        videoRef={videoRef}
+        hospedar={hospedar}
         canvasRef={canvasRef}
         status={status}
         preparando={preparando}

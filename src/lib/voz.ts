@@ -5,7 +5,10 @@
 // pede as falas com hora marcada esse tanto antes e não deixa explicação longa passar do prazo.
 // Para as frases saírem inteiras, só um toque ou uma troca de tela corta a fala na hora: o resto
 // entra na vez, espera a frase acabar e, se ficar velho na espera, não é dito.
+// Com a câmera ligada o áudio mudo não toca: no iOS 27 a fala interrompe o som da página e leva
+// junto a imagem da câmera (bug 218815 do WebKit).
 import { atualizar, lerDados } from './armazenamento.ts'
+import { anotar } from './diario.ts'
 
 const noIphone = () => 'audioSession' in navigator || /iPhone|iPad|iPod/.test(navigator.userAgent)
 
@@ -24,6 +27,7 @@ const REGRAS: Record<Tipo, { espera: number; peso: number }> = {
 }
 
 let silencio: HTMLAudioElement | null = null
+let camera = false
 let soltura: ReturnType<typeof setTimeout> | undefined
 let agendada: ReturnType<typeof setTimeout> | undefined
 // A referência guardada também impede que o navegador descarte a fala no meio.
@@ -67,9 +71,10 @@ function sessaoDeAudio(tipo: 'playback' | 'auto') {
 }
 
 /** Enquanto há voz, um áudio mudo toca junto, para ela sair com o iPhone no silencioso.
- * Nem todo aparelho obedece, por isso a tela também avisa (AvisoSilencioso). */
+ * Nem todo aparelho obedece, e com a câmera ligada ele não toca: por isso a tela também avisa
+ * (AvisoSilencioso). */
 function manterSom() {
-  if (!noIphone()) return
+  if (!noIphone() || camera) return
   sessaoDeAudio('playback')
   if (!silencio) {
     silencio = new Audio(URL.createObjectURL(new Blob([wavSilencioso()], { type: 'audio/wav' })))
@@ -86,6 +91,12 @@ export function soltarSom() {
   if (!silencio) return
   silencio.pause()
   sessaoDeAudio('auto')
+}
+
+/** A câmera entrou ou saiu de uso: enquanto estiver ligada, o app não toca o áudio mudo. */
+export function cameraEmUso(ligada: boolean) {
+  camera = ligada
+  if (ligada) soltarSom()
 }
 
 if (typeof document !== 'undefined') {
@@ -146,6 +157,7 @@ function dizer(texto: string, aoComecar?: () => void) {
     const medida = pedido.inicio - pedidoEm
     // Uma demora enorme é tela apagada ou travada, não o ritmo do aparelho.
     if (medida < 2000) demora = Math.min(800, demora ? demora * 0.7 + medida * 0.3 : medida)
+    anotar(`fala: ${texto.slice(0, 40)}`)
     pedido.aoComecar.splice(0).forEach((avisar) => avisar())
   }
   const acabou = () => {
@@ -159,7 +171,10 @@ function dizer(texto: string, aoComecar?: () => void) {
     if (pedido.inicio && texto.length >= 12 && ritmo > 40 && ritmo < 200) porLetra = porLetra * 0.7 + ritmo * 0.3
     acabou()
   }
-  fala.onerror = acabou
+  fala.onerror = (e) => {
+    anotar(`fala interrompida: ${e?.error}`)
+    acabou()
+  }
   const soar = () => {
     agendada = undefined
     sintese.speak(fala)

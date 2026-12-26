@@ -375,7 +375,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
         <MapaDoPercurso trilha={trajeto.trilha} marcos={trajeto.marcos} aoVivo vazio={gps || 'Esperando o primeiro ponto…'} />
       ) : comCamera ? (
         <Palco
-          videoRef={camera.videoRef}
+          hospedar={camera.hospedar}
           canvasRef={tecnica.canvasRef}
           status={camera.status}
           preparando={camera.preparando}

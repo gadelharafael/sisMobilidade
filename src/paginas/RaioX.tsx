@@ -131,7 +131,7 @@ export function RaioX() {
     }
   }
 
-  const { videoRef, status, erro, fonte, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber)
+  const { videoRef, hospedar, status, erro, fonte, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     capturaRef.current = novaCaptura()
@@ -157,7 +157,7 @@ export function RaioX() {
   return (
     <div className="tela-camera tela-raiox-camera" data-camera={ligada ? 'ligada' : 'desligada'}>
       <Palco
-        videoRef={videoRef}
+        hospedar={hospedar}
         canvasRef={canvasRef}
         status={status}
         preparando={preparando}

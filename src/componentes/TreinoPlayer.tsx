@@ -126,7 +126,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   }
 
   // No descanso e no que não se avalia, a análise fica lenta, para o celular não esquentar.
-  const { videoRef, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber, {
+  const { hospedar, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber, {
     quadrosPorSegundo: () => (etapa?.tipo !== 'trabalho' || !avaliador ? 8 : window.matchMedia('(pointer: coarse)').matches ? 20 : 30),
   })
 
@@ -412,7 +412,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
             // Antes e entre os exercícios o vídeo que ensina fica grande; a câmera, embaixo.
             <div className={acompanhando ? 'personal' : 'personal personal--ensinando'}>
               {/* A imagem da câmera nunca é escondida enquanto ligada (bug do Safari). */}
-              <video ref={videoRef} playsInline muted />
+              <div className="hospedeiro" ref={hospedar} />
               <canvas ref={canvasRef} />
               <p className={`aviso-personal aviso-personal--${situacao}`} role="status" aria-live="polite">
                 <Icone nome={ICONES[situacao]} tamanho={22} />

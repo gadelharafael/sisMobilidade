@@ -22,12 +22,13 @@ import { PaginaAgachamento } from './paginas/Agachamento.tsx'
 import { Analise } from './paginas/Analise.tsx'
 import { Area } from './paginas/Area.tsx'
 import { Avaliacao } from './paginas/Avaliacao.tsx'
+import { Diagnostico } from './paginas/Diagnostico.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Inicio } from './paginas/Inicio.tsx'
 
 const TEMAS: Tipo[] = ['lombar', 'calistenia', 'yoga', 'academia', 'respiracao', 'corrida', 'bike']
 /** `exercicios` abre a lombar direto nos exercícios (é para onde a simetria manda). */
-const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'analise', 'agachamento', 'simetria', 'raiox', 'evolucao'] as const
+const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'analise', 'agachamento', 'simetria', 'raiox', 'evolucao', 'diagnostico'] as const
 export type Rota = (typeof ROTAS)[number]
 
 type Aba = 'inicio' | 'analise' | 'evolucao'
@@ -197,6 +198,7 @@ export function App() {
         {rota === 'simetria' ? <Avaliacao key="simetria" irPara={irPara} /> : null}
         {rota === 'raiox' ? <Avaliacao key="raiox" irPara={irPara} inicial="raiox" /> : null}
         {rota === 'evolucao' ? <Evolucao irPara={irPara} /> : null}
+        {rota === 'diagnostico' ? <Diagnostico /> : null}
       </main>
 
       {!perfil && !adiou ? <DadosDoCorpo aoFechar={() => setAdiou(true)} /> : null}

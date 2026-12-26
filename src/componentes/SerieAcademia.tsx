@@ -358,7 +358,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
     <div className="tela-camera tela-serie" data-camera={ligada ? 'ligada' : 'desligada'}>
       {topo}
       <Palco
-        videoRef={camera.videoRef}
+        hospedar={camera.hospedar}
         canvasRef={canvasRef}
         status={status}
         preparando={camera.preparando}

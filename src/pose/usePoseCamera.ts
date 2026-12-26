@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { abrirCamera, desligarCamera as fecharCamera } from './camera.ts'
+import { anotar } from '../lib/diario.ts'
+import { cameraEmUso } from '../lib/voz.ts'
+import { abrirCamera, desligarCamera as fecharCamera, videoDaCamera } from './camera.ts'
 import type { Marco } from './geometria.ts'
-import { carregarModelo, variantePadrao, type Analise, type Modelo, type Variante } from './modelo.ts'
+import { carregarModelo, type Analise, type Modelo, type Variante } from './modelo.ts'
 
 export type Quadro = {
   /** Relógio do movimento em ms: o da tela, ou o tempo do vídeo quando é um arquivo. */
@@ -46,11 +48,16 @@ function mensagemDaCamera(erro: unknown) {
 /**
  * Liga a câmera, roda o modelo e entrega os marcos. Para não travar no celular, analisa fora da
  * tela principal (um quadro por vez), limita as análises por segundo, troca para o modelo leve se
- * estiver lento e religa se o vídeo congelar.
+ * estiver lento, retoma o vídeo que o iPhone pausar e religa se a imagem parar.
  * O elemento de vídeo nunca deve ser escondido com a câmera ligada (bug do Safari no iPhone).
  */
 export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opcoes) {
-  const videoRef = useRef<HTMLVideoElement>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  /** Onde a tela quer a imagem: o vídeo, que é um só no app, é encaixado ali. */
+  const hospedar = useCallback((no: HTMLElement | null) => {
+    videoRef.current = no ? videoDaCamera() : null
+    no?.appendChild(videoDaCamera())
+  }, [])
   const [status, setStatus] = useState<StatusCamera>('desligada')
   const [erro, setErro] = useState('')
   const [fonte, setFonte] = useState<Fonte['tipo']>('frontal')
@@ -61,6 +68,13 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   const aoTerminarRef = useRef(opcoes?.aoTerminar)
   const sessaoRef = useRef(0)
   const encerrarRef = useRef<(() => void) | null>(null)
+  /** Esta tela avisou a voz de que a câmera está em uso. */
+  const emUsoRef = useRef(false)
+  const marcarUso = useCallback((ligada: boolean) => {
+    if (emUsoRef.current === ligada) return
+    emUsoRef.current = ligada
+    cameraEmUso(ligada)
+  }, [])
   const religarRef = useRef<(tentativa: number, origem: Fonte) => void>(() => {})
 
   useEffect(() => {
@@ -73,7 +87,8 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
     sessaoRef.current++
     encerrarRef.current?.()
     encerrarRef.current = null
-  }, [])
+    marcarUso(false)
+  }, [marcarUso])
 
   /** Para a análise. A câmera fica aberta por um tempo, para a próxima tela não pedir de novo. */
   const parar = useCallback(() => {
@@ -96,6 +111,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       const sessao = sessaoRef.current
       const falhar = (mensagem: string) => {
         if (sessao !== sessaoRef.current) return
+        marcarUso(false)
         setErro(mensagem)
         setStatus('erro')
       }
@@ -107,6 +123,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       }
       setAnalisou(false)
       setStatus('carregando')
+      marcarUso(true)
 
       // O modelo começa a carregar enquanto o navegador pede a permissão da câmera.
       const modeloPromessa = carregarModelo()
@@ -147,12 +164,15 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       let ultimoSinal = performance.now()
       let ultimaAnalise = 0
       let ultimoTempo = -1
-      let variante: Variante = variantePadrao()
+      let variante: Variante = 'full'
       let custoTotal = 0
       // As primeiras análises preparam o aparelho e são bem mais lentas: não entram na média.
       let analises = -3
-      // Analisando na própria tela do celular, 12 por segundo bastam para contar e sobram para os botões.
-      let teto = !modelo.separado && noCelular() ? 12 : Infinity
+      let teto = Infinity
+      // Para o diário: o que a IA fez desde a última anotação.
+      let feitas = 0
+      let comCorpo = 0
+      let gasto = 0
       let ocupado = false
       let respondeu = false
       let acabou = false
@@ -161,10 +181,24 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       const endereco = arquivo ? URL.createObjectURL(arquivo) : null
 
       const aoVoltar = () => {
+        anotar(`app ${document.visibilityState}`)
         if (document.visibilityState !== 'visible') return
         ultimoSinal = performance.now()
         video.play().catch(() => {})
       }
+      // O iPhone pausa o vídeo quando o app fala (bug 218815 do WebKit) ou outro som começa: volta na hora.
+      const retomar = () => {
+        if (!vivo || video.ended) return
+        anotar('vídeo pausado pelo aparelho')
+        for (const depois of [0, 500]) {
+          window.setTimeout(() => {
+            if (vivo && video.paused && !video.ended) video.play().catch((e: Error) => anotar(`não retomou: ${e.name}`))
+          }, depois)
+        }
+      }
+      const trilha = fluxo?.getVideoTracks()[0]
+      const registrar = (e: Event) => anotar(`câmera: ${e.type}`)
+      for (const tipo of ['mute', 'unmute', 'ended']) trilha?.addEventListener(tipo, registrar)
 
       encerrarRef.current = () => {
         vivo = false
@@ -172,6 +206,8 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         else cancelAnimationFrame(pedido)
         clearInterval(vigia)
         document.removeEventListener('visibilitychange', aoVoltar)
+        video.removeEventListener('pause', retomar)
+        for (const tipo of ['mute', 'unmute', 'ended']) trilha?.removeEventListener(tipo, registrar)
         soltarFluxo()
         video.srcObject = null
         if (endereco) {
@@ -194,12 +230,17 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       }
       try {
         await video.play()
-      } catch {
+      } catch (e) {
+        // A tela já saiu: o vídeo agora pode ser de outra, que não se mexe.
+        if (!vivo) return
+        anotar(`o vídeo não abriu: ${(e as Error).name}`)
         if (!arquivo) fecharCamera()
         falhar(arquivo ? 'Não abri este vídeo' : 'O vídeo não abriu')
         return
       }
       if (!vivo) return
+      video.addEventListener('pause', retomar)
+      anotar(`vídeo tocando ${video.videoWidth}x${video.videoHeight}`)
       setStatus('ligada')
       // Mantém a tela do celular acesa durante o exercício.
       navigator.wakeLock?.request('screen').then(
@@ -242,7 +283,8 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         let saida: Analise | null
         try {
           saida = await modelo.analisar(video, agora)
-        } catch {
+        } catch (erro) {
+          anotar(`IA falhou: ${String(erro).slice(0, 160)}`)
           // A análise separada falhou: tenta outra vez, e por último na própria tela.
           const outro = modelo.separado && vivo ? await carregarModelo(variante).catch(() => null) : null
           if (outro) modelo = outro
@@ -259,7 +301,11 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
           if (!respondeu) {
             respondeu = true
             setAnalisou(true)
+            anotar(`IA respondeu (${Math.round(saida.custo)} ms)`)
           }
+          feitas++
+          gasto += saida.custo
+          if (saida.marcos) comCorpo++
           medir(saida.custo)
           aoReceberRef.current({ ...quadro, marcos: saida.marcos })
         }
@@ -292,8 +338,17 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       document.addEventListener('visibilitychange', aoVoltar)
       if (!fluxo) return
       let ronda = performance.now()
+      let mudaDesde = 0
+      let anotado = ronda
       vigia = window.setInterval(() => {
         const agora = performance.now()
+        // Só conta como tentativa seguida a falha que vem logo depois de ligar.
+        const proxima = agora - partida > 30_000 ? 1 : tentativa + 1
+        if (agora - anotado >= 5000) {
+          anotado = agora
+          anotar(`IA ${feitas} análises, ${comCorpo} com corpo, ${feitas ? Math.round(gasto / feitas) : 0} ms; vídeo ${video.paused ? 'pausado' : 'tocando'}`)
+          feitas = comCorpo = gasto = 0
+        }
         // Se a própria ronda atrasou, quem parou foi a tela (a análise no primeiro uso), não a câmera.
         const telaPresa = agora - ronda > 4000
         ronda = agora
@@ -302,10 +357,13 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
           return
         }
         const parado = agora - ultimoSinal
-        if (fluxo.getVideoTracks()[0]?.readyState === 'ended' || parado > 7000) {
+        mudaDesde = trilha?.muted ? mudaDesde || agora : 0
+        const muda = mudaDesde > 0 && agora - mudaDesde > 2500
+        if (trilha?.readyState === 'ended' || muda || parado > 7000) {
+          anotar(`religando: ${muda ? 'câmera muda' : parado > 7000 ? 'sem imagem' : 'câmera encerrada'}`)
           // A imagem travada não é reaproveitada: religar pede a câmera de novo.
           fecharCamera()
-          if (tentativa < 2) religarRef.current(tentativa + 1, origem)
+          if (proxima <= 2) religarRef.current(proxima, origem)
           else {
             encerrarRef.current?.()
             falhar('A câmera travou. Religue')
@@ -313,7 +371,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         } else if (parado > 3000) video.play().catch(() => {})
       }, 1500)
     },
-    [soltar],
+    [soltar, marcarUso],
   )
 
   useEffect(() => {
@@ -322,5 +380,5 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
 
   const ligar = useCallback((origem: Fonte = { tipo: 'frontal' }) => abrir(0, origem), [abrir])
 
-  return { videoRef, status, erro, fonte, preparando: status === 'ligada' && !analisou, ligar, parar, desligarCamera }
+  return { videoRef, hospedar, status, erro, fonte, preparando: status === 'ligada' && !analisou, ligar, parar, desligarCamera }
 }

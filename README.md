@@ -15,9 +15,17 @@ Requer Node 24. No primeiro uso da câmera o navegador baixa o modelo de movimen
 
 ## Início
 
-Oito temas: **Lombar**, **Calistenia**, **Yoga**, **Academia**, **Respiração**, **Corrida**, **Bike** e **Análise IA**. Embaixo ficam as abas Treinos, Análise IA e Evolução.
+Oito temas, com a **Análise IA** (o diferencial do app) em primeiro lugar e em destaque, seguida de **Calistenia**, **Yoga**, **Academia**, **Respiração**, **Corrida**, **Bike** e **Lombar**. Embaixo ficam as abas Treinos, Análise IA e Evolução.
 
 Na primeira vez o app pede idade, peso e altura (dá para mudar no botão com esses dados, no início). Eles ficam só no aparelho e não vão para o cadastro.
+
+## Análise IA
+
+Um exercício de cada vez: agachamento, simetria (direita e esquerda), raio-X da postura, academia, calistenia, yoga, coluna, aquecimento, respiração, passada e pedalada.
+
+## Raio-X da postura
+
+Em Análise IA. A câmera conta 3, 2, 1 e fotografa de frente; depois de lado. O app mede cabeça, ombros, quadris, tronco e joelhos, dá uma nota de 0 a 10, mostra o que corrigir, indica três exercícios com vídeo, compara com o raio-X anterior e monta uma imagem para compartilhar. As fotos não são guardadas, só os números. Os limites são referência do app, não medida clínica, e ainda não foram conferidos com um profissional.
 
 ## Treinos montados
 
@@ -48,7 +56,9 @@ Em todo treino e toda análise, o vídeo ensina, a voz conta, corrige e incentiv
 - Sem avaliação (respiração, alongamentos, abdominal, degrau, caminhada), acompanha pelo tempo.
 - O modelo não vê a curvatura da coluna.
 
-No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 no descanso). Se o aparelho não der conta, troca para o modelo leve; se o vídeo congelar, religa sozinho.
+No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 no descanso). Se o aparelho não der conta, troca para o modelo leve. O vídeo que o aparelho pausa (o iPhone faz isso quando o app fala) volta na hora, e a câmera que fica muda ou sem imagem é religada sozinha.
+
+**Travou?** Abra o ícone da conta → **Diagnóstico da câmera** (ou o endereço terminado em `#diagnostico`) e toque em **Copiar tudo**: é o que aconteceu com a câmera, a voz e a IA naquele aparelho. Nada é enviado.
 
 ## Academia
 
@@ -79,14 +89,6 @@ Na rua, o caminho aparece no mapa enquanto você se move, com as marcas de quil�
 
 Na academia e na técnica de corrida e pedalada, **Alguém filma** usa a câmera de trás e **Analisar vídeo** abre uma gravação da galeria. A análise acontece no aparelho: o vídeo não é enviado.
 
-## Análise IA
-
-Um exercício de cada vez: agachamento, simetria (direita e esquerda), raio-X da postura, academia, calistenia, yoga, coluna, aquecimento, respiração, passada e pedalada.
-
-## Raio-X da postura
-
-Em Análise IA. A câmera conta 3, 2, 1 e fotografa de frente; depois de lado. O app mede cabeça, ombros, quadris, tronco e joelhos, dá uma nota de 0 a 10, mostra o que corrigir, indica três exercícios com vídeo, compara com o raio-X anterior e monta uma imagem para compartilhar. As fotos não são guardadas, só os números. Os limites são referência do app, não medida clínica, e ainda não foram conferidos com um profissional.
-
 ## Voz
 
 Tudo é falado em português: os avisos de tempo (30, 20 e 10 segundos), a contagem final (5 a 1 no exercício, 3 a 1 no descanso), as repetições, as correções e os incentivos. O botão de volume no topo liga e desliga.
@@ -99,6 +101,7 @@ No iPhone (Safari e Chrome usam o mesmo motor):
 
 - A primeira fala precisa sair de um toque; os botões de começar já fazem isso.
 - Para a voz sair também com o aparelho no silencioso, o app toca um áudio mudo junto. Isso pode pausar a música de outro app; o som é devolvido após 1 minuto sem fala, ao desligar a voz ou ao sair da tela. Nem todo iPhone obedece, por isso as telas com voz avisam para tirar do silencioso.
+- Com a câmera ligada o áudio mudo não toca: no iOS 27 a fala interrompe o som da página e levava junto a imagem da câmera ([bug 218815 do WebKit](https://bugs.webkit.org/show_bug.cgi?id=218815)). Para ouvir a voz durante o treino, deixe o iPhone fora do silencioso.
 
 Base: [código de voz do WebKit](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp) · [Audio Session API, MDN](https://github.com/mdn/content/blob/main/files/en-us/web/api/audiosession/type/index.md). O comportamento no silencioso vem de relatos de desenvolvedores, não de documentação da Apple.
 

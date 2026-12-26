@@ -159,7 +159,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
     }
   }
 
-  const { videoRef, status, erro, preparando, ligar, desligarCamera } = usePoseCamera(aoReceber)
+  const { hospedar, status, erro, preparando, ligar, desligarCamera } = usePoseCamera(aoReceber)
 
   const recomecar = () => {
     calar()
@@ -194,7 +194,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
   return (
     <div className="tela-camera tela-simetria" data-camera={ligada ? 'ligada' : 'desligada'}>
       <Palco
-        videoRef={videoRef}
+        hospedar={hospedar}
         canvasRef={canvasRef}
         status={status}
         preparando={preparando}

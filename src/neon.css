@@ -115,12 +115,36 @@ body {
     0 0 22px rgba(56, 189, 248, 0.34);
 }
 
-/* O botão que começa o treino do dia: uma luz dá a volta na borda. */
-.botao--comecar {
+/* O botão que começa o treino do dia e a Análise IA, o diferencial do app: uma luz dá a volta na borda. */
+.botao--comecar,
+.cartao.tema--ia {
   background:
     var(--grad) padding-box,
     conic-gradient(from var(--giro), rgba(186, 230, 253, 0.3) 0 62%, #fff 76%, rgba(186, 230, 253, 0.3) 90%) border-box;
   border: 2px solid transparent;
+}
+
+.cartao.tema--ia {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 8px 22px rgba(37, 99, 235, 0.55),
+    0 0 26px rgba(56, 189, 248, 0.5);
+}
+
+.tema--ia .selo {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 16px rgba(224, 242, 254, 0.55);
+}
+
+.tema--ia small {
+  color: #e0f2fe;
+}
+
+/* A aba da Análise IA fica acesa mesmo quando a tela é outra. */
+.aba[href='#analise']:not([aria-current='page']) .icone {
+  color: #7dd3fc;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.9));
 }
 
 .botao[aria-pressed='true'],
@@ -296,12 +320,13 @@ body {
 /* ---------- Movimento ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .botao--comecar {
+  .botao--comecar,
+  .tema--ia {
     animation: giro 3.6s linear infinite;
   }
 
-  /* Com um treino aberto por cima, a luz do botão para: redesenhá-la atrás do desfoque pesa. */
-  body:has(dialog[open]) .botao--comecar {
+  /* Com um treino aberto por cima, a luz para: redesenhá-la atrás do desfoque pesa. */
+  body:has(dialog[open]) :is(.botao--comecar, .tema--ia) {
     animation-play-state: paused;
   }
 

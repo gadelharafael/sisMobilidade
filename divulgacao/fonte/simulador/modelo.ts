@@ -10,6 +10,4 @@ const modelo = {
   },
 }
 
-export const variantePadrao = (): Variante => 'full'
-
 export const carregarModelo = (_variante?: Variante) => Promise.resolve(modelo as never)

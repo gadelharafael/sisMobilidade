@@ -112,7 +112,7 @@ export function TecnicaCardio({ modalidade, aoVoltar }: { modalidade: Modalidade
     <div className="tela-camera tela-serie" data-camera={tecnica.ligada ? 'ligada' : 'desligada'}>
       {topo}
       <Palco
-        videoRef={camera.videoRef}
+        hospedar={camera.hospedar}
         canvasRef={tecnica.canvasRef}
         status={camera.status}
         preparando={camera.preparando}

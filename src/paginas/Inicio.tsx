@@ -1,4 +1,4 @@
-// Início: os oito temas, na ordem pedida, e a semana.
+// Início: os oito temas e a semana. A Análise IA, o diferencial do app, vem primeiro e em destaque.
 import { useState } from 'react'
 import { DadosDoCorpo } from '../componentes/DadosDoCorpo.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
@@ -7,14 +7,14 @@ import { META_SEMANAL } from '../dados/treinos.ts'
 import { useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
 
 const TEMAS: { rota: string; nome: string; sub: string; icone: NomeIcone }[] = [
-  { rota: 'lombar', nome: 'Lombar', sub: 'Coluna e core', icone: 'orthopedics' },
+  { rota: 'analise', nome: 'Análise IA', sub: 'Técnica pela câmera', icone: 'motion_sensor_active' },
   { rota: 'calistenia', nome: 'Calistenia', sub: 'Força sem aparelho', icone: 'sports_gymnastics' },
   { rota: 'yoga', nome: 'Yoga', sub: 'Posturas suaves', icone: 'self_improvement' },
   { rota: 'academia', nome: 'Academia', sub: 'Fichas e aparelhos', icone: 'fitness_center' },
   { rota: 'respiracao', nome: 'Respiração', sub: 'Acalma e solta', icone: 'pulmonology' },
   { rota: 'corrida', nome: 'Corrida', sub: 'Esteira ou rua', icone: 'directions_run' },
   { rota: 'bike', nome: 'Bike', sub: 'Ergométrica ou rua', icone: 'directions_bike' },
-  { rota: 'analise', nome: 'Análise IA', sub: 'Técnica pela câmera', icone: 'motion_sensor_active' },
+  { rota: 'lombar', nome: 'Lombar', sub: 'Coluna e core', icone: 'orthopedics' },
 ]
 
 const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
