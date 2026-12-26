@@ -49,7 +49,7 @@ export function criarFolder({ telas, icone, qr }) {
         titulo(g, 'para você', 540, 270, { tam: 130, lados: true })
         escrever(g, 'Pela idade, peso e altura: 15, 30 ou 45 min', 540, 336, { tam: 38, peso: 700 })
         fila(g, [[telas.dados, 'Seus dados'], [telas.monta30, 'Treino completo', COR.verde], [telas.video, 'Vídeo de cada um']], 772, 318, [192, 540, 888], 1188)
-        pilulas(g, ['Leve, moderada ou forte', 'Narrado em português'], 1264, { tam: 34 })
+        pilulas(g, ['Você escolhe só o tempo', 'Narrado em português'], 1264, { tam: 34 })
       }),
     'folder-03-ia': () =>
       pagina((g) => {

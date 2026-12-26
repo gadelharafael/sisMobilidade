@@ -2,7 +2,7 @@
 
 Criei o sisMobilidade: um personal online que ensina cada exercício em vídeo, conta as repetições, corrige por voz e dá nota.
 
-🧩 NOVO: treino montado para você. Idade, peso e altura, mais 15, 30 ou 45 minutos na intensidade que escolher
+🧩 NOVO: treino montado para você. Idade, peso e altura, e você só escolhe o tempo: 15, 30 ou 45 minutos
 🗺️ NOVO: corrida e bike na rua com o percurso no mapa, tempo, distância e ritmo
 8️⃣ Oito temas: lombar, calistenia, yoga, academia, respiração, corrida, bike e análise com IA
 🏋️ 73 exercícios de academia, fichas prontas, descanso narrado e sugestão de carga

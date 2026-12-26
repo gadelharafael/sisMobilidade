@@ -142,7 +142,7 @@ export function criarVideo({ telas, icone, qr }) {
     const cy = 1062 + (1 - entra(u, 0, 0.7)) * 800
     por(g, [fone.dados, fone.monta15, fone.monta30, fone.monta45][fase], 540, cy, { escala: 0.97 + 0.03 * entra(u, inicio, 0.25) })
     selo(g, 'NOVIDADE', 188, 590, entra(u, 0.5))
-    pilulas(g, ['15, 30 ou 45 min', 'Leve, moderada ou forte'], 1606, { alfa: entra(u, 2.2), tam: 36 })
+    pilulas(g, ['15, 30 ou 45 min', 'Você escolhe só o tempo'], 1606, { alfa: entra(u, 2.2), tam: 36 })
   }
 
   function personal(g, t) {

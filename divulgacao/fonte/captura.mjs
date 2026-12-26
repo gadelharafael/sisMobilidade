@@ -430,7 +430,7 @@ try {
   if (quer('bike')) {
     await abrir('bike')
     await clicar('Prontos', '.secoes')
-    await clicar('Giro leve')
+    await clicar('Giro curto')
     await avaliar(`(async () => {
       window.__cena = 'bike'; __mover((t) => __ciclista(t))
       document.querySelector('.controles .botao--principal').click()
