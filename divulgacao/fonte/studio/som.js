@@ -1,5 +1,5 @@
 // Trilha original, sintetizada aqui: nada de música de terceiros, sem risco de bloqueio por direitos autorais.
-import { CORTES, DUR, ITENS_LOMBAR } from './video.js'
+import { CORTES, DUR, ITENS_LOMBAR, quando } from './video.js'
 
 const SR = 48000
 const hz = (nota) => 440 * 2 ** ((nota - 69) / 12)
@@ -69,7 +69,7 @@ export async function trilha() {
     return f
   }
 
-  const calma = (t) => t >= 28 && t < 36
+  const calma = (t) => t >= quando('emCasa', 39) && t < quando('emCasa', 44)
 
   // Colchão de acordes.
   for (let i = 0; i * 4 < DUR; i++) {
@@ -100,10 +100,10 @@ export async function trilha() {
       onda('triangle', hz(acorde[0] - 24), t + 0.25, 0.26, envelope(saida, t + 0.25, 0.3, 0.01, 0.2))
       onda('sine', hz(acorde[0] - 24), t + 0.25, 0.26, envelope(saida, t + 0.25, 0.25, 0.01, 0.2))
     }
-    if (batida && t >= 11) chiado(t + 0.25, 0.08, 'highpass', 7600, envelope(saida, t + 0.25, 0.13, 0.002, 0.05))
-    if (batida && t >= 20 && t % 2 === 1) chiado(t, 0.2, 'bandpass', 1900, envelope(saida, t, 0.2, 0.002, 0.14), 0.8)
+    if (batida && t >= quando('personal', 9)) chiado(t + 0.25, 0.08, 'highpass', 7600, envelope(saida, t + 0.25, 0.13, 0.002, 0.05))
+    if (batida && t >= quando('academia', 16) && t % 2 === 1) chiado(t, 0.2, 'bandpass', 1900, envelope(saida, t, 0.2, 0.002, 0.14), 0.8)
     // Arpejo com eco
-    if (t >= 11 || t < 4) {
+    if (t >= quando('personal', 9) || t < 4) {
       const passos = calma(t) ? [0] : [0, 0.25]
       for (const d of passos) {
         const n = acorde[Math.floor((t + d) * 4) % 4] + 12
@@ -135,14 +135,34 @@ export async function trilha() {
     g.connect(eco)
     onda('sine', freq, t, queda + 0.05, g)
   }
-  for (const t of [12.15, 12.65, 13.15]) bipe(t, 1568)
-  bipe(15.5, 330, 0.22, 0.2)
-  bipe(15.72, 262, 0.22, 0.25)
-  bipe(17.95, 988)
-  bipe(18.12, 1319)
-  ITENS_LOMBAR.forEach((t, i) => bipe(t + 0.1, hz(76 + i * 2)))
+  // Repetições contadas, correção e acerto no personal; série e carga na academia.
+  for (const t of [9.85, 10.3, 10.75]) bipe(quando('personal', t), 1568)
+  for (const t of [19.75, 20.35, 20.95]) bipe(quando('academia', t), 1568)
+  const alerta = (t) => {
+    bipe(t, 330, 0.22, 0.2)
+    bipe(t + 0.22, 262, 0.22, 0.25)
+  }
+  const acerto = (t) => {
+    bipe(t, 988)
+    bipe(t + 0.17, 1319)
+  }
+  alerta(quando('personal', 12.5))
+  acerto(quando('personal', 14.3))
+  acerto(quando('academia', 22.65))
+  // Quilômetro no GPS, as duas correções de técnica, o "gravando" e a nota.
+  bipe(quando('corrida', 26.15), 1175)
+  alerta(quando('corrida', 29.65))
+  alerta(quando('corrida', 30.85))
+  bipe(quando('filmar', 33.75), 1568, 0.18, 0.08)
+  acerto(quando('filmar', 36.1))
+  ITENS_LOMBAR.forEach((t, i) => bipe(quando('lombar', t + 0.1), hz(76 + i * 2)))
+  // Raio-X: a contagem, o clique da foto e a nota.
+  for (const t of [0.8, 1.35, 1.9]) bipe(quando('raiox', t), 880, 0.18, 0.09)
+  const clique = quando('raiox', 2.4)
+  for (const [atraso, freq] of [[0, 3200], [0.09, 2100]]) chiado(clique + atraso, 0.07, 'bandpass', freq, envelope(saida, clique + atraso, 0.5, 0.002, 0.05), 1.2)
+  acerto(quando('raiox', 3.1))
   // Respiração: um sopro que cresce e diminui.
-  for (const t of [28, 32]) {
+  for (const t of [quando('emCasa', 39.3)]) {
     const g = a.createGain()
     g.gain.setValueAtTime(0.0001, t)
     g.gain.linearRampToValueAtTime(0.055, t + 2)
@@ -151,7 +171,8 @@ export async function trilha() {
     chiado(t, 4, 'bandpass', 620, g, 0.7)
   }
   // Acorde final.
-  for (const n of [69, 72, 76, 81]) onda('sine', hz(n), 52, 4, envelope(saida, 52, 0.07, 0.02, 3.6))
+  const fim = quando('chamada', 53)
+  for (const n of [69, 72, 76, 81]) onda('sine', hz(n), fim, 4, envelope(saida, fim, 0.07, 0.02, 3.6))
 
   return a.startRendering()
 }

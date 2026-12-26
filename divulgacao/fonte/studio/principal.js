@@ -4,7 +4,7 @@ import { criarFolder } from './folder.js'
 import { trilha } from './som.js'
 import { montarMp4 } from './mp4.js'
 
-const NOMES = ['treino', 'musculo', 'yoga', 'respiracao', 'video', 'alongamento', 'personal', 'correcao', 'acerto', 'simetria', 'dor', 'triagem', 'historico', 'evolucao']
+const NOMES = ['treino', 'musculo', 'yoga', 'respiracao', 'video', 'alongamento', 'personal', 'correcao', 'acerto', 'simetria', 'dor', 'triagem', 'historico', 'evolucao', 'pernas', 'supino', 'descanso', 'corrida', 'passada', 'bike', 'filmar', 'tecnica', 'raiox', 'raiox-camera']
 
 const pronto = (async () => {
   await carregarFontes()
@@ -97,6 +97,6 @@ window.gravar = async () => {
   if (falha) throw falha
 
   const mp4 = montarMp4({ amostras: quadros, avcC, largura: W, altura: H }, { amostras: pacotes, asc, sr: 48000, canais: 2, taxa: 192000 })
-  await salvar('reels-sismobilidade-60s.mp4', mp4)
+  await salvar('reels-sismobilidade-60s-v2.mp4', mp4)
   return { quadros: quadros.length, audio: pacotes.length, mb: +(mp4.size / 1e6).toFixed(1), pico: +pico.toFixed(2), reordenado: quadros.some((q, i) => q.ordem !== i), segundos: Math.round((performance.now() - inicio) / 1000) }
 }

@@ -1,0 +1,25 @@
+🤖 Uma IA analisando seu corpo ao vivo, pela câmera do celular. Agora na academia, na corrida e na bike.
+
+Criei o sisMobilidade: ele mapeia 33 pontos do corpo, conta as repetições, corrige por voz e dá nota.
+
+🩻 NOVO: Raio-X da postura. Uma foto de frente e outra de lado: nota, ângulos, o que corrigir e exercícios em vídeo
+🏋️ Personal online: 73 exercícios de academia e fichas prontas, com descanso narrado e sugestão de carga
+🏃 Corrida e 🚴 bike: treinos por voz, GPS na rua e avaliação da técnica
+🎥 Alguém filma (ou você escolhe um vídeo gravado) e a IA analisa no próprio celular
+💪 Calistenia e força, 🧘 yoga, alongamento e 🌬️ respiração
+🛡️ Cuidado com a lombar: pergunta a sua dor antes do treino e, se estiver forte, entra o treino leve
+📈 Simetria, dor e treinos no mesmo lugar, com planilha para o fisio
+
+Grátis, direto no navegador, com um cadastro rápido de nome e e-mail. Sua imagem não sai do celular.
+
+👉 Testa e me conta:
+1. A câmera contou certo?
+2. A correção fez sentido?
+3. O que ficou confuso?
+
+Responde nos comentários ou me chama no direct.
+🔗 Link na bio: gadelharafael.github.io/sisMobilidade
+
+⚠️ Não substitui avaliação médica, de fisioterapeuta ou de profissional de educação física.
+
+#academia #corrida #ciclismo #calistenia #yoga #dorlombar #inteligenciaartificial
