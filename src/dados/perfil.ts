@@ -11,13 +11,10 @@ export type Perfil = {
   email?: string
 }
 
+/** Degraus de esforço; os três aparecem nos trechos de corrida e bike. */
 export type Intensidade = 'leve' | 'moderada' | 'forte'
-
-export const INTENSIDADES: { id: Intensidade; nome: string; sinal: string }[] = [
-  { id: 'leve', nome: 'Leve', sinal: 'Dá para conversar' },
-  { id: 'moderada', nome: 'Moderada', sinal: 'Só frases curtas' },
-  { id: 'forte', nome: 'Forte', sinal: 'Poucas palavras' },
-]
+/** A dos treinos montados: não há escolha na tela, sai da idade e do peso. */
+export type IntensidadeDoTreino = Exclude<Intensidade, 'forte'>
 
 const numero = (texto: string) => Number(texto.trim().replace(',', '.'))
 
@@ -39,8 +36,7 @@ export const imc = ({ peso, altura }: Perfil) => peso / (altura / 100) ** 2
 /** Idade ou peso que pedem poupar as articulações: sem movimento explosivo e com mais descanso. */
 export const poupar = (p: Perfil) => p.idade >= 60 || imc(p) >= 30
 
-/** A que o app marca sozinho; a forte fica para quem escolher. */
-export const intensidadeIndicada = (p: Perfil): Intensidade => (p.idade >= 65 || imc(p) >= 35 ? 'leve' : 'moderada')
+export const intensidadeIndicada = (p: Perfil): IntensidadeDoTreino => (p.idade >= 65 || imc(p) >= 35 ? 'leve' : 'moderada')
 
 /** Frequência cardíaca máxima estimada pela idade (Tanaka, 2001). */
 export const fcMaxima = (idade: number) => Math.round(208 - 0.7 * idade)

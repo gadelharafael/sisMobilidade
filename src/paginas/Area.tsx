@@ -1,4 +1,4 @@
-// Um tema de treino: escolha o tempo e a intensidade e o app monta o treino completo pelo perfil
+// Um tema de treino: escolha o tempo e o app monta o treino completo pelo perfil
 // (idade, peso e altura). Cada tema também guarda o que já vem pronto. A lombar é protegida pela
 // escolha dos exercícios, sem perguntar nada.
 import { useState } from 'react'
@@ -32,7 +32,7 @@ import {
   type Tipo,
 } from '../dados/gerador.ts'
 import { demoDe } from '../dados/movimentosAcademia.ts'
-import { calorias, INTENSIDADES, intensidadeIndicada, poupar, zonaCardiaca, type Intensidade } from '../dados/perfil.ts'
+import { calorias, intensidadeIndicada, poupar, zonaCardiaca } from '../dados/perfil.ts'
 import { TECNICAS } from '../dados/respiracao.ts'
 import { exercicio, minutosDoBloco, montarSessao, segundosDe, type Bloco, type IdBloco } from '../dados/treinos.ts'
 import { atualizar, useDados } from '../lib/armazenamento.ts'
@@ -142,7 +142,6 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
   const { perfil, personal } = useDados()
   const [secao, setSecao] = useState<Secao>(secaoInicial)
   const [minutos, setMinutos] = useState<Duracao>(30)
-  const [escolhida, setEscolhida] = useState<Intensidade | null>(null)
   const [foco, setFoco] = useState('corpo')
   const [grupo, setGrupo] = useState<Grupo>(GRUPOS[0].id)
   const [sessao, setSessao] = useState<Sessao | null>(null)
@@ -161,8 +160,7 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
   if (sessao?.tipo === 'cardio') return <CardioPlayer treino={sessao.treino} aoVoltar={fechar} />
   if (sessao?.tipo === 'tecnica') return <TecnicaCardio modalidade={sessao.modalidade} aoVoltar={fechar} />
 
-  const intensidade = escolhida ?? (perfil ? intensidadeIndicada(perfil) : 'moderada')
-  const pedido: Pedido | null = perfil ? { minutos, intensidade, perfil, foco } : null
+  const pedido: Pedido | null = perfil ? { minutos, intensidade: intensidadeIndicada(perfil), perfil, foco } : null
   const montado = pedido ? montar(tema, pedido) : null
   const focos = tema === 'calistenia' ? FOCOS_CALISTENIA : tema === 'academia' ? FOCOS_ACADEMIA : null
 
@@ -196,7 +194,7 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
   }
 
   const kcal = montado && pedido ? calorias(metDe(tema, pedido), pedido.perfil.peso, montado.minutos) : 0
-  const zona = pedido && cardio ? zonaCardiaca(pedido.perfil.idade, intensidade) : null
+  const zona = pedido && cardio ? zonaCardiaca(pedido.perfil.idade, pedido.intensidade) : null
 
   return (
     <div className="tela-area">
@@ -243,17 +241,7 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
               </button>
             ))}
           </div>
-          <div className="escolha" role="group" aria-label="Intensidade">
-            {INTENSIDADES.map((i) => (
-              <button key={i.id} className="chip" aria-pressed={intensidade === i.id} onClick={() => setEscolhida(i.id)}>
-                {i.nome}
-              </button>
-            ))}
-          </div>
-          <p className="nota indicada">
-            {intensidade === intensidadeIndicada(pedido.perfil) ? 'Indicada para você' : INTENSIDADES.find((i) => i.id === intensidade)!.sinal}
-            {poupar(pedido.perfil) ? ' · sem impacto' : ''}
-          </p>
+          {poupar(pedido.perfil) ? <p className="nota indicada">Treino sem impacto</p> : null}
           {focos ? (
             <div className="escolha escolha--focos" role="group" aria-label="Foco">
               {focos.map((f) => (

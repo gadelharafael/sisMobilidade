@@ -26,7 +26,7 @@ const ADULTO: Perfil = { idade: 42, peso: 85, altura: 178 }
 const IDOSO: Perfil = { idade: 68, peso: 70, altura: 165 }
 const PESADO: Perfil = { idade: 30, peso: 110, altura: 170 }
 const PERFIS = [ADULTO, IDOSO, PESADO]
-const INTENSIDADES = ['leve', 'moderada', 'forte'] as const
+const INTENSIDADES = ['leve', 'moderada'] as const
 
 const todos = (focos: (string | undefined)[] = [undefined]) =>
   PERFIS.flatMap((perfil) => DURACOES.flatMap((minutos) => INTENSIDADES.flatMap((intensidade) => focos.map((foco): Pedido => ({ minutos, intensidade, perfil, foco })))))
@@ -136,5 +136,5 @@ test('um exercício sozinho vira um minuto de análise; os da biblioteca usam a 
     assert.equal(plano[0].voltas, e.series)
     assert.equal(EXERCICIOS_TREINO[plano[0].exercicios[0]].movimento, e.movimento)
   }
-  assert.ok(metDe('corrida', { minutos: 30, intensidade: 'forte', perfil: PESADO }) < metDe('corrida', { minutos: 30, intensidade: 'forte', perfil: ADULTO }))
+  assert.ok(metDe('corrida', { minutos: 30, intensidade: 'moderada', perfil: PESADO }) < metDe('corrida', { minutos: 30, intensidade: 'moderada', perfil: ADULTO }))
 })

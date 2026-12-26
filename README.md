@@ -21,9 +21,9 @@ Na primeira vez o app pede idade, peso e altura (dá para mudar no botão com es
 
 ## Treinos montados
 
-Em cada tema, escolha **15, 30 ou 45 min** e a intensidade (leve, moderada ou forte). O app monta o treino completo, mostra os vídeos antes e conduz por voz. As regras ficam em `src/dados/gerador.ts` e `src/dados/perfil.ts`:
+Em cada tema, escolha só o tempo: **15, 30 ou 45 min**. O app monta o treino completo, mostra os vídeos antes e conduz por voz. As regras ficam em `src/dados/gerador.ts` e `src/dados/perfil.ts`:
 
-- **Intensidade indicada:** moderada; leve a partir de 65 anos ou IMC 35. A forte fica para quem escolher.
+- **Sem escolha de intensidade:** o app usa a moderada e, a partir de 65 anos ou IMC 35, a leve. Os treinos intervalados seguem prontos em corrida e bike.
 - **Poupar as articulações** (60 anos ou mais, ou IMC a partir de 30): versões mais suaves, mais descanso, máquinas no lugar de peso solto e caminhada com trotes na corrida.
 - **Lombar protegida, sem perguntas:** nenhum salto, a ficha de academia deixa de fora o que carrega a coluna e há core no treino lombar e no de calistenia.
 - O topo tem **Quando parar**, com os sinais para procurar um médico.

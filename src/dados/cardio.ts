@@ -97,14 +97,14 @@ export const TREINOS_CARDIO: TreinoCardio[] = [
   {
     id: 'longo',
     modalidade: 'corrida',
-    nome: 'Longo leve',
+    nome: 'Corrida longa',
     resumo: '45 min · resistência',
     trechos: [trecho('leve', 'Caminhe para aquecer', 5), trecho('leve', 'Corra bem leve', 35), trecho('leve', 'Caminhe para soltar', 5)],
   },
   {
     id: 'giro-leve',
     modalidade: 'bike',
-    nome: 'Giro leve',
+    nome: 'Giro curto',
     resumo: '20 min · para começar',
     trechos: [trecho('leve', 'Pedale para aquecer', 4), trecho('moderado', 'Pedale no seu ritmo', 12), trecho('leve', 'Pedale solto', 4)],
   },

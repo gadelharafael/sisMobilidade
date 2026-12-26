@@ -7,7 +7,7 @@ import { EXERCICIOS_TREINO, exercicio, type IdExercicio } from '../src/dados/tre
 test('nas posturas de um lado por vez há pelo menos 30 segundos para cada lado', () => {
   for (const idade of [30, 70]) {
     for (const minutos of DURACOES) {
-      for (const intensidade of ['leve', 'moderada', 'forte'] as const) {
+      for (const intensidade of ['leve', 'moderada'] as const) {
         for (const bloco of PLANOS.yoga({ minutos, intensidade, perfil: { idade, peso: 70, altura: 170 } })) {
           for (const id of bloco.exercicios) {
             if (exercicio(id).porLado) assert.ok(bloco.trabalho / 2 >= 30, `${minutos} ${intensidade} ${idade}: ${id} ${bloco.trabalho}`)

@@ -1,4 +1,4 @@
-// Monta o treino completo conforme o tema, o tempo, a intensidade e o perfil (idade, peso e altura).
+// Monta o treino completo conforme o tema, o tempo e o perfil (idade, peso e altura).
 // A proteção da lombar é regra daqui, sem perguntar nada: nenhum salto, nenhum exercício que
 // carregue a coluna e sempre um pouco de core (McGill: abdominal curto, prancha lateral e
 // perdigueiro). Textos de tela precisam caber em uma linha.
@@ -7,7 +7,7 @@ import type { Modalidade, Nivel, Trecho, TreinoCardio } from './cardio.ts'
 import type { Exercicio } from './exercicios.ts'
 import type { Ficha, ItemFicha } from './fichas.ts'
 import type { NomeMovimento } from './movimentos.ts'
-import { poupar, type Intensidade, type Perfil } from './perfil.ts'
+import { poupar, type IntensidadeDoTreino, type Perfil } from './perfil.ts'
 import type { IdTecnica } from './respiracao.ts'
 import { exercicio, type Bloco, type IdBloco, type IdExercicio } from './treinos.ts'
 
@@ -15,14 +15,13 @@ export type Tipo = 'lombar' | 'calistenia' | 'yoga' | 'academia' | 'respiracao' 
 export type Duracao = 15 | 30 | 45
 export const DURACOES: Duracao[] = [15, 30, 45]
 /** `foco` é o grupo muscular escolhido, na calistenia e na academia. */
-export type Pedido = { minutos: Duracao; intensidade: Intensidade; perfil: Perfil; foco?: string }
+export type Pedido = { minutos: Duracao; intensidade: IntensidadeDoTreino; perfil: Perfil; foco?: string }
 
 /* ---------------- blocos cronometrados (coluna, calistenia e yoga) ---------------- */
 
-const RITMO: Record<Intensidade, { trabalho: number; descanso: number }> = {
+const RITMO: Record<IntensidadeDoTreino, { trabalho: number; descanso: number }> = {
   leve: { trabalho: 30, descanso: 20 },
   moderada: { trabalho: 40, descanso: 20 },
-  forte: { trabalho: 45, descanso: 15 },
 }
 
 /** Trabalho e descanso de cada exercício; quem precisa poupar descansa mais. */
@@ -97,10 +96,9 @@ const aquecimento = (minutos: number) =>
 const voltaACalma = (minutos: number) =>
   bloco({ id: 'volta', nome: 'Volta à calma', ritmo: 'Relaxe e respire', exercicios: VOLTA, minutos, trabalho: 45, descanso: 10 })
 
-const COLUNA: Record<Intensidade, IdExercicio[]> = {
+const COLUNA: Record<IntensidadeDoTreino, IdExercicio[]> = {
   leve: ['gatoCamelo', 'ponte', 'perdigueiro', 'deadBug', 'curlUp', 'pranchaJoelhos', 'flexor'],
   moderada: ['perdigueiro', 'ponteElastico', 'curlUp', 'pranchaLateral', 'deadBug', 'agachamento', 'bomDia'],
-  forte: ['curlUp', 'pranchaLateral', 'perdigueiro', 'ponteElastico', 'bomDia', 'agachamento', 'pranchaJoelhos', 'deadBug'],
 }
 
 function lombar(p: Pedido): Bloco[] {
@@ -128,8 +126,8 @@ export const CALISTENIA: Record<string, IdExercicio[]> = {
   pernas: ['agachamentoElastico', 'ponteElastico', 'afundo', 'bomDia', 'passoElastico', 'panturrilha'],
 }
 
-const ESFORCO: Record<Intensidade, string> = { leve: 'Devagar e sem forçar', moderada: 'Pare 2 reps antes da falha', forte: 'Pare 1 rep antes da falha' }
-const FOLEGO: Record<Intensidade, string> = { leve: 'Ritmo de conversa', moderada: 'Só frases curtas', forte: 'Forte: poucas palavras' }
+const ESFORCO: Record<IntensidadeDoTreino, string> = { leve: 'Devagar e sem forçar', moderada: 'Pare 2 reps antes da falha' }
+const FOLEGO: Record<IntensidadeDoTreino, string> = { leve: 'Ritmo de conversa', moderada: 'Só frases curtas' }
 
 function calistenia(p: Pedido): Bloco[] {
   const [aq, forca, queima, core, fim] = { 15: [3, 7, 2, 2, 1], 30: [5, 13, 5, 4, 3], 45: [6, 22, 8, 5, 4] }[p.minutos]
@@ -145,7 +143,7 @@ function calistenia(p: Pedido): Bloco[] {
   ]
 }
 
-const SEGURAR: Record<Intensidade, number> = { leve: 45, moderada: 60, forte: 75 }
+const SEGURAR: Record<IntensidadeDoTreino, number> = { leve: 45, moderada: 60 }
 
 /** Posturas suaves: sem flexão com pernas esticadas e sem extensão forçada. */
 function yoga(p: Pedido): Bloco[] {
@@ -243,10 +241,9 @@ const NA_MAQUINA: Record<string, string> = {
   abdominal: 'abdominal-maquina',
 }
 
-const CARGA: Record<Intensidade, { series: number; reps: string; descanso: number }> = {
+const CARGA: Record<IntensidadeDoTreino, { series: number; reps: string; descanso: number }> = {
   leve: { series: 2, reps: '12 a 15', descanso: 60 },
   moderada: { series: 3, reps: '8 a 12', descanso: 75 },
-  forte: { series: 4, reps: '6 a 10', descanso: 90 },
 }
 
 const AQUECER = { 15: 3, 30: 4, 45: 5 }
@@ -325,21 +322,16 @@ export function cardioDe(modalidade: Modalidade, p: Pedido): TreinoCardio {
     const { intensidade } = p
     if (corrida && poupa) {
       if (intensidade === 'leve') return { nome: 'Caminhada', meio: alternar(trecho('moderado', 'Caminhe firme', 2, 'firme'), trecho('leve', 'Caminhe solto', 1, 'solto')) }
-      const [corre, anda] = intensidade === 'moderada' ? [1, 2] : [2, 1]
-      return { nome: 'Caminhada e corrida', meio: alternar(trecho('moderado', 'Corra leve', corre, 'corrida'), trecho('leve', 'Caminhe', anda, 'caminhada')) }
+      return { nome: 'Caminhada e corrida', meio: alternar(trecho('moderado', 'Corra leve', 1, 'corrida'), trecho('leve', 'Caminhe', 2, 'caminhada')) }
     }
     if (corrida) {
-      if (intensidade === 'leve') return { nome: 'Trote leve', meio: direto('leve', 'Trote bem leve') }
-      if (intensidade === 'moderada') return { nome: 'Corrida contínua', meio: direto('moderado', 'Corra no seu ritmo') }
-      return { nome: 'Intervalada', meio: alternar(trecho('forte', 'Corra forte', 2, 'forte'), trecho('leve', 'Trote', 1.5, 'trote')) }
+      if (intensidade === 'leve') return { nome: 'Trote', meio: direto('leve', 'Trote bem leve') }
+      return { nome: 'Corrida contínua', meio: direto('moderado', 'Corra no seu ritmo') }
     }
-    if (intensidade === 'leve') return { nome: 'Giro leve', meio: direto('leve', 'Pedale leve e solto') }
-    if (intensidade === 'moderada') {
-      return poupa
-        ? { nome: 'Ritmo em blocos', meio: alternar(trecho('moderado', 'Pedale firme', 3, 'firme'), trecho('leve', 'Pedale leve', 2, 'leve')) }
-        : { nome: 'Ritmo constante', meio: direto('moderado', 'Pedale no seu ritmo') }
-    }
-    return { nome: 'Intervalada', meio: alternar(trecho('forte', 'Pedale forte', 1, 'forte'), trecho('leve', 'Pedale leve', poupa ? 2 : 1, 'leve')) }
+    if (intensidade === 'leve') return { nome: 'Giro', meio: direto('leve', 'Pedale leve e solto') }
+    return poupa
+      ? { nome: 'Ritmo em blocos', meio: alternar(trecho('moderado', 'Pedale firme', 3, 'firme'), trecho('leve', 'Pedale leve', 2, 'leve')) }
+      : { nome: 'Ritmo constante', meio: direto('moderado', 'Pedale no seu ritmo') }
   })()
 
   const fim = corrida ? 'Caminhe para soltar' : 'Pedale solto'
@@ -347,7 +339,7 @@ export function cardioDe(modalidade: Modalidade, p: Pedido): TreinoCardio {
     id: `${modalidade}-${p.minutos}-${p.intensidade}`,
     modalidade,
     nome: `${nome} ${p.minutos} min`,
-    resumo: `${p.minutos} min · ${p.intensidade}`,
+    resumo: `${p.minutos} min`,
     trechos: [
       trecho('leve', corrida ? 'Caminhe para aquecer' : 'Pedale para aquecer', aquecer),
       ...meio,
@@ -363,11 +355,7 @@ export type PassoRespiracao = { tecnica: IdTecnica; minutos: number }
 export function respiracaoDe(p: Pedido): PassoRespiracao[] {
   // Segurar o ar fica fora para quem tem 60 anos ou mais e na leve.
   const lista: IdTecnica[] =
-    p.intensidade === 'leve' || p.perfil.idade >= 60
-      ? ['barriga', 'lenta', 'suspiro']
-      : p.intensidade === 'forte'
-        ? ['lenta', 'quadrada', 'suspiro']
-        : ['barriga', 'lenta', 'suspiro', 'quadrada']
+    p.intensidade === 'leve' || p.perfil.idade >= 60 ? ['barriga', 'lenta', 'suspiro'] : ['barriga', 'lenta', 'suspiro', 'quadrada']
   const cada = Math.floor(p.minutos / lista.length)
   return lista.map((tecnica, i) => ({ tecnica, minutos: cada + (i === 1 ? p.minutos - cada * lista.length : 0) }))
 }
@@ -375,17 +363,17 @@ export function respiracaoDe(p: Pedido): PassoRespiracao[] {
 /* ---------------- gasto ---------------- */
 
 // Compêndio de atividades físicas: quantas vezes o repouso cada tema gasta.
-const MET: Record<Tipo, Record<Intensidade, number>> = {
-  lombar: { leve: 2.5, moderada: 3.5, forte: 4 },
-  calistenia: { leve: 3.5, moderada: 5, forte: 7 },
-  yoga: { leve: 2.3, moderada: 2.8, forte: 3.3 },
-  academia: { leve: 3.5, moderada: 5, forte: 6 },
-  respiracao: { leve: 1.3, moderada: 1.3, forte: 1.3 },
-  corrida: { leve: 6, moderada: 8.3, forte: 9.8 },
-  bike: { leve: 4, moderada: 6.8, forte: 8.5 },
+const MET: Record<Tipo, Record<IntensidadeDoTreino, number>> = {
+  lombar: { leve: 2.5, moderada: 3.5 },
+  calistenia: { leve: 3.5, moderada: 5 },
+  yoga: { leve: 2.3, moderada: 2.8 },
+  academia: { leve: 3.5, moderada: 5 },
+  respiracao: { leve: 1.3, moderada: 1.3 },
+  corrida: { leve: 6, moderada: 8.3 },
+  bike: { leve: 4, moderada: 6.8 },
 }
 /** Na corrida que vira caminhada o gasto é o de andar. */
-const ANDANDO: Record<Intensidade, number> = { leve: 3.8, moderada: 5, forte: 6 }
+const ANDANDO: Record<IntensidadeDoTreino, number> = { leve: 3.8, moderada: 5 }
 
 export const metDe = (tipo: Tipo, { intensidade, perfil }: Pedido) =>
   tipo === 'corrida' && poupar(perfil) ? ANDANDO[intensidade] : MET[tipo][intensidade]
