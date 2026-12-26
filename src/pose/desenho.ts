@@ -1,4 +1,4 @@
-// Desenha o esqueleto espelhado (como um espelho), com o fio de prumo e o eixo do tronco.
+// Desenha o esqueleto (espelhado na câmera frontal), com o fio de prumo e o eixo do tronco.
 import { meio, type Corpo, type Ponto } from './geometria.ts'
 
 export const COR_ESQUERDA = '#3b82f6'
@@ -18,7 +18,7 @@ const LADOS = [
   { cor: COR_DIREITA, ossos: ossos('D') },
 ]
 
-export function desenhar(canvas: HTMLCanvasElement, largura: number, altura: number, corpo: Corpo | null) {
+export function desenhar(canvas: HTMLCanvasElement, largura: number, altura: number, corpo: Corpo | null, espelhar = true) {
   if (canvas.width !== largura) canvas.width = largura
   if (canvas.height !== altura) canvas.height = altura
   const g = canvas.getContext('2d')
@@ -27,7 +27,7 @@ export function desenhar(canvas: HTMLCanvasElement, largura: number, altura: num
   if (!corpo) return
 
   const u = Math.max(largura, altura) / 1280
-  const x = (p: Ponto) => largura - p.x
+  const x = (p: Ponto) => (espelhar ? largura - p.x : p.x)
   const linha = (a: Ponto, b: Ponto, cor: string, espessura: number, traco: number[] = []) => {
     if (a.v < 0.5 || b.v < 0.5) return
     g.beginPath()

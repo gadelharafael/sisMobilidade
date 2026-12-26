@@ -1,28 +1,48 @@
 // Uma série do Personal online: carga e posição do celular, câmera contando e o resultado.
+// Dentro de uma ficha, o resultado dá lugar ao descanso cronometrado.
 import { useEffect, useRef, useState } from 'react'
 import { PADROES, type Padrao } from '../analise/academia.ts'
 import { avaliarCarga, estimarReserva, PASSO, type Reserva } from '../analise/carga.ts'
 import type { Fala, Situacao } from '../analise/personal.ts'
 import { avancarSerie, novaSerie, resumir, type Resumo } from '../analise/serie.ts'
-import type { Equipamento, ExercicioAcademia } from '../dados/academia.ts'
-import { atualizar, carimbo, lerDados } from '../lib/armazenamento.ts'
+import type { ExercicioAcademia } from '../dados/academia.ts'
+import { lerDados, registrarTreino } from '../lib/armazenamento.ts'
+import { decimal, lerPeso, relogio } from '../lib/formato.ts'
 import { calar, falar, falarSeLivre } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
-import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
+import { usePoseCamera, type Fonte, type Quadro } from '../pose/usePoseCamera.ts'
+import { CampoCarga } from './CampoCarga.tsx'
+import { FontesDaCamera } from './FontesDaCamera.tsx'
 import { Icone } from './Icone.tsx'
 import { Palco, type Faixa } from './Palco.tsx'
 
-type Visao = { comecou: boolean; situacao: Situacao; aviso: string; reps: number; certas: number; segundos: number; tempo: number }
+/** O que ficou de uma série da ficha. `resumo` é null quando foi feita sem câmera. */
+export type Feita = { resumo: Resumo | null; peso: number; fonte: Fonte['tipo'] | null }
 
-const VISAO_INICIAL: Visao = { comecou: false, situacao: 'posicao', aviso: '', reps: 0, certas: 0, segundos: 0, tempo: 0 }
-
-const NOME_DA_CARGA: Record<Equipamento, string> = {
-  barra: 'Carga na barra',
-  halteres: 'Carga por halter',
-  maquina: 'Carga na máquina',
-  corpo: '',
+export type NaFicha = {
+  /** Qual série é esta: "2/4". */
+  serie: string
+  /** Repetições ("8 a 12") ou tempo ("30 s") pretendidos. */
+  meta: string
+  /** A série anterior deste exercício foi filmada: já começa com a mesma câmera. */
+  ligarAoAbrir?: 'frontal' | 'traseira'
+  aoConcluir: (feita: Feita) => void
+  aoPular: () => void
 }
+
+type Visao = {
+  comecou: boolean
+  situacao: Situacao
+  aviso: string
+  reps: number
+  certas: number
+  segundos: number
+  tempo: number
+  progresso: number
+}
+
+const VISAO_INICIAL: Visao = { comecou: false, situacao: 'posicao', aviso: '', reps: 0, certas: 0, segundos: 0, tempo: 0, progresso: 0 }
 
 const RESERVAS: { valor: Reserva; nome: string }[] = [
   { valor: 0, nome: 'Nenhuma' },
@@ -30,18 +50,20 @@ const RESERVAS: { valor: Reserva; nome: string }[] = [
   { valor: 3, nome: '3 ou mais' },
 ]
 
-const decimal = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
-const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const veredito = (nota: number) =>
   nota >= 9 ? 'Execução excelente' : nota >= 8 ? 'Série muito boa' : nota >= 6 ? 'Dá para melhorar' : 'Reveja a técnica'
 
 /** A carga da última série salva deste exercício. */
 const ultimaCarga = (nome: string) => lerDados().treinos.findLast((t) => t.exercicio === nome && t.peso)?.peso ?? 0
 
-export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAcademia; aoVoltar: () => void }) {
+type Props = { exercicio: ExercicioAcademia; aoVoltar: () => void; ficha?: NaFicha; cargaInicial?: number }
+
+export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Props) {
   const padrao: Padrao = PADROES[exercicio.padrao]
   const sustentar = padrao.tipo === 'sustentar'
   const passo = PASSO[exercicio.equipamento]
+  // Nas posturas da ficha, a série acaba sozinha quando o tempo pedido é cumprido.
+  const alvoSegundos = ficha && sustentar ? parseInt(ficha.meta, 10) : 0
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const serieRef = useRef(novaSerie())
@@ -55,10 +77,10 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
   const [estimada, setEstimada] = useState(false)
   const [salva, setSalva] = useState(false)
   const [carga, setCarga] = useState(() => {
-    const ultima = ultimaCarga(exercicio.nome)
-    return ultima ? decimal(ultima) : ''
+    const inicial = cargaInicial ?? ultimaCarga(exercicio.nome)
+    return inicial ? decimal(inicial) : ''
   })
-  const peso = passo ? Math.max(0, Number(carga.replace(',', '.')) || 0) : 0
+  const peso = passo ? lerPeso(carga) : 0
 
   useEffect(() => calar, [])
 
@@ -75,12 +97,14 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, camera.fonte === 'frontal')
     const s = serieRef.current
     if (s.fim) return
     const tinhaComecado = s.comecou
-    const fala = avancarSerie(s, corpo, q.agora, padrao)
-    if (s.fim) {
+    // No vídeo gravado não há o que pedir: só contar e corrigir.
+    const fala = avancarSerie(s, corpo, q.agora, padrao, camera.fonte === 'video' ? (tipo) => tipo !== 'posicao' : undefined)
+    const cumpriu = alvoSegundos > 0 && s.treinador.metades[0].certo >= alvoSegundos * 1000
+    if (s.fim || cumpriu) {
       encerrar()
       return
     }
@@ -96,12 +120,15 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
         certas: t.certas,
         segundos: Math.floor(t.metades[0].certo / 1000),
         tempo: s.comecou ? (q.agora - s.inicio) / 1000 : 0,
+        progresso: q.progresso ?? 0,
       })
     }
   }
 
-  const { videoRef, status, erro, ligar, parar } = usePoseCamera(aoReceber)
+  const camera = usePoseCamera(aoReceber, { aoTerminar: () => encerrar() })
+  const { status } = camera
   const ligada = status === 'ligada'
+  const doVideo = camera.fonte === 'video'
 
   const zerar = () => {
     serieRef.current = novaSerie()
@@ -111,13 +138,34 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
     setSalva(false)
   }
 
+  const registrar = (r: Resumo | null) => {
+    const detalhe = [
+      r ? (sustentar ? `${r.segundos} s` : `${r.reps} reps`) : 'sem câmera',
+      peso ? `${decimal(peso)} kg` : '',
+      r ? `nota ${r.nota}` : '',
+    ]
+    registrarTreino({
+      exercicio: exercicio.nome,
+      detalhe: detalhe.filter(Boolean).join(' · '),
+      simetria: r?.simetria ?? undefined,
+      peso: peso || undefined,
+    })
+  }
+
   const encerrar = () => {
     const r = resumir(serieRef.current, padrao)
-    parar()
+    const fonte = camera.fonte
+    camera.parar()
     setVisao(VISAO_INICIAL)
     if (sustentar ? !r.segundos : !r.reps) {
       calar()
       setVazia(true)
+      return
+    }
+    if (ficha) {
+      // O descanso anuncia o resultado.
+      registrar(r)
+      ficha.aoConcluir({ resumo: r, peso, fonte })
       return
     }
     const sugerida = estimarReserva(r.perda)
@@ -128,22 +176,29 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
     falar(`Série encerrada. ${quanto}. Nota ${r.nota}.`)
   }
 
-  const comecar = () => {
+  const comecar = (fonte: Fonte = { tipo: 'frontal' }, anuncio = `${padrao.camera}. Pare na posição inicial para começar.`) => {
     zerar()
     // A primeira fala precisa sair de um toque (iPhone).
-    falar(`${padrao.camera}. Pare na posição inicial para começar.`)
-    void ligar()
+    falar(fonte.tipo === 'video' ? 'Analisando o vídeo.' : anuncio)
+    void camera.ligar(fonte)
   }
 
+  useEffect(() => {
+    if (!ficha) return
+    if (ficha.ligarAoAbrir) comecar({ tipo: ficha.ligarAoAbrir }, 'Próxima série. Pare na posição inicial.')
+    else falar(`${exercicio.nome}. ${padrao.camera}.`)
+    // Só ao abrir a série.
+  }, [])
+
   const cancelar = () => {
-    parar()
+    camera.parar()
     calar()
     zerar()
   }
 
-  const mudarCarga = (delta: number) => {
-    const nova = Math.max(0, Math.round((peso + delta) * 10) / 10)
-    setCarga(nova ? decimal(nova) : '')
+  const semCamera = () => {
+    registrar(null)
+    ficha!.aoConcluir({ resumo: null, peso, fonte: null })
   }
 
   const topo = (
@@ -154,11 +209,16 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
           calar()
           aoVoltar()
         }}
-        aria-label="Voltar à lista de exercícios"
+        aria-label={ficha ? 'Voltar à ficha' : 'Voltar à lista de exercícios'}
       >
         <Icone nome="arrow_back" />
       </button>
       <h2>{exercicio.nome}</h2>
+      {ficha ? (
+        <span className="meta-serie">
+          {ficha.serie} · {ficha.meta}
+        </span>
+      ) : null}
     </header>
   )
 
@@ -175,20 +235,7 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
           { valor: resumo.simetria === null ? '–' : `${resumo.simetria}%`, nome: 'simetria' },
         ]
     const salvar = () => {
-      const detalhe = [sustentar ? `${resumo.segundos} s` : `${resumo.reps} reps`, peso ? `${decimal(peso)} kg` : '', `nota ${resumo.nota}`]
-      atualizar((d) => ({
-        ...d,
-        treinos: [
-          ...d.treinos,
-          {
-            ...carimbo(),
-            exercicio: exercicio.nome,
-            detalhe: detalhe.filter(Boolean).join(' · '),
-            simetria: resumo.simetria ?? undefined,
-            peso: peso || undefined,
-          },
-        ],
-      }))
+      registrar(resumo)
       setSalva(true)
     }
 
@@ -264,7 +311,8 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
           <button className="botao botao--principal" onClick={salvar} disabled={salva}>
             <Icone nome={salva ? 'check_circle' : 'save'} tamanho={18} /> {salva ? 'Salva' : 'Salvar'}
           </button>
-          <button className="botao" onClick={comecar}>
+          {/* Depois de um vídeo, volta para escolher outro; na câmera, já recomeça. */}
+          <button className="botao" onClick={() => (camera.fonte === 'video' ? zerar() : comecar({ tipo: camera.fonte }))}>
             <Icone nome="restart_alt" tamanho={18} /> Outra série
           </button>
           <button className="botao" onClick={aoVoltar}>
@@ -283,7 +331,9 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
       ? { tom: 'alerta', icone: 'warning', texto: visao.aviso }
       : visao.situacao === 'certo'
         ? { tom: 'ok', icone: 'check_circle', texto: visao.aviso }
-        : { tom: 'guia', icone: 'accessibility_new', texto: visao.aviso || 'Apareça na imagem' }
+        : doVideo
+          ? { tom: 'guia', icone: 'video_file', texto: 'Analisando o vídeo' }
+          : { tom: 'guia', icone: 'accessibility_new', texto: visao.aviso || 'Apareça na imagem' }
 
   const cuidados = (
     <>
@@ -296,11 +346,13 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
     <div className="tela-camera tela-serie" data-camera={ligada ? 'ligada' : 'desligada'}>
       {topo}
       <Palco
-        videoRef={videoRef}
+        videoRef={camera.videoRef}
         canvasRef={canvasRef}
         status={status}
-        erro={erro}
+        erro={camera.erro}
+        espelhar={camera.fonte === 'frontal'}
         convite={padrao.confere}
+        passo={doVideo ? `${Math.round(visao.progresso * 100)}%` : undefined}
         demo={
           <div className="preparo">
             <span className="selo selo--grande">
@@ -310,7 +362,21 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
           </div>
         }
         faixa={faixa}
-        aoLigar={comecar}
+        aoLigar={() => comecar()}
+        opcoes={
+          <FontesDaCamera aoEscolher={comecar}>
+            {ficha ? (
+              <>
+                <button className="botao" onClick={semCamera}>
+                  <Icone nome="check_circle" tamanho={18} /> Sem câmera
+                </button>
+                <button className="botao" onClick={ficha.aoPular}>
+                  <Icone nome="skip_next" tamanho={18} /> Pular
+                </button>
+              </>
+            ) : null}
+          </FontesDaCamera>
+        }
       >
         {ligada && visao.comecou ? (
           <div className="marcadores">
@@ -330,23 +396,11 @@ export function SerieAcademia({ exercicio, aoVoltar }: { exercicio: ExercicioAca
 
       <div className="controles">
         {status === 'desligada' || status === 'erro' ? (
-          passo ? (
-            <div className="campo-carga">
-              <label htmlFor="carga">{NOME_DA_CARGA[exercicio.equipamento]}</label>
-              <button className="botao-icone" onClick={() => mudarCarga(-passo)} aria-label="Menos carga">
-                <Icone nome="remove" />
-              </button>
-              <input id="carga" inputMode="decimal" placeholder="0" value={carga} onChange={(e) => setCarga(e.target.value)} />
-              <span>kg</span>
-              <button className="botao-icone" onClick={() => mudarCarga(passo)} aria-label="Mais carga">
-                <Icone nome="add" />
-              </button>
-            </div>
-          ) : null
+          passo ? <CampoCarga equipamento={exercicio.equipamento} passo={passo} valor={carga} aoMudar={setCarga} /> : null
         ) : (
           <>
             <button className="botao botao--principal" onClick={encerrar} disabled={!ligada}>
-              <Icone nome="stop_circle" tamanho={18} /> Encerrar série
+              <Icone nome="stop_circle" tamanho={18} /> {doVideo ? 'Ver resultado' : 'Encerrar série'}
             </button>
             <button className="botao" onClick={cancelar}>
               <Icone nome="close" tamanho={18} /> Cancelar

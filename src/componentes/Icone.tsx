@@ -6,6 +6,11 @@ import add from '@material-symbols/svg-500/rounded/add-fill.svg?raw'
 import remove from '@material-symbols/svg-500/rounded/remove-fill.svg?raw'
 import exercise from '@material-symbols/svg-500/rounded/exercise-fill.svg?raw'
 import stop_circle from '@material-symbols/svg-500/rounded/stop_circle-fill.svg?raw'
+import cameraswitch from '@material-symbols/svg-500/rounded/cameraswitch-fill.svg?raw'
+import directions_bike from '@material-symbols/svg-500/rounded/directions_bike-fill.svg?raw'
+import directions_run from '@material-symbols/svg-500/rounded/directions_run-fill.svg?raw'
+import location_on from '@material-symbols/svg-500/rounded/location_on-fill.svg?raw'
+import video_file from '@material-symbols/svg-500/rounded/video_file-fill.svg?raw'
 import air from '@material-symbols/svg-500/rounded/air-fill.svg?raw'
 import airline_seat_flat from '@material-symbols/svg-500/rounded/airline_seat_flat-fill.svg?raw'
 import bedtime from '@material-symbols/svg-500/rounded/bedtime-fill.svg?raw'
@@ -50,6 +55,11 @@ const ICONES = {
   remove,
   exercise,
   stop_circle,
+  cameraswitch,
+  directions_bike,
+  directions_run,
+  location_on,
+  video_file,
   air,
   airline_seat_flat,
   bedtime,

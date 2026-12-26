@@ -61,6 +61,10 @@ export function atualizar(mudar: (d: Dados) => Dados) {
   ouvintes.forEach((avisar) => avisar())
 }
 
+/** Acrescenta um treino ao histórico. */
+export const registrarTreino = (treino: Omit<TreinoSalvo, 'id' | 'data'>) =>
+  atualizar((d) => ({ ...d, treinos: [...d.treinos, { ...carimbo(), ...treino }] }))
+
 export const apagarTudo = () => atualizar((d) => ({ ...VAZIO, triagem: d.triagem, voz: d.voz, personal: d.personal }))
 
 export const useDados = () => useSyncExternalStore(assinar, lerDados)

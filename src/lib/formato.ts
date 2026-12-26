@@ -30,3 +30,11 @@ export function baixarCsv(conteudo: string) {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+export const decimal = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+
+/** O peso digitado, com vírgula ou ponto; 0 quando não há. */
+export const lerPeso = (texto: string) => Math.max(0, Number(texto.replace(',', '.')) || 0)
+
+/** Segundos como "m:ss". */
+export const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`

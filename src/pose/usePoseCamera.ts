@@ -2,11 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Marco } from './geometria.ts'
 import { carregarModelo, type Variante } from './modelo.ts'
 
-export type Quadro = { agora: number; largura: number; altura: number; marcos: Marco[] | null }
+export type Quadro = {
+  /** Relógio do movimento em ms: o da tela, ou o tempo do vídeo quando é um arquivo. */
+  agora: number
+  largura: number
+  altura: number
+  marcos: Marco[] | null
+  /** Quanto do vídeo gravado já passou (0 a 1). */
+  progresso?: number
+}
 export type StatusCamera = 'desligada' | 'carregando' | 'ligada' | 'erro'
+/** De onde vem a imagem: a própria pessoa, alguém filmando, ou um vídeo já gravado. */
+export type Fonte = { tipo: 'frontal' } | { tipo: 'traseira' } | { tipo: 'video'; arquivo: File }
 type Opcoes = {
   /** Quantas análises por segundo; lido a cada quadro. */
   quadrosPorSegundo?: () => number
+  /** O vídeo gravado chegou ao fim. */
+  aoTerminar?: () => void
 }
 
 const noCelular = () => window.matchMedia('(pointer: coarse)').matches
@@ -15,8 +27,8 @@ const noCelular = () => window.matchMedia('(pointer: coarse)').matches
  * No celular, 640×480: o modelo reduz a imagem de qualquer forma, e menos pixels esquentam
  * menos o aparelho. O formato 4:3 também enquadra mais do corpo que o 16:9.
  */
-const restricoes = (): MediaTrackConstraints => ({
-  facingMode: 'user',
+const restricoes = (traseira: boolean): MediaTrackConstraints => ({
+  facingMode: traseira ? 'environment' : 'user',
   width: { ideal: noCelular() ? 640 : 1280 },
   height: { ideal: noCelular() ? 480 : 720 },
   frameRate: { ideal: 30, max: 30 },
@@ -39,15 +51,18 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   const videoRef = useRef<HTMLVideoElement>(null)
   const [status, setStatus] = useState<StatusCamera>('desligada')
   const [erro, setErro] = useState('')
+  const [fonte, setFonte] = useState<Fonte['tipo']>('frontal')
   const aoReceberRef = useRef(aoReceber)
   const ritmoRef = useRef(opcoes?.quadrosPorSegundo)
+  const aoTerminarRef = useRef(opcoes?.aoTerminar)
   const sessaoRef = useRef(0)
   const encerrarRef = useRef<(() => void) | null>(null)
-  const religarRef = useRef<(tentativa: number) => void>(() => {})
+  const religarRef = useRef<(tentativa: number, origem: Fonte) => void>(() => {})
 
   useEffect(() => {
     aoReceberRef.current = aoReceber
     ritmoRef.current = opcoes?.quadrosPorSegundo
+    aoTerminarRef.current = opcoes?.aoTerminar
   })
 
   const soltar = useCallback(() => {
@@ -64,7 +79,8 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   useEffect(() => soltar, [soltar])
 
   const abrir = useCallback(
-    async (tentativa: number) => {
+    async (tentativa: number, origem: Fonte) => {
+      const arquivo = origem.tipo === 'video' ? origem.arquivo : null
       soltar()
       const sessao = sessaoRef.current
       const falhar = (mensagem: string) => {
@@ -73,7 +89,8 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         setStatus('erro')
       }
       setErro('')
-      if (!navigator.mediaDevices?.getUserMedia) {
+      setFonte(origem.tipo)
+      if (!arquivo && !navigator.mediaDevices?.getUserMedia) {
         falhar('Use o endereço https')
         return
       }
@@ -83,14 +100,16 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       const modeloPromessa = carregarModelo()
       modeloPromessa.catch(() => {})
 
-      let fluxo: MediaStream
-      try {
-        fluxo = await navigator.mediaDevices.getUserMedia({ video: restricoes(), audio: false })
-      } catch (e) {
-        falhar(mensagemDaCamera(e))
-        return
+      let fluxo: MediaStream | null = null
+      if (!arquivo) {
+        try {
+          fluxo = await navigator.mediaDevices.getUserMedia({ video: restricoes(origem.tipo === 'traseira'), audio: false })
+        } catch (e) {
+          falhar(mensagemDaCamera(e))
+          return
+        }
       }
-      const soltarFluxo = () => fluxo.getTracks().forEach((t) => t.stop())
+      const soltarFluxo = () => fluxo?.getTracks().forEach((t) => t.stop())
 
       let modelo: Awaited<typeof modeloPromessa>
       try {
@@ -120,6 +139,9 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       let custoTotal = 0
       let analises = 0
       let teto = Infinity
+      // No vídeo gravado, o relógio do movimento é o tempo do próprio vídeo.
+      const partida = performance.now()
+      const endereco = arquivo ? URL.createObjectURL(arquivo) : null
 
       const aoVoltar = () => {
         if (document.visibilityState !== 'visible') return
@@ -135,14 +157,26 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         document.removeEventListener('visibilitychange', aoVoltar)
         soltarFluxo()
         video.srcObject = null
+        if (endereco) {
+          video.onended = null
+          video.removeAttribute('src')
+          video.load()
+          URL.revokeObjectURL(endereco)
+        }
         trava?.release().catch(() => {})
       }
 
       video.srcObject = fluxo
+      if (endereco) {
+        video.src = endereco
+        video.onended = () => {
+          if (vivo) aoTerminarRef.current?.()
+        }
+      }
       try {
         await video.play()
       } catch {
-        falhar('O vídeo não abriu')
+        falhar(arquivo ? 'Não abri este vídeo' : 'O vídeo não abriu')
         return
       }
       if (!vivo) return
@@ -164,7 +198,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         const agora = performance.now()
         ultimoSinal = agora
         const porSegundo = Math.min(ritmoRef.current?.() ?? (noCelular() ? 20 : 30), teto)
-        const novo = porQuadroDoVideo || video.currentTime !== ultimoTempo
+        const novo = (porQuadroDoVideo && !arquivo) || video.currentTime !== ultimoTempo
         if (video.videoWidth && novo && agora - ultimaAnalise >= 1000 / porSegundo - 4) {
           ultimaAnalise = agora
           ultimoTempo = video.currentTime
@@ -196,10 +230,11 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
             } else if (medio > 60) teto = 12
           }
           aoReceberRef.current({
-            agora,
+            agora: arquivo ? partida + video.currentTime * 1000 : agora,
             largura: video.videoWidth,
             altura: video.videoHeight,
             marcos: saida.landmarks[0] ?? null,
+            progresso: arquivo && video.duration ? video.currentTime / video.duration : undefined,
           })
         }
         agendar()
@@ -208,6 +243,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
 
       // Se o iPhone congelar o vídeo (ligação, troca de app), tenta retomar e depois religa.
       document.addEventListener('visibilitychange', aoVoltar)
+      if (!fluxo) return
       vigia = window.setInterval(() => {
         if (document.visibilityState !== 'visible') {
           ultimoSinal = performance.now()
@@ -215,7 +251,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         }
         const parado = performance.now() - ultimoSinal
         if (fluxo.getVideoTracks()[0]?.readyState === 'ended' || parado > 7000) {
-          if (tentativa < 2) religarRef.current(tentativa + 1)
+          if (tentativa < 2) religarRef.current(tentativa + 1, origem)
           else {
             encerrarRef.current?.()
             falhar('A câmera travou. Religue')
@@ -227,10 +263,10 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   )
 
   useEffect(() => {
-    religarRef.current = (tentativa) => void abrir(tentativa)
+    religarRef.current = (tentativa, origem) => void abrir(tentativa, origem)
   }, [abrir])
 
-  const ligar = useCallback(() => abrir(0), [abrir])
+  const ligar = useCallback((origem: Fonte = { tipo: 'frontal' }) => abrir(0, origem), [abrir])
 
-  return { videoRef, status, erro, ligar, parar }
+  return { videoRef, status, erro, fonte, ligar, parar }
 }
