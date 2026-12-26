@@ -352,7 +352,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
         erro={camera.erro}
         espelhar={camera.fonte === 'frontal'}
         convite={padrao.confere}
-        passo={doVideo ? `${Math.round(visao.progresso * 100)}%` : undefined}
+        passo={doVideo && visao.progresso ? `${Math.round(visao.progresso * 100)}%` : undefined}
         demo={
           <div className="preparo">
             <span className="selo selo--grande">

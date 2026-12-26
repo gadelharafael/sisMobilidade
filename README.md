@@ -35,13 +35,30 @@ No treino do dia e no de músculo, a câmera acompanha os pontos do corpo, conta
 
 No celular a câmera usa 640×480 e a análise é limitada a 20 por segundo (8 no descanso). Se o aparelho não der conta, troca para o modelo leve; se o vídeo congelar, religa sozinho.
 
-## Personal online (academia)
+## Personal online
 
-Na aba Personal, a pessoa escolhe o exercício numa lista (peito, costas, ombros, bíceps, tríceps, pernas, glúteos e abdômen), informa a carga e apoia o celular como a tela indica. A câmera espera a posição inicial, conta, corrige por voz e encerra a série sozinha (10 s parado, saiu da imagem ou se levantou). No fim: nota de 0 a 10, amplitude, simetria (quando filmado de frente), ritmo e a orientação de carga.
+A aba Personal tem três modos: **Academia**, **Corrida** e **Bike**.
+
+### Academia
+
+A pessoa escolhe uma ficha pronta ou um exercício na lista (peito, costas, ombros, bíceps, tríceps, pernas, glúteos e abdômen), informa a carga e apoia o celular como a tela indica. A câmera espera a posição inicial, conta, corrige por voz e encerra a série sozinha (10 s parado, saiu da imagem ou se levantou). No fim: nota de 0 a 10, amplitude, simetria (quando filmado de frente), ritmo e a orientação de carga.
 
 - **A câmera não vê o peso.** A orientação usa a carga informada, a técnica e quantas repetições ainda daria para fazer (sugerido pela perda de velocidade, com confirmação da pessoa). O máximo estimado usa a fórmula de Epley.
 - Foi testado com poses simuladas. **Falta conferir com gente treinando:** deitado, com anilhas e aparelhos na frente, a leitura pode falhar.
 - Os movimentos e as regras ficam em `src/analise/academia.ts`; a lista, em `src/dados/academia.ts`.
+
+**Fichas:** corpo todo (iniciante), peito e tríceps, costas e bíceps, pernas e glúteos, ombros e abdômen. O app conduz série por série, marca o descanso com voz, começa a série seguinte sozinho e, pela meta de repetições, diz se mantém, sobe ou baixa a carga. Dá para registrar uma série sem câmera ou pular.
+
+### Corrida e bicicleta
+
+- Treinos prontos, do primeiro trote aos tiros e do giro leve à subida, com o cronômetro anunciando cada trecho por voz.
+- Na rua, o GPS mede distância e ritmo e fala cada quilômetro. Só funciona com o app aberto e a tela acesa; a localização não sai do aparelho.
+- **Avaliação da técnica**, de lado. Corrida: cadência, inclinação do tronco, sobe e desce do quadril, onde o pé pisa e cotovelos. Bicicleta: altura do selim (pelo joelho), cadência, balanço do quadril e tronco.
+- As faixas de referência são do app, não são avaliação clínica, e foram testadas só com movimento simulado.
+
+### Filmar e analisar depois
+
+Onde há câmera no Personal, **Alguém filma** usa a câmera de trás e **Analisar vídeo** abre uma gravação da galeria. A análise acontece no aparelho: o vídeo não é enviado.
 
 ## Voz
 
@@ -96,7 +113,7 @@ No Supabase, as pessoas também aparecem no **Table Editor**, em `pessoas`; os n
 |---|---|
 | Treino | O treino do dia, a força para os músculos, a yoga, a respiração, a semana e a meta de 150 minutos |
 | Simetria | De frente: mede a inclinação do tronco para cada lado e a altura de ombros e quadris |
-| Personal | Exercícios de academia avaliados pela câmera: técnica, repetições e carga |
+| Personal | Fichas de academia, corrida e bicicleta, com a câmera avaliando a técnica |
 | Agachamento | De lado: conta repetições e avisa sobre tronco inclinado e ritmo |
 | Exercícios | Treino guiado por voz e cronômetro, com sugestões a partir do último teste |
 | Evolução | Gráficos dos lados e da dor, histórico e planilha para o fisioterapeuta |
@@ -111,7 +128,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 - O modelo de movimento **não tem pontos na coluna**: o app não mede a curvatura lombar.
 - Com uma câmera só, profundidade é imprecisa. Exercícios no chão são guiados por tempo, sem análise de imagem.
 - Os limites de "diferença entre os lados" (10% e 20%) são referência do app, não critério clínico.
-- O vídeo é analisado no próprio aparelho e não é gravado. Os registros ficam no `localStorage` do navegador: cada aparelho tem os seus. Do cadastro, saem só o nome e o e-mail.
+- A imagem é analisada no próprio aparelho: o app não grava nem envia vídeo, nem o que é escolhido da galeria. Os registros ficam no `localStorage` do navegador: cada aparelho tem os seus. Do cadastro, saem só o nome e o e-mail.
 
 ## Onde mudar
 
@@ -123,6 +140,10 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 | Regras do teste de simetria | `src/analise/inclinacao.ts` |
 | Regras do agachamento | `src/analise/agachamento.ts` |
 | Exercícios de academia | `src/dados/academia.ts` e `src/analise/academia.ts` |
+| Fichas de academia | `src/dados/fichas.ts` |
+| Treinos de corrida e bicicleta | `src/dados/cardio.ts` |
+| Técnica de corrida e pedalada | `src/analise/cardio.ts` |
+| Distância pelo GPS | `src/analise/percurso.ts` |
 | Cores e visual | `src/estilo.css` |
 
 ## Publicar na web

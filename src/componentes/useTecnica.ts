@@ -63,7 +63,9 @@ export function useTecnica(modalidade: Modalidade, aoTerminar?: () => void) {
         : { tom: 'ok', icone: 'check_circle', texto: 'Boa técnica' }
   const passo =
     camera.fonte === 'video'
-      ? `${Math.round(aoVivo.progresso * 100)}%`
+      ? aoVivo.progresso
+        ? `${Math.round(aoVivo.progresso * 100)}%`
+        : undefined
       : aoVivo.tecnica
         ? `${aoVivo.tecnica.cadencia} ${modalidade === 'corrida' ? 'ppm' : 'rpm'}`
         : undefined

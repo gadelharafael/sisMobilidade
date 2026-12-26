@@ -16,7 +16,7 @@ import { useTecnica } from './useTecnica.ts'
 
 type Local = 'dentro' | 'rua'
 type Fase = 'preparo' | 'treino' | 'fim'
-type Fim = { segundos: number; metros: number; tecnica: Tecnica | null; salvo: boolean }
+type Fim = { segundos: number; completo: boolean; metros: number; tecnica: Tecnica | null; salvo: boolean }
 
 /** Tempo que já passou, sem contar as pausas. */
 type Cronometro = { acumulado: number; desde: number | null }
@@ -37,6 +37,9 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const [fim, setFim] = useState<Fim | null>(null)
 
   const cronometroRef = useRef<Cronometro>({ acumulado: 0, desde: null })
+  // O tempo dos trechos pulados anda no treino, mas não conta como feito.
+  const puladoRef = useRef(0)
+  const feitos = () => segundosDe(cronometroRef.current) - puladoRef.current
   const percursoRef = useRef(novoPercurso())
   const trechoRef = useRef(0)
   const contagemRef = useRef(0)
@@ -57,8 +60,10 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
     // O relógio pode bater mais uma vez antes de a tela trocar: registra só uma.
     if (terminadoRef.current) return
     terminadoRef.current = true
-    const feito = segundosDe(cronometroRef.current)
-    cronometroRef.current = { acumulado: feito * 1000, desde: null }
+    const andado = segundosDe(cronometroRef.current)
+    const completo = andado >= total - 1
+    const feito = feitos()
+    cronometroRef.current = { acumulado: andado * 1000, desde: null }
     const avaliada = tecnica.avaliar()
     camera.parar()
     setComCamera(false)
@@ -80,9 +85,9 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
         minutos: Math.round(feito / 60),
       })
     }
-    setFim({ segundos: feito, metros: distancia, tecnica: avaliada, salvo })
+    setFim({ segundos: feito, completo, metros: distancia, tecnica: avaliada, salvo })
     setFase('fim')
-    falar(feito >= total - 1 ? 'Treino concluído. Muito bem!' : 'Treino encerrado.')
+    falar(completo ? 'Treino concluído. Muito bem!' : 'Treino encerrado.')
   }
 
   // O relógio do treino: troca de trecho, contagem final e lembretes.
@@ -141,7 +146,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
         const km = andar(
           percursoRef.current,
           { lat: p.coords.latitude, lon: p.coords.longitude, precisao: p.coords.accuracy, t: p.timestamp },
-          segundosDe(cronometroRef.current),
+          feitos(),
           corrida ? 12 : 25,
         )
         setMetros(percursoRef.current.metros)
@@ -188,6 +193,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
     const p = trechoEm(treino, segundosDe(cronometroRef.current))
     if (!p) return
     const c = cronometroRef.current
+    puladoRef.current += p.resta
     cronometroRef.current = { acumulado: p.fim * 1000, desde: c.desde === null ? null : Date.now() }
     passar()
   }
@@ -295,7 +301,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
                 <b>{fim.tecnica.nota}</b> de 10
               </p>
             ) : null}
-            <h3>{fim.segundos >= total - 1 ? 'Treino concluído' : 'Treino encerrado'}</h3>
+            <h3>{fim.completo ? 'Treino concluído' : 'Treino encerrado'}</h3>
             {kpis([{ nome: 'tempo', valor: relogio(fim.segundos) }, ...(local === 'rua' ? distancia(fim.metros, fim.segundos) : [])])}
             {fim.tecnica ? <ItensTecnica itens={fim.tecnica.itens} /> : null}
             <p className="nota">{fim.salvo ? 'Salvo em Evolução' : 'Menos de 1 minuto: não salvo'}</p>
@@ -310,6 +316,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
     )
 
   const resta = posicao?.resta ?? 0
+  const treinado = segundos - puladoRef.current
   return (
     <div className="tela-cardio" data-camera={comCamera ? 'ligada' : 'desligada'}>
       {topo}
@@ -342,8 +349,8 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
       <div className="dados-cardio">
         {perfil}
         {kpis([
-          { nome: 'tempo', valor: relogio(segundos) },
-          ...(local === 'rua' ? distancia(metros, segundos) : [{ nome: 'faltam', valor: relogio(Math.ceil(total - segundos)) }]),
+          { nome: 'tempo', valor: relogio(Math.max(0, treinado)) },
+          ...(local === 'rua' ? distancia(metros, treinado) : [{ nome: 'faltam', valor: relogio(Math.ceil(total - segundos)) }]),
         ])}
         {local === 'rua' && gps ? (
           <p className="ajuste">

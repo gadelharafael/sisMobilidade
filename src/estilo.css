@@ -2934,6 +2934,36 @@ fieldset .opcoes {
   .kpis-serie b {
     font-size: 16px;
   }
+
+  .tela-serie .topo-serie h2 {
+    font-size: 15px;
+  }
+}
+
+/* Na tela menor o cabeçalho ganha uma linha; o preparo encolhe para continuar sem rolar. */
+@media (max-width: 359px) {
+  .tela-serie .palco-vazio {
+    gap: 4px;
+  }
+}
+
+/* Cabeçalho estreito (coluna deitada ou tela pequena): o nome fica com a linha inteira e a série vai abaixo. */
+@media (max-width: 359px), (orientation: landscape) and (max-height: 500px) {
+  .tela-serie .topo-serie:has(.meta-serie) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1px 8px;
+  }
+
+  .tela-serie .topo-serie:has(.meta-serie) .botao-icone {
+    grid-row: span 2;
+  }
+
+  .tela-serie .topo-serie:has(.meta-serie) .meta-serie {
+    justify-self: start;
+    margin-left: 0;
+    padding-block: 0;
+  }
 }
 
 /* ---------- Fichas, corrida, bicicleta e vídeo ---------- */
@@ -3236,6 +3266,7 @@ fieldset .opcoes {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  text-align: center;
 }
 
 @media (max-width: 599px), (max-width: 899px) and (orientation: portrait) {
@@ -3320,5 +3351,13 @@ fieldset .opcoes {
 
   .resultado-serie .relogio-grande {
     font-size: 44px;
+  }
+}
+
+/* Celular baixo: a lista mais longa (pernas) precisa caber sem rolar. */
+@media (max-width: 599px) and (max-height: 600px) {
+  .lista-academia:not(.lista-academia--larga) {
+    grid-auto-rows: minmax(30px, 52px);
+    gap: 4px;
   }
 }

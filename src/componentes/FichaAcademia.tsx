@@ -1,7 +1,7 @@
 // Uma ficha inteira: série a série, cada uma avaliada pela câmera, com descanso cronometrado.
 import { useEffect, useRef, useState } from 'react'
 import { PADROES } from '../analise/academia.ts'
-import { avaliarCarga, estimarReserva, PASSO } from '../analise/carga.ts'
+import { avaliarPelaMeta, PASSO } from '../analise/carga.ts'
 import { EXERCICIOS_ACADEMIA, type ExercicioAcademia } from '../dados/academia.ts'
 import type { Ficha, ItemFicha } from '../dados/fichas.ts'
 import { registrarTreino } from '../lib/armazenamento.ts'
@@ -101,6 +101,7 @@ export function FichaAcademia({ ficha, aoVoltar }: { ficha: Ficha; aoVoltar: () 
         segundos={anterior.descanso}
         feita={ultima}
         exercicio={achar(anterior.exercicio)}
+        meta={anterior.reps}
         aSeguir={`${exercicio.nome} · série ${pos.serie + 1} de ${item.series}`}
         // A carga só se ajusta aqui quando a próxima série é do mesmo exercício.
         aoMudarCarga={ultima.item === pos.item ? (peso) => setCargas((c) => ({ ...c, [exercicio.id]: peso })) : undefined}
@@ -212,6 +213,7 @@ type PropsDescanso = {
   feita: Registro
   /** O exercício da série que acabou. */
   exercicio: ExercicioAcademia
+  meta: string
   aSeguir: string
   aoMudarCarga?: (peso: number) => void
   aoSeguir: () => void
@@ -219,7 +221,7 @@ type PropsDescanso = {
 }
 
 /** O resultado da série e a contagem até a próxima, que começa sozinha. */
-function Descanso({ segundos, feita, exercicio, aSeguir, aoMudarCarga, aoSeguir, aoSair }: PropsDescanso) {
+function Descanso({ segundos, feita, exercicio, meta, aSeguir, aoMudarCarga, aoSeguir, aoSair }: PropsDescanso) {
   const sustentar = PADROES[exercicio.padrao].tipo === 'sustentar'
   const passo = PASSO[exercicio.equipamento]
   const { resumo, peso } = feita
@@ -263,13 +265,7 @@ function Descanso({ segundos, feita, exercicio, aSeguir, aoMudarCarga, aoSeguir,
 
   const carregada =
     resumo && !sustentar
-      ? avaliarCarga({
-          peso,
-          reps: resumo.reps,
-          reserva: estimarReserva(resumo.perda),
-          nota: resumo.nota,
-          equipamento: exercicio.equipamento,
-        })
+      ? avaliarPelaMeta({ peso, reps: resumo.reps, meta, nota: resumo.nota, equipamento: exercicio.equipamento })
       : null
   const correcao = resumo?.correcoes[0]
 
@@ -299,8 +295,7 @@ function Descanso({ segundos, feita, exercicio, aSeguir, aoMudarCarga, aoSeguir,
               <span>Série feita</span>
             </p>
           )}
-          {/* Sem repetições suficientes para ler o ritmo, não há o que sugerir. */}
-          {carregada && estimarReserva(resumo!.perda) !== null ? <p className="carga-frase">{carregada.frase}</p> : null}
+          {carregada ? <p className="carga-frase">{carregada}</p> : null}
           {passo && aoMudarCarga ? (
             <CampoCarga
               equipamento={exercicio.equipamento}

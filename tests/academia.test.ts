@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PADROES, type IdPadrao, type Padrao } from '../src/analise/academia.ts'
-import { avaliarCarga, estimarReserva } from '../src/analise/carga.ts'
+import { avaliarCarga, avaliarPelaMeta, estimarReserva } from '../src/analise/carga.ts'
 import type { Fala } from '../src/analise/personal.ts'
 import { avancarSerie, novaSerie, resumir } from '../src/analise/serie.ts'
 import { EXERCICIOS_ACADEMIA, GRUPOS } from '../src/dados/academia.ts'
@@ -437,4 +437,13 @@ test('todos os padrões têm um movimento testado', () => {
   // Os que têm teste próprio acima.
   const aparte = ['supino', 'rosca', 'roscaAlternada', 'terra', 'prancha']
   assert.deepEqual(Object.keys(PADROES).filter((id) => !(id in MOVIMENTOS) && !aparte.includes(id)), [])
+})
+
+test('carga na ficha: segue a meta de repetições, depois da técnica', () => {
+  const com = (reps: number, nota = 9, peso = 40, meta = '8 a 12') => avaliarPelaMeta({ peso, reps, meta, nota, equipamento: 'barra' })
+  assert.equal(com(12), 'Meta batida: suba para 42,5 kg')
+  assert.equal(com(9), 'Na meta: mantenha 40 kg')
+  assert.equal(com(5), 'Abaixo da meta: baixe para 35 kg')
+  assert.equal(com(12, 4), 'Técnica primeiro: baixe para 35 kg')
+  assert.equal(avaliarPelaMeta({ peso: 0, reps: 20, meta: '15 a 20', nota: 9, equipamento: 'corpo' }), 'Meta batida: muito bem')
 })
