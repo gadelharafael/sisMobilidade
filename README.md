@@ -115,11 +115,11 @@ Base: [yoga na dor lombar, revisão Cochrane 2022](https://www.cochrane.org/CD01
 
 Na primeira vez, o app pede nome e e-mail (com aceite). Cada e-mail é um cadastro só: entrar de novo, até em outro aparelho, soma um acesso em vez de duplicar. Voltar depois de 30 minutos também conta como outro acesso. Para quem entra assim, treinos, idade, peso, altura e percursos ficam só no aparelho; a imagem nunca sai dele.
 
-O botão da conta, no topo, mostra quem está no aparelho e tem o **Sair**. Os totais e a lista de cadastros aparecem **só para o administrador**: botão da conta → **Entrar com senha** (ou **Já tenho senha**, na primeira tela).
+O botão da conta, no topo, mostra quem está no aparelho e tem o **Sair**. Os totais e a lista de cadastros aparecem **só para o administrador**: botão da conta → **Entrar com senha** (ou **Tenho senha: ver meu histórico**, na primeira tela).
 
 ## Histórico no celular e no computador
 
-Sem senha, cada aparelho guarda o seu. Quem entra com e-mail e senha passa a ter o histórico e os dados do corpo na conta: o app soma o que está no aparelho com o que está na conta, ao entrar, ao voltar para o app e depois de cada registro. Entre primeiro no aparelho que já tem o histórico; o login fica salvo até tocar em **Sair** (em computador dos outros, saia ao terminar). **Apagar registros**, com a conta aberta, apaga nela também. Cada conta só lê o próprio histórico.
+Sem senha, cada aparelho guarda o seu. Quem entra com e-mail e senha passa a ter o histórico e os dados do corpo na conta: o app soma o que está no aparelho com o que está na conta, ao entrar, ao voltar para o app, ao abrir a Evolução e depois de cada registro. Entre primeiro no aparelho que já tem o histórico; o login fica salvo até tocar em **Sair** (em computador dos outros, saia ao terminar). **Apagar registros**, com a conta aberta, apaga nela também. Cada conta só lê o próprio histórico.
 
 Para ligar, rode uma vez no **SQL Editor** o arquivo `supabase/historico.sql`. Senha para outra pessoa: **Authentication → Users → Add user**, com **Auto Confirm User** marcado (ela não vira administradora).
 

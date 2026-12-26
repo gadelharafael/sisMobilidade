@@ -89,8 +89,8 @@ export function textoDaSituacao({ estado, motivo }: Situacao) {
 }
 
 /**
- * Enquanto houver login: sincroniza ao entrar, ao sair e voltar ao app, quando a internet volta e
- * dois segundos depois de cada registro novo. Devolve como desligar.
+ * Enquanto houver login: sincroniza ao entrar, ao sair e voltar ao app, ao abrir a Evolução, quando
+ * a internet volta e dois segundos depois de cada registro novo. Devolve como desligar.
  */
 export function manterNaConta(banco: Banco, aoSincronizar: (nome: string | null) => void, aoEncerrar: () => void) {
   let enviado = ''
@@ -133,9 +133,16 @@ export function manterNaConta(banco: Banco, aoSincronizar: (nome: string | null)
     espera = setTimeout(rodar, 2000)
   }
 
+  // Na hora de olhar o histórico, busca o que o outro aparelho enviou.
+  const aoTrocarDeTela = () => {
+    if (location.hash === '#evolucao') rodar()
+  }
+
   const pararDeOuvir = assinarDados(mudou)
   document.addEventListener('visibilitychange', rodar)
   addEventListener('online', rodar)
+  addEventListener('focus', rodar)
+  addEventListener('hashchange', aoTrocarDeTela)
   rodar()
   return () => {
     ligado = false
@@ -143,6 +150,8 @@ export function manterNaConta(banco: Banco, aoSincronizar: (nome: string | null)
     pararDeOuvir()
     document.removeEventListener('visibilitychange', rodar)
     removeEventListener('online', rodar)
+    removeEventListener('focus', rodar)
+    removeEventListener('hashchange', aoTrocarDeTela)
     mudarSituacao({ estado: 'parado' })
   }
 }

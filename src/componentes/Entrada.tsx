@@ -31,6 +31,9 @@ export function Entrada({ aoEntrar, aoAbrirLogin }: Props) {
           <Icone nome="accessibility_new" tamanho={28} />
         </span>
         <h2>sisMobilidade</h2>
+        <button type="button" className="botao botao--largo" onClick={aoAbrirLogin}>
+          <Icone nome="account_circle" /> Tenho senha: ver meu histórico
+        </button>
         <label>
           Nome
           <input type="text" autoComplete="name" maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} required />
@@ -48,9 +51,6 @@ export function Entrada({ aoEntrar, aoAbrirLogin }: Props) {
           <Icone nome="play_arrow" /> Entrar
         </button>
         <p className="nota">Idade, peso e altura não são enviados</p>
-        <button type="button" className="ligacao" onClick={aoAbrirLogin}>
-          Já tenho senha
-        </button>
       </form>
     </main>
   )

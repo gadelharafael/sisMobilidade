@@ -13,6 +13,8 @@ type Props = {
   painel: Painel | null
   /** Motivo de o painel não ter vindo. */
   aviso: string
+  /** Abre já no formulário de e-mail e senha. */
+  direto: boolean
   aoEntrar: (sessao: Sessao) => void
   aoAtualizar: () => void
   aoSair: () => void
@@ -22,10 +24,10 @@ type Props = {
 const quando = (data: string) =>
   new Date(data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-export function Conta({ pessoa, sessao, painel, aviso, aoEntrar, aoAtualizar, aoSair, aoFechar }: Props) {
+export function Conta({ pessoa, sessao, painel, aviso, direto, aoEntrar, aoAtualizar, aoSair, aoFechar }: Props) {
   const situacao = useSituacao()
   // Sem cadastro neste aparelho, só se chega aqui para entrar com senha.
-  const [pedindoLogin, setPedindoLogin] = useState(!pessoa)
+  const [pedindoLogin, setPedindoLogin] = useState(!pessoa || direto)
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')

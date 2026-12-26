@@ -1599,6 +1599,15 @@ th:first-child {
   list-style: none;
 }
 
+.historico-cartao .vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-block: 16px;
+  text-align: center;
+}
+
 .historico li {
   display: flex;
   align-items: center;

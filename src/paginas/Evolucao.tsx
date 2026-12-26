@@ -47,7 +47,13 @@ function historico({ testes, treinos, dores, raiox }: Dados) {
   return itens.toSorted((a, b) => b.data.localeCompare(a.data)).slice(0, 30)
 }
 
-export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
+type Props = {
+  irPara: (rota: Rota) => void
+  /** Só existe quando dá para entrar e ninguém entrou. */
+  aoEntrarComSenha?: () => void
+}
+
+export function Evolucao({ irPara, aoEntrarComSenha }: Props) {
   const dados = useDados()
   const [visao, setVisao] = useState<Visao>('resumo')
   const [confirmar, setConfirmar] = useState(false)
@@ -61,6 +67,11 @@ export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
   const minutos = daSemana.reduce((total, t) => total + (t.minutos ?? 0), 0)
   const testesRecentes = testes.slice(-12)
   const itens = historico(dados)
+  const entrarComSenha = aoEntrarComSenha ? (
+    <button type="button" className="botao" onClick={aoEntrarComSenha}>
+      <Icone nome="account_circle" /> Entrar com senha
+    </button>
+  ) : null
 
   return (
     <div className="tela-evolucao">
@@ -102,6 +113,7 @@ export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
             </button>
           )}
           <p className="nota">{comConta ? textoDaSituacao(situacao) : 'Salvo só neste aparelho'}</p>
+          {entrarComSenha}
         </div>
       ) : null}
 
@@ -149,7 +161,10 @@ export function Evolucao({ irPara }: { irPara: (rota: Rota) => void }) {
                 ))}
               </ul>
             ) : (
-              <p>Nada registrado ainda</p>
+              <div className="vazio">
+                <p>{comConta ? 'Nada na sua conta ainda' : 'Nada registrado neste aparelho'}</p>
+                {comConta ? <p className="nota">Treinos em outro aparelho? Entre nele com senha</p> : entrarComSenha}
+              </div>
             )}
           </section>
           {itens.length ? (

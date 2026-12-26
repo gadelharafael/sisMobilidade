@@ -65,7 +65,7 @@ export function App() {
   const situacao = useSituacao()
   const [painel, setPainel] = useState<Painel | null>(null)
   const [avisoAdm, setAvisoAdm] = useState('')
-  const [conta, setConta] = useState(false)
+  const [conta, setConta] = useState<'conta' | 'login' | null>(null)
 
   useEffect(() => {
     if (!comCadastro || !pessoa) return
@@ -132,11 +132,11 @@ export function App() {
     setAvisoAdm('')
     salvarPessoa(null)
     setPessoa(null)
-    setConta(false)
+    setConta(null)
   }
   const abrirConta = () => {
     atualizarPainel()
-    setConta(true)
+    setConta('conta')
   }
   const janelaConta = conta ? (
     <Conta
@@ -144,10 +144,11 @@ export function App() {
       sessao={sessao}
       painel={painel}
       aviso={avisoAdm}
+      direto={conta === 'login'}
       aoEntrar={entrou}
       aoAtualizar={atualizarPainel}
       aoSair={sair}
-      aoFechar={() => setConta(false)}
+      aoFechar={() => setConta(null)}
     />
   ) : null
 
@@ -168,7 +169,7 @@ export function App() {
             salvarPessoa(nova)
             setPessoa(nova)
           }}
-          aoAbrirLogin={() => setConta(true)}
+          aoAbrirLogin={() => setConta('login')}
         />
         {janelaConta}
       </>
@@ -227,7 +228,7 @@ export function App() {
         {rota === 'agachamento' ? <PaginaAgachamento /> : null}
         {rota === 'simetria' ? <Avaliacao key="simetria" irPara={irPara} /> : null}
         {rota === 'raiox' ? <Avaliacao key="raiox" irPara={irPara} inicial="raiox" /> : null}
-        {rota === 'evolucao' ? <Evolucao irPara={irPara} /> : null}
+        {rota === 'evolucao' ? <Evolucao irPara={irPara} aoEntrarComSenha={comCadastro && !sessao ? () => setConta('login') : undefined} /> : null}
         {rota === 'diagnostico' ? <Diagnostico /> : null}
       </main>
 
