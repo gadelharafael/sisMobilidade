@@ -40,6 +40,8 @@ export type Dados = {
   voz: boolean
   /** Treinar com a câmera corrigindo. */
   personal: boolean
+  /** Qual câmera filma: a de selfie (se não disser) ou a de trás. Vale só neste aparelho. */
+  camera?: 'frontal' | 'traseira'
   /** Idade, peso e altura, para montar os treinos. */
   perfil: Perfil | null
   /** E-mail de quem são estes dados. */
@@ -97,7 +99,7 @@ export function ligarConta(conta: string) {
   if (anterior) gravar(`${CHAVE}:${anterior}`, atual)
   atualizar((d) =>
     anterior
-      ? { ...carregar(`${CHAVE}:${conta}`), voz: d.voz, personal: d.personal, conta }
+      ? { ...carregar(`${CHAVE}:${conta}`), voz: d.voz, personal: d.personal, camera: d.camera, conta }
       : // Um "apagar" feito antes de haver dono não vale para o que está no e-mail.
         { ...d, apagadoEm: undefined, conta },
   )
@@ -118,12 +120,17 @@ export const apagarTudo = (naConta = false) =>
     triagem: d.triagem,
     voz: d.voz,
     personal: d.personal,
+    camera: d.camera,
     perfil: d.perfil,
     conta: d.conta,
     apagadoEm: naConta ? new Date().toISOString() : d.apagadoEm,
   }))
 
 export const useDados = () => useSyncExternalStore(assinarDados, lerDados)
+
+export const cameraEscolhida = () => atual.camera ?? 'frontal'
+export const escolherCamera = (camera: 'frontal' | 'traseira') => atualizar((d) => ({ ...d, camera }))
+export const useCameraEscolhida = () => useSyncExternalStore(assinarDados, cameraEscolhida)
 
 export const carimbo = () => ({
   id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,

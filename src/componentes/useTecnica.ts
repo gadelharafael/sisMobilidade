@@ -25,7 +25,7 @@ export function useTecnica(modalidade: Modalidade, aoTerminar?: () => void) {
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, camera.fonte === 'frontal')
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar)
     coletar(coletaRef.current, corpo, q.agora)
     const r = relogiosRef.current
     r.ultimo = q.agora

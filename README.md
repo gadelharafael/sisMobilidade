@@ -95,9 +95,11 @@ Na rua, o caminho aparece no mapa enquanto você se move, com as marcas de quil�
 - O mapa usa [MapLibre](https://maplibre.org/) e só é baixado quando há percurso. Sem internet (ou sem WebGL2), aparece o traçado sozinho.
 - O estilo fica em `src/dados/mapa.ts`; o cálculo do percurso, em `src/analise/percurso.ts`.
 
-## Filmar e analisar depois
+## Selfie, traseira e vídeo gravado
 
-Na academia e na técnica de corrida e pedalada, **Alguém filma** usa a câmera de trás e **Analisar vídeo** abre uma gravação da galeria. A análise acontece no aparelho: o vídeo não é enviado.
+Em toda atividade com câmera dá para escolher **Selfie** ou **Traseira** antes de ligar, e o botão sobre a imagem troca na hora. A escolha fica guardada no aparelho. Com a traseira, alguém filma você (a imagem não é espelhada) e a voz continua guiando.
+
+Na academia e na técnica de corrida e pedalada, **Analisar vídeo** abre uma gravação da galeria. A análise acontece no aparelho: o vídeo não é enviado.
 
 ## Voz
 

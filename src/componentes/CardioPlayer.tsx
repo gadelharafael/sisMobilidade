@@ -380,7 +380,7 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
           status={camera.status}
           preparando={camera.preparando}
           erro={camera.erro}
-          espelhar={camera.fonte === 'frontal'}
+          aoTrocar={tecnica.reiniciar}
           convite={corrida ? 'De lado para a esteira' : 'De lado para a bicicleta'}
           faixa={tecnica.faixa}
           passo={tecnica.passo}
@@ -390,7 +390,6 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
             </div>
           }
           aoLigar={() => void camera.ligar()}
-          opcoes={<FontesDaCamera aoEscolher={(f) => void camera.ligar(f)} semVideo />}
         />
       ) : (
         <div className="video-cardio">

@@ -14,7 +14,6 @@ import {
   type AvisoRaioX,
   type Captura,
 } from '../analise/postura.ts'
-import { FontesDaCamera } from '../componentes/FontesDaCamera.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
 import { TreinoPlayer } from '../componentes/TreinoPlayer.tsx'
@@ -26,7 +25,7 @@ import { criarCartao, enviarCartao } from '../lib/cartao.ts'
 import { calar, falar, falarNaVez } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo, type Corpo } from '../pose/geometria.ts'
-import { usePoseCamera, type Fonte, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
+import { usePoseCamera, type Quadro, type StatusCamera } from '../pose/usePoseCamera.ts'
 
 export type Fotos = { frente: string; lado: string }
 type Resultado = { nota: number; achados: Achado[]; anterior: RaioXSalvo | undefined; fotos: Fotos }
@@ -107,14 +106,13 @@ export function RaioX() {
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    const espelhar = fonte === 'frontal'
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, espelhar, corpo ? tracoDaCabeca(corpo) : [])
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar, corpo ? tracoDaCabeca(corpo) : [])
     const antes = capturaRef.current
     const depois = avancarRaioX(antes, corpo, q.agora)
     capturaRef.current = depois
 
     if (depois.fase !== antes.fase && corpo && videoRef.current) {
-      fotosRef.current[antes.fase as keyof Fotos] = fotografar(videoRef.current, corpo, espelhar)
+      fotosRef.current[antes.fase as keyof Fotos] = fotografar(videoRef.current, corpo, q.espelhar)
       if (depois.fase === 'fim') return concluir(depois)
       falarNaVez('Foto de frente pronta. Agora vire de lado.', 'urgente')
       avisoRef.current = q.agora
@@ -131,7 +129,7 @@ export function RaioX() {
     }
   }
 
-  const { videoRef, hospedar, status, erro, fonte, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber)
+  const { videoRef, hospedar, status, erro, preparando, ligar, parar, desligarCamera } = usePoseCamera(aoReceber)
 
   const zerar = () => {
     capturaRef.current = novaCaptura()
@@ -139,11 +137,11 @@ export function RaioX() {
     setCaptura(capturaRef.current)
     setResultado(null)
   }
-  const comecar = (origem?: Fonte) => {
+  const comecar = () => {
     zerar()
     avisoRef.current = performance.now()
     falar('Raio X da postura. Fique de frente, com o corpo inteiro na imagem.')
-    void ligar(origem)
+    void ligar()
   }
   const desligar = () => {
     desligarCamera()
@@ -165,9 +163,8 @@ export function RaioX() {
         convite="Foto de frente e de lado"
         faixa={faixaDe(status, captura)}
         passo={captura.fase === 'lado' ? '2/2' : '1/2'}
-        espelhar={fonte === 'frontal'}
-        aoLigar={() => comecar()}
-        opcoes={<FontesDaCamera semVideo aoEscolher={comecar} />}
+        aoLigar={comecar}
+        aoTrocar={zerar}
       >
         {ligada && captura.contagem !== null ? (
           <b className="contagem" key={captura.contagem} aria-hidden="true">

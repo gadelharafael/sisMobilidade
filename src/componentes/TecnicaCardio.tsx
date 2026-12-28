@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { Tecnica } from '../analise/cardio.ts'
 import type { Modalidade } from '../dados/cardio.ts'
-import { registrarTreino } from '../lib/armazenamento.ts'
+import { cameraEscolhida, registrarTreino } from '../lib/armazenamento.ts'
 import { calar, falar } from '../lib/voz.ts'
 import type { Fonte } from '../pose/usePoseCamera.ts'
 import { FontesDaCamera } from './FontesDaCamera.tsx'
@@ -30,7 +30,7 @@ export function TecnicaCardio({ modalidade, aoVoltar }: { modalidade: Modalidade
     setSalva(false)
   }
 
-  const comecar = (fonte: Fonte = { tipo: 'frontal' }) => {
+  const comecar = (fonte: Fonte = { tipo: cameraEscolhida() }) => {
     zerar()
     // A primeira fala precisa sair de um toque (iPhone).
     falar(fonte.tipo === 'video' ? 'Analisando o vídeo.' : `Filme de lado, com o corpo inteiro, e comece a ${corrida ? 'correr' : 'pedalar'}.`)
@@ -117,7 +117,8 @@ export function TecnicaCardio({ modalidade, aoVoltar }: { modalidade: Modalidade
         status={camera.status}
         preparando={camera.preparando}
         erro={camera.erro}
-        espelhar={camera.fonte === 'frontal'}
+        gravado={camera.fonte === 'video'}
+        aoTrocar={tecnica.reiniciar}
         convite={corrida ? 'Cadência, tronco, pisada e braços' : 'Selim, cadência, quadril e tronco'}
         demo={
           <div className="preparo">

@@ -8,7 +8,7 @@ import { avancarSerie, novaSerie, resumir, type Resumo } from '../analise/serie.
 import type { ExercicioAcademia } from '../dados/academia.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { demoDe } from '../dados/movimentosAcademia.ts'
-import { lerDados, registrarTreino } from '../lib/armazenamento.ts'
+import { cameraEscolhida, lerDados, registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
 import { calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
@@ -106,7 +106,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, camera.fonte === 'frontal')
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar)
     const s = serieRef.current
     if (s.fim) return
     const tinhaComecado = s.comecou
@@ -186,7 +186,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
     falarNaVez(`Série encerrada. ${quanto}. Nota ${r.nota}.`, 'urgente')
   }
 
-  const comecar = (fonte: Fonte = { tipo: 'frontal' }, anuncio = `${padrao.camera}. Pare na posição inicial para começar.`) => {
+  const comecar = (fonte: Fonte = { tipo: cameraEscolhida() }, anuncio = `${padrao.camera}. Pare na posição inicial para começar.`) => {
     zerar()
     // A primeira fala precisa sair de um toque (iPhone).
     falar(fonte.tipo === 'video' ? 'Analisando o vídeo.' : anuncio)
@@ -321,7 +321,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
             <Icone nome={salva ? 'check_circle' : 'save'} tamanho={18} /> {salva ? 'Salva' : 'Salvar'}
           </button>
           {/* Depois de um vídeo, volta para escolher outro; na câmera, já recomeça. */}
-          <button className="botao" onClick={() => (camera.fonte === 'video' ? zerar() : comecar({ tipo: camera.fonte }))}>
+          <button className="botao" onClick={() => (camera.fonte === 'video' ? zerar() : comecar())}>
             <Icone nome="restart_alt" tamanho={18} /> Outra série
           </button>
           <button className="botao" onClick={aoVoltar}>
@@ -363,7 +363,7 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
         status={status}
         preparando={camera.preparando}
         erro={camera.erro}
-        espelhar={camera.fonte === 'frontal'}
+        gravado={doVideo}
         convite={padrao.confere}
         passo={doVideo && visao.progresso ? `${Math.round(visao.progresso * 100)}%` : undefined}
         demo={

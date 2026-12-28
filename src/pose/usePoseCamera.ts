@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cameraEscolhida, useCameraEscolhida } from '../lib/armazenamento.ts'
 import { anotar } from '../lib/diario.ts'
 import { cameraEmUso } from '../lib/voz.ts'
 import { abrirCamera, desligarCamera as fecharCamera, videoDaCamera } from './camera.ts'
@@ -13,6 +14,8 @@ export type Quadro = {
   marcos: Marco[] | null
   /** Quanto do vídeo gravado já passou (0 a 1). */
   progresso?: number
+  /** Câmera de selfie: o desenho é espelhado, como a imagem. */
+  espelhar: boolean
 }
 export type StatusCamera = 'desligada' | 'carregando' | 'ligada' | 'erro'
 /** De onde vem a imagem: a própria pessoa, alguém filmando, ou um vídeo já gravado. */
@@ -49,6 +52,7 @@ function mensagemDaCamera(erro: unknown) {
  * Liga a câmera, roda o modelo e entrega os marcos. Para não travar no celular, analisa fora da
  * tela principal (um quadro por vez), limita as análises por segundo, troca para o modelo leve se
  * estiver lento, retoma o vídeo que o iPhone pausar e religa se a imagem parar.
+ * Filma com a câmera escolhida pela pessoa; trocada com a imagem ligada, passa para a outra na hora.
  * O elemento de vídeo nunca deve ser escondido com a câmera ligada (bug do Safari no iPhone).
  */
 export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opcoes) {
@@ -60,7 +64,9 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   }, [])
   const [status, setStatus] = useState<StatusCamera>('desligada')
   const [erro, setErro] = useState('')
-  const [fonte, setFonte] = useState<Fonte['tipo']>('frontal')
+  const [fonte, setFonte] = useState<Fonte['tipo']>(cameraEscolhida)
+  /** De onde vem a imagem ligada (ou ligando); vazio com a câmera parada. */
+  const origemRef = useRef<Fonte['tipo'] | null>(null)
   // Falso até a primeira análise: a imagem já aparece, mas a IA ainda está se preparando.
   const [analisou, setAnalisou] = useState(false)
   const aoReceberRef = useRef(aoReceber)
@@ -84,6 +90,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   })
 
   const soltar = useCallback(() => {
+    origemRef.current = null
     sessaoRef.current++
     encerrarRef.current?.()
     encerrarRef.current = null
@@ -111,12 +118,16 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       const sessao = sessaoRef.current
       const falhar = (mensagem: string) => {
         if (sessao !== sessaoRef.current) return
+        origemRef.current = null
         marcarUso(false)
         setErro(mensagem)
         setStatus('erro')
       }
       setErro('')
       setFonte(origem.tipo)
+      origemRef.current = origem.tipo
+      // Só a câmera de selfie aparece como um espelho (ver estilo.css).
+      videoDaCamera().toggleAttribute('data-direto', origem.tipo !== 'frontal')
       if (!arquivo && !navigator.mediaDevices?.getUserMedia) {
         falhar('Use o endereço https')
         return
@@ -279,6 +290,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
           largura: video.videoWidth,
           altura: video.videoHeight,
           progresso: arquivo && video.duration ? video.currentTime / video.duration : undefined,
+          espelhar: origem.tipo === 'frontal',
         }
         let saida: Analise | null
         try {
@@ -378,7 +390,14 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
     religarRef.current = (tentativa, origem) => void abrir(tentativa, origem)
   }, [abrir])
 
-  const ligar = useCallback((origem: Fonte = { tipo: 'frontal' }) => abrir(0, origem), [abrir])
+  const ligar = useCallback((origem: Fonte = { tipo: cameraEscolhida() }) => abrir(0, origem), [abrir])
+
+  // A escolha mudou (ver componentes/EscolhaDaCamera): com a imagem ligada, religa com a outra.
+  const escolhida = useCameraEscolhida()
+  useEffect(() => {
+    const origem = origemRef.current
+    if (origem && origem !== 'video' && origem !== escolhida) void abrir(0, { tipo: escolhida })
+  }, [escolhida, abrir])
 
   return { videoRef, hospedar, status, erro, fonte, preparando: status === 'ligada' && !analisou, ligar, parar, desligarCamera }
 }

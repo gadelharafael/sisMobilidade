@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import type { StatusCamera } from '../pose/usePoseCamera.ts'
 import { AvisoSilencioso } from './AvisoSilencioso.tsx'
+import { EscolhaDaCamera, TrocarCamera } from './EscolhaDaCamera.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
 export type Faixa = { texto: string; tom: 'guia' | 'alerta' | 'ok'; icone: NomeIcone }
@@ -19,20 +20,22 @@ type Props = {
   /** Demonstração do movimento, mostrada antes de ligar a câmera. */
   demo?: ReactNode
   aoLigar: () => void
-  /** Outras formas de começar, abaixo do botão da câmera. */
+  /** Outras formas de começar, ao lado da escolha da câmera. */
   opcoes?: ReactNode
-  /** A câmera frontal aparece como um espelho; a de trás e o vídeo gravado, não. */
-  espelhar?: boolean
+  /** Está analisando um vídeo da galeria: não há câmera para trocar. */
+  gravado?: boolean
+  /** Avisa que a pessoa trocou de câmera com a imagem ligada. */
+  aoTrocar?: () => void
   /** Informações desenhadas sobre a imagem. */
   children?: ReactNode
 }
 
-/** Câmera espelhada, sempre inteira (sem corte), com a instrução e a grade do simetrógrafo por cima. */
-export function Palco({ hospedar, canvasRef, status, erro, convite, faixa, preparando, passo, demo, aoLigar, opcoes, espelhar = true, children }: Props) {
+/** A imagem sempre inteira (sem corte), com a instrução e a grade do simetrógrafo por cima. */
+export function Palco({ hospedar, canvasRef, status, erro, convite, faixa, preparando, passo, demo, aoLigar, opcoes, gravado, aoTrocar, children }: Props) {
   const ligada = status === 'ligada'
   const aviso: Faixa = preparando ? { tom: 'guia', icone: 'timer', texto: 'Preparando a IA…' } : faixa
   return (
-    <section className={espelhar ? 'palco' : 'palco palco--direto'} aria-label="Câmera">
+    <section className="palco" aria-label="Câmera">
       <div className="hospedeiro" ref={hospedar} />
       <canvas ref={canvasRef} hidden={!ligada} />
       <div className="simetrografo" aria-hidden="true" />
@@ -59,9 +62,13 @@ export function Palco({ hospedar, canvasRef, status, erro, convite, faixa, prepa
             <Icone nome={status === 'carregando' ? 'timer' : 'play_arrow'} />
             {status === 'carregando' ? 'Preparando a câmera…' : 'Ligar câmera'}
           </button>
-          {opcoes}
+          <div className="fontes">
+            <EscolhaDaCamera />
+            {opcoes}
+          </div>
         </div>
       )}
+      {ligada && !gravado ? <TrocarCamera aoTrocar={aoTrocar} /> : null}
       {children}
     </section>
   )

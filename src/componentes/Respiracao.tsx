@@ -11,6 +11,7 @@ import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
 import { AvisoSilencioso } from './AvisoSilencioso.tsx'
 import { Demonstracao } from './Demonstracao.tsx'
+import { TrocarCamera } from './EscolhaDaCamera.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
 export type PassoDaRespiracao = { tecnica: Tecnica; minutos: number }
@@ -57,7 +58,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar)
     if (pausado || fim) return
     const t = treinadorRef.current
     // Quem marca o ritmo é a respiração: correção e elogio só com a voz livre e antes da troca de fase.
@@ -196,7 +197,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
               <div className="pip">
                 <Demonstracao movimento="respiracao" titulo={tecnica.nome} />
               </div>
-              {status === 'ligada' ? null : (
+              {status === 'ligada' ? <TrocarCamera /> : (
                 <div className="personal-vazio">
                   {status === 'erro' ? (
                     <>

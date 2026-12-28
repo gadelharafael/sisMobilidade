@@ -53,7 +53,7 @@ export function PaginaAgachamento() {
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar)
     const antes = estadoRef.current
     const depois = avancarAgachamento(antes, corpo, q.agora)
     estadoRef.current = depois

@@ -147,7 +147,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura, invertida) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar)
     const antes = testeRef.current
     const depois = avancar(antes, corpo, q.agora)
     testeRef.current = depois
@@ -204,6 +204,7 @@ export function Simetria({ irPara }: { irPara: (rota: Rota) => void }) {
         demo={<Demonstracao movimento="inclinacao" titulo="Inclinação lateral" />}
         passo={etapaAtual < ETAPAS.length ? `${etapaAtual + 1}/${ETAPAS.length}` : undefined}
         aoLigar={ligarCamera}
+        aoTrocar={recomecar}
       >
         {/* Em telas estreitas os ângulos vão sobre a imagem, grandes para ler de longe. */}
         {ligada && !r ? (

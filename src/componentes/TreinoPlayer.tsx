@@ -20,6 +20,7 @@ import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
 import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
 import { Demonstracao } from './Demonstracao.tsx'
+import { TrocarCamera } from './EscolhaDaCamera.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
 
 /** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta;
@@ -99,7 +100,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
 
   const aoReceber = (q: Quadro) => {
     const corpo = q.marcos ? lerCorpo(q.marcos, q.largura, q.altura) : null
-    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo)
+    if (canvasRef.current) desenhar(canvasRef.current, q.largura, q.altura, corpo, q.espelhar)
     if (!etapa || etapa.tipo !== 'trabalho' || pausado) return
 
     const decorrido = passo.decorrido / 1000
@@ -431,7 +432,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
                   {visao.simetria !== null ? <span>Simetria {visao.simetria}%</span> : null}
                 </div>
               ) : null}
-              {status === 'ligada' ? null : (
+              {status === 'ligada' ? <TrocarCamera /> : (
                 <div className="personal-vazio">
                   {status === 'erro' ? (
                     <>
