@@ -34,6 +34,7 @@ import monitoring from '@material-symbols/svg-500/rounded/monitoring-fill.svg?ra
 import pause from '@material-symbols/svg-500/rounded/pause-fill.svg?raw'
 import pets from '@material-symbols/svg-500/rounded/pets-fill.svg?raw'
 import play_arrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?raw'
+import format_list_numbered from '@material-symbols/svg-500/rounded/format_list_numbered-fill.svg?raw'
 import restart_alt from '@material-symbols/svg-500/rounded/restart_alt-fill.svg?raw'
 import save from '@material-symbols/svg-500/rounded/save-fill.svg?raw'
 import self_improvement from '@material-symbols/svg-500/rounded/self_improvement-fill.svg?raw'
@@ -92,6 +93,7 @@ const ICONES = {
   pause,
   pets,
   play_arrow,
+  format_list_numbered,
   restart_alt,
   save,
   self_improvement,

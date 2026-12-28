@@ -1,6 +1,6 @@
 // Toca a demonstração animada de um movimento, com legenda e, se pedido, narração.
 import { memo, useEffect, useRef, useState } from 'react'
-import { duracaoDe, fimDoTrecho, MOVIMENTOS, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
+import { duracaoDe, fimDoTrecho, MOVIMENTOS, poseDe, quadroEm, type Cor, type Movimento, type NomeMovimento, type Peca } from '../dados/movimentos.ts'
 import { falar, vozLigada, vozOcupada } from '../lib/voz.ts'
 import { Icone } from './Icone.tsx'
 
@@ -26,6 +26,17 @@ function desenhar(peca: Peca, i: number) {
       stroke={CORES[peca.cor]}
       points={pontos}
     />
+  )
+}
+
+/** A posição do exercício, parada: a miniatura nas listas de vídeos. */
+export function Posicao({ movimento }: { movimento: NomeMovimento }) {
+  const m: Movimento = MOVIMENTOS[movimento]
+  return (
+    <svg className="posicao" viewBox="0 0 320 200" aria-hidden="true">
+      <line className="demo-chao" x1={14} x2={306} y1={m.chao + 6} y2={m.chao + 6} />
+      {m.desenhar(poseDe(m)).map(desenhar)}
+    </svg>
   )
 }
 

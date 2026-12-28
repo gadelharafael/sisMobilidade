@@ -188,8 +188,9 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
     }
   }
 
-  const ver = (titulo: string, itens: ItemPrevia[], inicio = 0) => {
-    falarPrevia(itens[inicio])
+  // Um bloco abre na lista, sem tocar nada; um exercício escolhido (`inicio`) já mostra o vídeo.
+  const ver = (titulo: string, itens: ItemPrevia[], inicio?: number) => {
+    if (inicio !== undefined) falarPrevia(itens[inicio])
     setPrevia({ titulo, itens, inicio })
   }
 

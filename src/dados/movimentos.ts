@@ -1302,6 +1302,13 @@ export function fimDoTrecho(m: Movimento, tempo: number) {
   return fim
 }
 
+/** A posição mais marcante do movimento (a mais longe da de partida), para a miniatura das listas. */
+export function poseDe(m: Movimento) {
+  if (m.ciclo) return 0.25
+  const partida = m.chaves[0].p
+  return m.chaves.reduce((pose, c) => (Math.abs(c.p - partida) > Math.abs(pose - partida) ? c.p : pose), partida)
+}
+
 /** Posição e legenda da demonstração num instante (em ms); repete sem parar. */
 export function quadroEm(m: Movimento, tempo: number) {
   if (m.ciclo) {

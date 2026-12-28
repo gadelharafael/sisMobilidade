@@ -39,7 +39,7 @@ Em Análise IA. A câmera conta 3, 2, 1 e fotografa de frente; depois de lado. O
 
 ## Treinos montados
 
-Em cada tema, escolha só o tempo: **15, 30 ou 45 min**. O app monta o treino completo, mostra os vídeos antes e conduz por voz. As regras ficam em `src/dados/gerador.ts` e `src/dados/perfil.ts`:
+Em cada tema, escolha só o tempo: **15, 30 ou 45 min**. O app monta o treino completo e conduz por voz. Antes de começar, tocar num bloco (aquecimento, força, queima…) lista os vídeos numerados, com o desenho de cada posição; o vídeo só toca quando escolhido. As regras ficam em `src/dados/gerador.ts` e `src/dados/perfil.ts`:
 
 - **Sem escolha de intensidade:** o app usa a moderada e, a partir de 65 anos ou IMC 35, a leve. Os treinos intervalados seguem prontos em corrida e bike.
 - **Poupar as articulações** (60 anos ou mais, ou IMC a partir de 30): versões mais suaves, mais descanso, máquinas no lugar de peso solto e caminhada com trotes na corrida.

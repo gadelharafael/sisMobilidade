@@ -1739,6 +1739,102 @@ th:first-child {
   border-radius: 8px;
 }
 
+/* Os vídeos de um bloco, numerados na ordem do treino: cada um só toca quando a pessoa escolhe. */
+.lista-videos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  list-style: none;
+}
+
+.video-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 12px 4px 8px;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.video-item b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  background: var(--grad);
+  border-radius: 999px;
+}
+
+.video-item .posicao {
+  flex: none;
+  width: 84px;
+  height: 52px;
+}
+
+/* Classe própria: o ícone também é um span e dividiria o espaço com o nome. */
+.video-item .video-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Celular estreito: a miniatura encolhe para o nome caber inteiro. */
+@media (max-width: 400px) {
+  .video-item {
+    gap: 8px;
+    padding-right: 8px;
+  }
+
+  .video-item .posicao {
+    width: 60px;
+    height: 44px;
+  }
+
+  .video-item .video-nome {
+    font-size: 13px;
+  }
+}
+
+/* Telas de 320 px: sem o ▶, para o nome caber inteiro. */
+@media (max-width: 340px) {
+  .video-item {
+    padding-left: 6px;
+  }
+
+  .video-item > .icone {
+    display: none;
+  }
+
+  .video-item .posicao {
+    width: 48px;
+  }
+}
+
+/* Tela baixa: sete exercícios sem rolar. */
+@media (max-height: 600px) {
+  .video-item .posicao {
+    height: 40px;
+  }
+}
+
+/* Celular deitado: a lista vai em duas colunas. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .lista-videos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .demo-chao {
   stroke: rgba(147, 197, 253, 0.4);
   stroke-width: 2;
@@ -1897,6 +1993,23 @@ th:first-child {
 
 .player .opcoes .botao {
   padding-inline: 12px;
+}
+
+/* Anterior, Lista e Próximo na mesma linha, também no celular estreito. */
+.player .opcoes.opcoes--videos {
+  gap: 6px;
+}
+
+.player .opcoes.opcoes--videos .botao {
+  gap: 5px;
+  padding-inline: 8px;
+}
+
+@media (max-width: 340px) {
+  .player .opcoes.opcoes--videos .botao {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
 }
 
 /* Câmera e voz antes do treino: no celular o botão da voz desce de linha, sem cortar o texto. */
