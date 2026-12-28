@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { soTrajetosRecentes, type Trajeto } from '../analise/percurso.ts'
 import type { Medidas } from '../analise/postura.ts'
 import type { Perfil } from '../dados/perfil.ts'
+import type { Preferencias } from '../dados/plano.ts'
 
 export type TesteSalvo = { id: string; data: string; esquerda: number; direita: number; ombros: number; quadris: number }
 export type TreinoSalvo = {
@@ -20,6 +21,8 @@ export type TreinoSalvo = {
   peso?: number
   /** Caminho feito na rua, para rever no mapa. Só os mais novos guardam. */
   trajeto?: Trajeto
+  /** O dia da série do mês que este treino cumpriu ("2027-01-04"). */
+  planoDia?: string
 }
 export type DorSalva = { id: string; data: string; nota: number }
 /** Só no iPhone: graus de cada lado (teste com o sensor) ou a assimetria ao caminhar, do app Saúde (%). */
@@ -44,6 +47,8 @@ export type Dados = {
   camera?: 'frontal' | 'traseira'
   /** Idade, peso e altura, para montar os treinos. */
   perfil: Perfil | null
+  /** Objetivo, dias, tempo e local da série do mês. */
+  preferencias?: Preferencias
   /** E-mail de quem são estes dados. */
   conta?: string
   /** Quando os registros guardados no e-mail foram apagados: o que é mais antigo não volta. */
@@ -122,9 +127,13 @@ export const apagarTudo = (naConta = false) =>
     personal: d.personal,
     camera: d.camera,
     perfil: d.perfil,
+    preferencias: d.preferencias,
     conta: d.conta,
     apagadoEm: naConta ? new Date().toISOString() : d.apagadoEm,
   }))
+
+export const salvarPreferencias = (preferencias: Preferencias) =>
+  atualizar((d) => ({ ...d, preferencias: { ...preferencias, em: new Date().toISOString() } }))
 
 export const useDados = () => useSyncExternalStore(assinarDados, lerDados)
 

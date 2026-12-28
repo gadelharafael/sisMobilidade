@@ -1037,7 +1037,26 @@ h3 {
 /* ---------- Semana e botão de começar ---------- */
 
 .semana {
+  display: block;
   padding: 8px 12px 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.semana-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.semana-linha span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.semana-linha span:last-child {
+  color: #7dd3fc;
 }
 
 .semana ul {
@@ -3553,7 +3572,8 @@ fieldset .opcoes {
     font-size: 12px;
   }
 
-  .tipos .icone {
+  .tipos .icone,
+  .tela-raiox .acoes .icone {
     display: none;
   }
 
@@ -3802,6 +3822,10 @@ fieldset .opcoes {
 
 .sensor-teste .kpis,
 .sensor-teste .botao {
+  width: 100%;
+}
+
+.sensor-teste .acoes {
   width: 100%;
 }
 
@@ -4538,4 +4562,235 @@ a.botao-icone {
 .janela-mapa .mapa-percurso {
   flex: 1 1 0;
   min-height: 0;
+}
+
+/* ---------- Semana: a série do mês ---------- */
+
+.navega-semana {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.navega-semana b,
+.navega-semana small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.navega-semana small {
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.navega-semana .botao-icone:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+/* Os sete dias repartem a altura que sobra. */
+.tela-semana > .dias {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+  min-height: 0;
+  max-height: 472px;
+  list-style: none;
+}
+
+.dias li {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dia {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 10px;
+  overflow: hidden;
+  color: var(--texto);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dia:disabled {
+  cursor: default;
+}
+
+.dia b,
+.dia small {
+  display: block;
+  overflow: hidden;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dia-data {
+  flex: none;
+  width: 30px;
+  text-align: center;
+}
+
+.dia-data b {
+  color: var(--suave);
+  font-size: 10.5px;
+  text-transform: uppercase;
+}
+
+.dia-data small {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dia-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.dia-texto b {
+  font-size: 14px;
+}
+
+.dia-texto small {
+  color: var(--suave);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.dia > .icone {
+  color: var(--suave);
+}
+
+.cartao.dia--hoje {
+  border-color: #bae6fd;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+.cartao.dia--feito {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(37, 99, 235, 0.22));
+}
+
+.dia--feito > .icone {
+  color: #6ee7b7;
+}
+
+.dia--passou {
+  opacity: 0.6;
+}
+
+a.dica-raiox {
+  display: block;
+  color: #7dd3fc;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* A janela do dia cabe sem rolar: blocos mais baixos que na página do tema. */
+.dia-aberto {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0 4px;
+  text-align: left;
+}
+
+.dia-aberto .previa-blocos {
+  grid-auto-rows: 44px;
+}
+
+/* Na janela do dia os aparelhos vão um por linha: os nomes cabem inteiros. */
+.dia-aberto .previa-ficha {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 32px;
+  gap: 4px;
+}
+
+.dia-aberto .previa-ficha button {
+  grid-template: 'icone nome dose' auto / auto minmax(0, 1fr) auto;
+}
+
+.player .dia-aberto + .opcoes.escolhas {
+  margin-top: 8px;
+}
+
+.montar-serie fieldset {
+  margin: 0;
+}
+
+.montar-serie legend {
+  margin-bottom: 4px;
+  color: var(--suave);
+  font-size: 12px;
+}
+
+/* Celular deitado: duas colunas de dias. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tela-semana {
+    gap: 4px;
+    max-width: none;
+  }
+
+  .tela-semana > .dias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dia-aberto {
+    margin-top: 6px;
+  }
+
+  .dia-aberto .previa-blocos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 38px;
+  }
+
+  .dia-aberto .previa-ficha {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Câmera e começar lado a lado; o aviso do silencioso embaixo. */
+  .modal.player .dia-aberto ~ .opcoes {
+    grid-column: 1;
+    margin-top: 4px;
+  }
+
+  .modal.player .dia-aberto ~ .botao--comecar {
+    align-self: end;
+    min-height: 36px;
+  }
+
+  .modal.player .dia-aberto ~ .opcoes ~ .botao--comecar {
+    grid-column: 2;
+  }
+
+  .modal.player .dia-aberto ~ .aviso-silencioso {
+    order: 1;
+  }
+
+  .montar-serie {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 6px 14px;
+  }
+
+  .montar-serie .corpo-campos {
+    grid-column: 1 / -1;
+  }
+
+  .montar-serie input {
+    min-height: 36px;
+  }
 }

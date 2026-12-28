@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { DadosDoCorpo } from '../componentes/DadosDoCorpo.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { resumoDoPerfil } from '../dados/perfil.ts'
+import { correcoesDe, diasDaSemana, mesDaSerie, preferenciasPadrao, serieDoMes } from '../dados/plano.ts'
 import { META_SEMANAL } from '../dados/treinos.ts'
 import { useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
 
@@ -33,10 +34,14 @@ function resumoDaSemana(treinos: TreinoSalvo[], hoje: Date) {
 }
 
 export function Inicio() {
-  const { treinos, perfil } = useDados()
+  const dados = useDados()
+  const { treinos, perfil, preferencias } = dados
   const [editando, setEditando] = useState(false)
   const hoje = new Date()
   const semana = resumoDaSemana(treinos, hoje)
+  const deHoje = perfil
+    ? serieDoMes(mesDaSerie(diasDaSemana(hoje)), perfil, preferencias ?? preferenciasPadrao(perfil), correcoesDe(dados).exercicios)[naSemana(hoje)]
+    : null
 
   return (
     <div className="tela-inicio">
@@ -48,7 +53,7 @@ export function Inicio() {
         </button>
       </header>
 
-      <section className="cartao semana" aria-label="Sua semana">
+      <a className="cartao semana" href="#semana" aria-label="Ver os treinos da semana">
         <ul>
           {LETRAS.map((letra, i) => (
             <li key={i} className={[semana.feitos.has(i) ? 'feito' : '', i === naSemana(hoje) ? 'hoje' : ''].join(' ')}>
@@ -56,13 +61,16 @@ export function Inicio() {
             </li>
           ))}
         </ul>
-        <p>
-          Semana: {semana.minutos} de {META_SEMANAL} min
+        <p className="semana-linha">
+          <span>
+            {semana.minutos} de {META_SEMANAL} min
+          </span>
+          <span>{deHoje ? `Hoje: ${deHoje.nome} ›` : 'Ver a semana ›'}</span>
         </p>
         <div className="barra">
           <i style={{ width: `${Math.min(100, (semana.minutos / META_SEMANAL) * 100)}%` }} />
         </div>
-      </section>
+      </a>
 
       <ul className="temas">
         {TEMAS.map((t) => (

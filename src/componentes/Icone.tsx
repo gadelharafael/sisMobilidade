@@ -56,6 +56,9 @@ import sports_gymnastics from '@material-symbols/svg-500/rounded/sports_gymnasti
 import mapa from '@material-symbols/svg-500/rounded/map-fill.svg?raw'
 import route from '@material-symbols/svg-500/rounded/route-fill.svg?raw'
 import mobile from '@material-symbols/svg-500/rounded/mobile-fill.svg?raw'
+import calendar_month from '@material-symbols/svg-500/rounded/calendar_month-fill.svg?raw'
+import chevron_left from '@material-symbols/svg-500/rounded/chevron_left-fill.svg?raw'
+import tune from '@material-symbols/svg-500/rounded/tune-fill.svg?raw'
 
 const ICONES = {
   accessibility_new,
@@ -115,6 +118,9 @@ const ICONES = {
   map: mapa,
   route,
   mobile,
+  calendar_month,
+  chevron_left,
+  tune,
 }
 
 export type NomeIcone = keyof typeof ICONES

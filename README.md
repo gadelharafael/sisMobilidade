@@ -15,9 +15,15 @@ Requer Node 24. No primeiro uso da câmera o navegador baixa o modelo de movimen
 
 ## Início
 
-Oito temas, com a **Análise IA** (o diferencial do app) em primeiro lugar e em destaque, seguida de **Calistenia**, **Yoga**, **Academia**, **Respiração**, **Corrida**, **Bike** e **Lombar**. Embaixo ficam as abas Treinos, Análise IA e Evolução.
+Oito temas, com a **Análise IA** (o diferencial do app) em primeiro lugar e em destaque, seguida de **Calistenia**, **Yoga**, **Academia**, **Respiração**, **Corrida**, **Bike** e **Lombar**. Embaixo ficam as abas Treinos, Semana, Análise IA e Evolução.
 
 Na primeira vez o app pede idade, peso e altura (dá para mudar no botão com esses dados, no início). Eles não vão para o cadastro e ficam no aparelho (quem [guarda o histórico no e-mail](#histórico-no-celular-e-no-computador) também os envia).
+
+## Semana (a série do mês)
+
+Um treino diferente em cada dia, de segunda a domingo. Vale o mês inteiro e muda no mês seguinte (na primeira segunda-feira dele), com outros exercícios. Os dias de descanso levam uma sessão leve de uns 15 minutos (yoga, mobilidade ou alongamento). A aba mostra a semana toda, marca o que foi feito e guarda as semanas anteriores.
+
+**Montar meu treino** aparece no fim do raio-X, da simetria, do teste com o sensor e do agachamento (e em **Ajustar**): confirma o peso e pergunta o objetivo (emagrecer, força ou postura), quantos dias (3 a 6), quanto tempo (15, 30 ou 45 min) e onde (em casa ou na academia). O que as avaliações mais novas acharam vira um bloco de correção em todos os treinos. Sem escolha, são cinco dias de 30 minutos em casa. As regras ficam em `src/dados/plano.ts`.
 
 ## Análise IA
 
@@ -172,6 +178,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 | Assunto | Arquivo |
 |---|---|
 | Como o treino é montado | `src/dados/gerador.ts` |
+| Série do mês (um treino por dia) | `src/dados/plano.ts` |
 | Idade, peso, altura e zonas | `src/dados/perfil.ts` |
 | Exercícios guiados e yoga | `src/dados/treinos.ts` e `src/dados/exercicios.ts` |
 | Técnicas de respiração | `src/dados/respiracao.ts` |

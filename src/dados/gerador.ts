@@ -25,7 +25,7 @@ const RITMO: Record<IntensidadeDoTreino, { trabalho: number; descanso: number }>
 }
 
 /** Trabalho e descanso de cada exercício; quem precisa poupar descansa mais. */
-const ritmoDe = ({ intensidade, perfil }: Pedido) => ({
+export const ritmoDe = ({ intensidade, perfil }: Pedido) => ({
   trabalho: RITMO[intensidade].trabalho,
   descanso: RITMO[intensidade].descanso + (poupar(perfil) ? 10 : 0),
 })
@@ -41,8 +41,8 @@ const MAIS_SUAVE: Partial<Record<IdExercicio, IdExercicio>> = {
   polichinelo: 'passoElastico',
 }
 
-const ehSuave = ({ intensidade, perfil }: Pedido) => intensidade === 'leve' || poupar(perfil)
-const adaptar = (lista: IdExercicio[], pedido: Pedido) => [...new Set(ehSuave(pedido) ? lista.map((id) => MAIS_SUAVE[id] ?? id) : lista)]
+export const ehSuave = ({ intensidade, perfil }: Pedido) => intensidade === 'leve' || poupar(perfil)
+export const adaptar = (lista: IdExercicio[], pedido: Pedido) => [...new Set(ehSuave(pedido) ? lista.map((id) => MAIS_SUAVE[id] ?? id) : lista)]
 
 type Receita = {
   id: IdBloco
@@ -65,7 +65,7 @@ type Receita = {
 const de5em5 = (segundos: number) => Math.round(segundos / 5) * 5
 
 /** Escolhe quantos exercícios, quantas voltas e o tempo de cada um para o bloco durar o pedido. */
-function bloco({ minutos, trabalho, descanso, de = 20, ate = 75, lado = 1.5, minimo = 1, exercicios, ...resto }: Receita): Bloco {
+export function bloco({ minutos, trabalho, descanso, de = 20, ate = 75, lado = 1.5, minimo = 1, exercicios, ...resto }: Receita): Bloco {
   const orcamento = minutos * 60
   const unidade = (id: IdExercicio) => (exercicio(id).porLado ? lado : 1)
   for (let lista = exercicios; ; lista = lista.slice(0, -1)) {
@@ -145,20 +145,23 @@ function calistenia(p: Pedido): Bloco[] {
 
 const SEGURAR: Record<IntensidadeDoTreino, number> = { leve: 45, moderada: 60 }
 
+/** As posturas de cada parte; a série do mês escolhe outras. */
+export type Posturas = { chegada: IdExercicio[]; emPe: IdExercicio[]; chao: IdExercicio[] }
+
 /** Posturas suaves: sem flexão com pernas esticadas e sem extensão forçada. */
-function yoga(p: Pedido): Bloco[] {
+export function yoga(p: Pedido, posturas?: Posturas): Bloco[] {
   const [chegada, emPe, chao, relaxar] = { 15: [3, 6, 4, 2], 30: [5, 13, 9, 3], 45: [6, 20, 14, 5] }[p.minutos]
   const leve = p.intensidade === 'leve'
   // Na postura de um lado por vez o tempo é o mesmo, metade para cada lado: nunca menos de 30 s.
   const segurar = { trabalho: SEGURAR[p.intensidade], descanso: poupar(p.perfil) ? 20 : 15, de: 60, ate: 90, lado: 1, minimo: 2 }
   return [
-    bloco({ id: 'chegada', nome: 'Chegada', ritmo: 'Respire devagar', exercicios: ['respiracao', 'gatoCamelo', 'crianca'], minutos: chegada, ...segurar }),
+    bloco({ id: 'chegada', nome: 'Chegada', ritmo: 'Respire devagar', exercicios: posturas?.chegada ?? ['respiracao', 'gatoCamelo', 'crianca'], minutos: chegada, ...segurar }),
     // Primeiro as posturas vistas de frente, depois as de lado, para virar uma vez só.
     bloco({
       id: 'emPe',
       nome: 'Posturas em pé',
       ritmo: 'Firme, sem prender o ar',
-      exercicios: adaptar(leve ? ['montanha', 'guerreiro2', 'arvore', 'guerreiro1'] : ['montanha', 'guerreiro2', 'triangulo', 'arvore', 'guerreiro1', 'cachorro'], p),
+      exercicios: adaptar(posturas?.emPe ?? (leve ? ['montanha', 'guerreiro2', 'arvore', 'guerreiro1'] : ['montanha', 'guerreiro2', 'triangulo', 'arvore', 'guerreiro1', 'cachorro']), p),
       minutos: emPe,
       ...segurar,
     }),
@@ -166,7 +169,7 @@ function yoga(p: Pedido): Bloco[] {
       id: 'chao',
       nome: 'Posturas no chão',
       ritmo: 'Solte o peso no chão',
-      exercicios: leve ? ['ponteYoga', 'figura4', 'torcao', 'pernasParede'] : ['esfinge', 'ponteYoga', 'figura4', 'torcao', 'pernasParede'],
+      exercicios: posturas?.chao ?? (leve ? ['ponteYoga', 'figura4', 'torcao', 'pernasParede'] : ['esfinge', 'ponteYoga', 'figura4', 'torcao', 'pernasParede']),
       minutos: chao,
       ...segurar,
     }),
@@ -252,10 +255,10 @@ const SERIE = 45
 
 export const minutosDaFicha = (ficha: Ficha) => ficha.itens.reduce((total, i) => total + i.series * (SERIE + i.descanso), 0) / 60
 
-export function fichaDe(p: Pedido): { aquecimento: Bloco[]; ficha: Ficha; minutos: number } {
-  const foco = FOCOS_ACADEMIA.find((f) => f.id === p.foco) ?? FOCOS_ACADEMIA[0]
+/** Séries e repetições dos exercícios, na ordem dada, até encher o tempo (em minutos). */
+export function itensDaFicha(ids: string[], p: Pedido, minutos: number): ItemFicha[] {
   const poupa = poupar(p.perfil)
-  const nomes = [...new Set(ACADEMIA[foco.id].map((id) => (poupa ? (NA_MAQUINA[id] ?? id) : id)))]
+  const nomes = [...new Set(ids.map((id) => (poupa ? (NA_MAQUINA[id] ?? id) : id)))]
   const carga = CARGA[p.intensidade]
   const idoso = p.perfil.idade >= 60
   const reps = idoso ? '10 a 15' : carga.reps
@@ -270,8 +273,7 @@ export function fichaDe(p: Pedido): { aquecimento: Bloco[]; ficha: Ficha; minuto
     return { exercicio: id, series, reps: padrao === 'panturrilha' ? '12 a 15' : reps, descanso: carga.descanso }
   }
 
-  const aquecer = AQUECER[p.minutos]
-  const disponivel = (p.minutos - aquecer) * 60
+  const disponivel = minutos * 60
   const itens: ItemFicha[] = []
   let usado = 0
   /** Se `segundos` a mais deixam o total mais perto do tempo disponível. */
@@ -295,6 +297,13 @@ export function fichaDe(p: Pedido): { aquecimento: Bloco[]; ficha: Ficha; minuto
       mudou = true
     }
   }
+  return itens
+}
+
+export function fichaDe(p: Pedido): { aquecimento: Bloco[]; ficha: Ficha; minutos: number } {
+  const foco = FOCOS_ACADEMIA.find((f) => f.id === p.foco) ?? FOCOS_ACADEMIA[0]
+  const aquecer = AQUECER[p.minutos]
+  const itens = itensDaFicha(ACADEMIA[foco.id], p, p.minutos - aquecer)
   const ficha: Ficha = { id: `montada-${foco.id}`, nome: `${foco.nome} · ${p.minutos} min`, resumo: `${itens.length} exercícios`, itens }
   return { aquecimento: [aquecimento(aquecer)], ficha, minutos: Math.round(aquecer + minutosDaFicha(ficha)) }
 }

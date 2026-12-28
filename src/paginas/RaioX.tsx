@@ -14,6 +14,7 @@ import {
   type AvisoRaioX,
   type Captura,
 } from '../analise/postura.ts'
+import { BotaoDaSerie } from '../componentes/BotaoDaSerie.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
 import { TreinoPlayer } from '../componentes/TreinoPlayer.tsx'
@@ -265,9 +266,10 @@ function CartaoRaioX({ r, aoRefazer }: { r: Resultado; aoRefazer: () => void }) 
         <button className="botao" onClick={aoRefazer}>
           <Icone nome="restart_alt" tamanho={18} /> Refazer
         </button>
-        <button className="botao botao--principal" onClick={() => cartao && enviarCartao(cartao)} disabled={!cartao}>
-          <Icone nome="share" tamanho={18} /> Compartilhar
+        <button className="botao" onClick={() => cartao && enviarCartao(cartao)} disabled={!cartao}>
+          <Icone nome="share" tamanho={18} /> Enviar
         </button>
+        <BotaoDaSerie className="botao botao--principal" texto="Meu treino" />
       </div>
       <p className="nota centro">Referência do app, não clínica</p>
 

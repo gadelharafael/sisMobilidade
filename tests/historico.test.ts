@@ -85,6 +85,17 @@ test('entre dois aparelhos valem os dados do corpo mais novos; voz e personal s�
   assert.equal('voz' in paraConta(aqui), false)
 })
 
+test('a escolha da série do mês vai e volta, e vale a mais nova', () => {
+  const escolha = (minutos: 15 | 30 | 45, em: string) => ({ objetivo: 'forca' as const, dias: 5 as const, minutos, local: 'casa' as const, em })
+  const aqui = { ...VAZIO, preferencias: escolha(15, '2026-12-02') }
+  assert.equal(juntar(aqui, { preferencias: escolha(45, '2026-12-03') }).preferencias?.minutos, 45)
+  assert.equal(juntar(aqui, { preferencias: escolha(45, '2026-12-01') }).preferencias?.minutos, 15)
+  assert.equal(juntar(aqui, {}).preferencias?.minutos, 15)
+  assert.equal(juntar(VAZIO, { preferencias: escolha(30, '2026-12-01') }).preferencias?.minutos, 30)
+  assert.equal(juntar(VAZIO, {}).preferencias, undefined)
+  assert.equal(paraConta(aqui).preferencias?.minutos, 15)
+})
+
 test('quem aceita manda o histórico, sem o percurso no mapa', async () => {
   const percurso = { ...treino('corrida', '01'), trajeto: { pontos: [[-15.8, -47.9]] } } as unknown as Dados['treinos'][number]
   atualizar((d) => ({ ...d, treinos: [percurso], perfil: perfil(80) }))

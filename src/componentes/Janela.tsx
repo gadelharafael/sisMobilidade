@@ -14,7 +14,7 @@ export function Janela({ titulo, subtitulo, className = '', aoFechar, children }
   }, [])
 
   return (
-    <dialog ref={ref} className={`modal player ${className}`} aria-label={titulo} onClose={aoFechar}>
+    <dialog ref={ref} className={`modal player ${className}`} aria-label={titulo} onClose={(e) => e.target === e.currentTarget && aoFechar()}>
       <header>
         <div>
           <h2>{titulo}</h2>

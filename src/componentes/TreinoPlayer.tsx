@@ -26,7 +26,7 @@ import { Icone, type NomeIcone } from './Icone.tsx'
 /** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta;
  * no treino de músculo ela conta as séries e sugere quando aumentar a carga. Com `aoSeguir` é o
  * aquecimento de outro treino: no fim segue para ele, sem salvar (o tempo é contado lá). */
-type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; aoFechar: () => void; aoSeguir?: () => void }
+type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; aoFechar: () => void; aoSeguir?: () => void; planoDia?: string }
 type Registro = { nome: string; reps: number; certas: number; simetria: Simetria | null }
 type Visao = { situacao: Situacao; aviso: string; reps: number; simetria: number | null }
 
@@ -55,7 +55,7 @@ function resumir(registros: Registro[]) {
   }
 }
 
-export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFechar, aoSeguir }: Props) {
+export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFechar, aoSeguir, planoDia }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [etapas] = useState(() => montarSessao(plano))
@@ -298,6 +298,7 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
           // A meta de 150 minutos é de atividade moderada; a yoga suave é leve.
           minutos: yoga ? undefined : minutos,
           simetria: resumo.simetria ?? undefined,
+          planoDia,
         },
       ],
     }))

@@ -11,6 +11,7 @@ import {
   type Teste,
 } from '../analise/inclinacao.ts'
 import type { Rota } from '../App.tsx'
+import { BotaoDaSerie } from '../componentes/BotaoDaSerie.tsx'
 import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { Goniometro } from '../componentes/Goniometro.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
@@ -102,9 +103,12 @@ function CartaoResultado({ r, irPara }: { r: Resultado; irPara: (rota: Rota) => 
       <p className="postura">{desnivelTexto('Ombros', r.ombros)}</p>
       <p className="postura">{desnivelTexto('Quadris', r.quadris)}</p>
       <p className="nota">Referência do app, não clínica</p>
-      <button className="botao botao--principal botao--largo" onClick={() => irPara('exercicios')}>
-        Ver exercícios <Icone nome="arrow_forward" />
-      </button>
+      <div className="acoes">
+        <button className="botao" onClick={() => irPara('exercicios')}>
+          Exercícios <Icone nome="arrow_forward" tamanho={16} />
+        </button>
+        <BotaoDaSerie className="botao botao--principal" texto="Meu treino" />
+      </div>
     </div>
   )
 }

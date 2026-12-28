@@ -6,9 +6,9 @@ import { assinarDados, atualizar, lerDados, ligarConta, type Dados } from './arm
 import { guardarHistorico, lerHistorico, lerPessoa, type Banco } from './cadastro.ts'
 
 /** O que vai para o e-mail. Voz e personal são preferências de cada aparelho. */
-export type Historico = Pick<Dados, 'testes' | 'treinos' | 'dores' | 'raiox' | 'sensores' | 'triagem' | 'perfil' | 'apagadoEm'>
+export type Historico = Pick<Dados, 'testes' | 'treinos' | 'dores' | 'raiox' | 'sensores' | 'triagem' | 'perfil' | 'preferencias' | 'apagadoEm'>
 
-export const paraConta = ({ testes, treinos, dores, raiox, sensores, triagem, perfil, apagadoEm }: Dados): Historico => ({
+export const paraConta = ({ testes, treinos, dores, raiox, sensores, triagem, perfil, preferencias, apagadoEm }: Dados): Historico => ({
   testes,
   // O percurso mostraria onde a pessoa mora a quem digitasse o e-mail dela.
   treinos: treinos.map(({ trajeto: _, ...resto }) => resto),
@@ -17,6 +17,7 @@ export const paraConta = ({ testes, treinos, dores, raiox, sensores, triagem, pe
   sensores,
   triagem,
   perfil,
+  preferencias,
   apagadoEm,
 })
 
@@ -41,6 +42,7 @@ export function juntar(aqui: Dados, conta?: Partial<Historico> | null): Dados {
     sensores: unir(aqui.sensores, conta?.sensores, apagadoEm),
     triagem: maisNovo(aqui.triagem, conta?.triagem, (t) => t.data),
     perfil: maisNovo(aqui.perfil, conta?.perfil, (p) => p.em ?? ''),
+    preferencias: maisNovo(aqui.preferencias ?? null, conta?.preferencias, (p) => p.em ?? '') ?? undefined,
   }
 }
 

@@ -20,6 +20,7 @@ import { anotar } from '../lib/diario.ts'
 import { decimal } from '../lib/formato.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { falar, vozOcupada } from '../lib/voz.ts'
+import { BotaoDaSerie } from './BotaoDaSerie.tsx'
 import { Icone } from './Icone.tsx'
 import { Janela } from './Janela.tsx'
 
@@ -174,14 +175,30 @@ export function TesteSensor({ tipo, permissao, aoRefazer, aoFechar }: Props) {
             <b className="sensor-numero">{numero || '…'}</b>
           </>
         )}
-        {lados || erro ? (
-          <button type="button" className="botao botao--principal botao--largo" onClick={aoRefazer}>
-            <Icone nome="restart_alt" /> {lados ? 'Fazer de novo' : 'Tentar de novo'}
-          </button>
-        ) : null}
-        <button type="button" className="botao botao--largo" onClick={aoFechar}>
-          {lados ? 'Fechar' : 'Parar'}
-        </button>
+        {lados ? (
+          <>
+            <BotaoDaSerie />
+            <div className="acoes">
+              <button type="button" className="botao" onClick={aoRefazer}>
+                <Icone nome="restart_alt" tamanho={16} /> Fazer de novo
+              </button>
+              <button type="button" className="botao" onClick={aoFechar}>
+                Fechar
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {erro ? (
+              <button type="button" className="botao botao--principal botao--largo" onClick={aoRefazer}>
+                <Icone nome="restart_alt" /> Tentar de novo
+              </button>
+            ) : null}
+            <button type="button" className="botao botao--largo" onClick={aoFechar}>
+              Parar
+            </button>
+          </>
+        )}
       </div>
     </Janela>
   )

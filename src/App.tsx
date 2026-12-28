@@ -31,20 +31,22 @@ import { Avaliacao } from './paginas/Avaliacao.tsx'
 import { Diagnostico } from './paginas/Diagnostico.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Inicio } from './paginas/Inicio.tsx'
+import { Semana } from './paginas/Semana.tsx'
 import { Sensor } from './paginas/Sensor.tsx'
 
 const TEMAS: Tipo[] = ['lombar', 'calistenia', 'yoga', 'academia', 'respiracao', 'corrida', 'bike']
 /** `exercicios` abre a lombar direto nos exercícios (é para onde a simetria manda). */
-const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'analise', 'agachamento', 'simetria', 'raiox', 'sensor', 'evolucao', 'diagnostico'] as const
+const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'semana', 'analise', 'agachamento', 'simetria', 'raiox', 'sensor', 'evolucao', 'diagnostico'] as const
 export type Rota = (typeof ROTAS)[number]
 
-type Aba = 'inicio' | 'analise' | 'evolucao'
+type Aba = 'inicio' | 'semana' | 'analise' | 'evolucao'
 const ABAS: { id: Aba; nome: string; icone: NomeIcone }[] = [
   { id: 'inicio', nome: 'Treinos', icone: 'fitness_center' },
+  { id: 'semana', nome: 'Semana', icone: 'calendar_month' },
   { id: 'analise', nome: 'Análise IA', icone: 'motion_sensor_active' },
   { id: 'evolucao', nome: 'Evolução', icone: 'monitoring' },
 ]
-const ABA_DE: Partial<Record<Rota, Aba>> = { analise: 'analise', agachamento: 'analise', simetria: 'analise', raiox: 'analise', sensor: 'analise', evolucao: 'evolucao' }
+const ABA_DE: Partial<Record<Rota, Aba>> = { semana: 'semana', analise: 'analise', agachamento: 'analise', simetria: 'analise', raiox: 'analise', sensor: 'analise', evolucao: 'evolucao' }
 
 const rotaDaUrl = (): Rota => ROTAS.find((r) => r === location.hash.slice(1)) ?? 'inicio'
 
@@ -235,6 +237,7 @@ export function App() {
         {rota === 'inicio' ? <Inicio /> : null}
         {tema ? <Area key={tema} tema={tema} /> : null}
         {rota === 'exercicios' ? <Area key="exercicios" tema="lombar" secaoInicial="exercicios" /> : null}
+        {rota === 'semana' ? <Semana /> : null}
         {rota === 'analise' ? <Analise /> : null}
         {rota === 'agachamento' ? <PaginaAgachamento /> : null}
         {rota === 'simetria' ? <Avaliacao key="simetria" irPara={irPara} /> : null}

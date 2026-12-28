@@ -309,7 +309,7 @@ export type IdExercicio = keyof typeof EXERCICIOS_TREINO
 
 export const exercicio = (id: IdExercicio): ExercicioTreino => EXERCICIOS_TREINO[id]
 
-export type IdBloco = 'aquecimento' | 'coluna' | 'musculo' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar' | 'analise'
+export type IdBloco = 'aquecimento' | 'correcao' | 'coluna' | 'musculo' | 'queima' | 'core' | 'caminhada' | 'volta' | 'chegada' | 'emPe' | 'chao' | 'relaxar' | 'analise'
 
 export type Bloco = {
   id: IdBloco

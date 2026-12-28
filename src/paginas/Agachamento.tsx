@@ -7,6 +7,7 @@ import {
   type Agachamento,
   type Dica,
 } from '../analise/agachamento.ts'
+import { BotaoDaSerie } from '../componentes/BotaoDaSerie.tsx'
 import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Palco, type Faixa } from '../componentes/Palco.tsx'
@@ -136,9 +137,13 @@ export function PaginaAgachamento() {
       </Palco>
 
       <div className="controles">
-        <button className="botao botao--principal" onClick={salvar} disabled={!repeticoes.length}>
-          <Icone nome="save" tamanho={18} /> Salvar série
-        </button>
+        {salvo && !repeticoes.length ? (
+          <BotaoDaSerie className="botao botao--principal" texto="Meu treino" />
+        ) : (
+          <button className="botao botao--principal" onClick={salvar} disabled={!repeticoes.length}>
+            <Icone nome="save" tamanho={18} /> Salvar série
+          </button>
+        )}
         <button className="botao" onClick={zerar}>
           <Icone nome="restart_alt" tamanho={18} /> Zerar
         </button>

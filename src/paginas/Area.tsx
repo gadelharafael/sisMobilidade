@@ -2,14 +2,14 @@
 // (idade, peso e altura). Cada tema também guarda o que já vem pronto. A lombar é protegida pela
 // escolha dos exercícios, sem perguntar nada.
 import { useState } from 'react'
-import { PADROES } from '../analise/academia.ts'
 import { AvisoSilencioso } from '../componentes/AvisoSilencioso.tsx'
 import { CardioPlayer } from '../componentes/CardioPlayer.tsx'
 import { DadosDoCorpo } from '../componentes/DadosDoCorpo.tsx'
 import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { FichaAcademia } from '../componentes/FichaAcademia.tsx'
-import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
+import { Icone } from '../componentes/Icone.tsx'
 import { Janela } from '../componentes/Janela.tsx'
+import { itemDaAcademia, itensDoBloco, PreviaBlocos } from '../componentes/PreviaBlocos.tsx'
 import { falarPrevia, PreviaVideos, type ItemPrevia, type Previa } from '../componentes/PreviaVideos.tsx'
 import { Respiracao, type PassoDaRespiracao } from '../componentes/Respiracao.tsx'
 import { falaDeEntrada, SerieAcademia } from '../componentes/SerieAcademia.tsx'
@@ -31,10 +31,9 @@ import {
   type Pedido,
   type Tipo,
 } from '../dados/gerador.ts'
-import { demoDe } from '../dados/movimentosAcademia.ts'
 import { calorias, intensidadeIndicada, poupar, zonaCardiaca } from '../dados/perfil.ts'
 import { TECNICAS } from '../dados/respiracao.ts'
-import { exercicio, minutosDoBloco, montarSessao, segundosDe, type Bloco, type IdBloco } from '../dados/treinos.ts'
+import { exercicio, minutosDoBloco, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, useDados } from '../lib/armazenamento.ts'
 import { falar } from '../lib/voz.ts'
 import { carregarModelo } from '../pose/modelo.ts'
@@ -89,29 +88,7 @@ const TEMAS: Record<Tipo, Info> = {
   },
 }
 
-const ICONES_BLOCO: Record<IdBloco, NomeIcone> = {
-  aquecimento: 'accessibility_new',
-  coluna: 'orthopedics',
-  musculo: 'fitness_center',
-  queima: 'local_fire_department',
-  core: 'self_improvement',
-  caminhada: 'directions_walk',
-  volta: 'airline_seat_flat',
-  chegada: 'air',
-  emPe: 'accessibility_new',
-  chao: 'spa',
-  relaxar: 'bedtime',
-  analise: 'motion_sensor_active',
-}
-
 const achar = (id: string) => EXERCICIOS_ACADEMIA.find((e) => e.id === id)!
-
-const itensDoBloco = (bloco: Bloco): ItemPrevia[] => bloco.exercicios.map((id) => exercicio(id))
-
-function itemDaAcademia(e: ExercicioAcademia): ItemPrevia {
-  const { camera, confere } = PADROES[e.padrao]
-  return { nome: e.nome, movimento: demoDe(e.id), dicas: [camera, confere] }
-}
 
 /** O treino montado, conforme o tema. */
 function montar(tema: Tipo, p: Pedido) {
@@ -254,26 +231,7 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
           ) : null}
 
           <div className="previa">
-            {montado.tipo === 'blocos' ? (
-              <ul className="previa-blocos">
-                {montado.plano.map((b) => (
-                  <li key={b.id}>
-                    <button className="cartao previa-bloco" onClick={() => ver(b.nome, itensDoBloco(b))} aria-label={`Ver os vídeos de ${b.nome}`}>
-                      <span className="mini">
-                        <Icone nome={ICONES_BLOCO[b.id]} tamanho={18} />
-                      </span>
-                      <span>
-                        <b>{b.nome}</b>
-                        <small>
-                          {minutosDoBloco(b)} min · {b.exercicios.length} {b.exercicios.length === 1 ? 'vídeo' : 'vídeos'}
-                          {b.voltas > 1 ? ` · ${b.voltas}x` : ''}
-                        </small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            {montado.tipo === 'blocos' ? <PreviaBlocos plano={montado.plano} aoVer={ver} /> : null}
 
             {montado.tipo === 'ficha' ? (
               <ul className="previa-ficha">

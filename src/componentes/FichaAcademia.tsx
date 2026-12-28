@@ -16,15 +16,16 @@ import { TreinoPlayer } from './TreinoPlayer.tsx'
 
 type Registro = Feita & { item: number }
 type Fase = 'lista' | 'aquecimento' | 'serie' | 'descanso' | 'fim'
-/** `iniciar` pula a lista e já começa (o treino montado mostra a lista antes). */
-type Props = { ficha: Ficha; aoVoltar: () => void; aquecimento?: Bloco[]; iniciar?: boolean }
+/** `iniciar` pula a lista e já começa (o treino montado mostra a lista antes). `planoDia` é o dia
+ * da série do mês que este treino cumpre. */
+type Props = { ficha: Ficha; aoVoltar: () => void; aquecimento?: Bloco[]; iniciar?: boolean; planoDia?: string }
 
 const achar = (id: string) => EXERCICIOS_ACADEMIA.find((e) => e.id === id)!
 
 const media = (notas: number[]) => (notas.length ? Math.round(notas.reduce((a, b) => a + b, 0) / notas.length) : null)
 const notasDe = (feitas: Registro[]) => feitas.flatMap((f) => (f.resumo ? [f.resumo.nota] : []))
 
-export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false }: Props) {
+export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false, planoDia }: Props) {
   const [fase, setFase] = useState<Fase>(!iniciar ? 'lista' : aquecimento ? 'aquecimento' : 'serie')
   const [pos, setPos] = useState({ item: 0, serie: 0 })
   const [feitas, setFeitas] = useState<Registro[]>([])
@@ -70,6 +71,7 @@ export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false }:
       exercicio: `Ficha ${ficha.nome}`,
       detalhe: [`${todas.length} séries`, `${total} min`, nota === null ? '' : `nota ${nota}`].filter(Boolean).join(' · '),
       minutos: total,
+      planoDia,
     })
     setMinutos(total)
     setFase('fim')
@@ -194,7 +196,7 @@ export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false }:
           <li className={aquecidoRef.current ? 'feito' : undefined}>
             <Icone nome={aquecidoRef.current ? 'check_circle' : 'accessibility_new'} tamanho={16} />
             <span>Aquecimento guiado</span>
-            <b>{minutosDoBloco(aquecimento[0])} min</b>
+            <b>{aquecimento.reduce((t, b) => t + minutosDoBloco(b), 0)} min</b>
           </li>
         ) : null}
         {ficha.itens.map((it: ItemFicha, i) => (
