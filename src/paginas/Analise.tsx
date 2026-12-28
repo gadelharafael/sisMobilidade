@@ -12,16 +12,18 @@ import { GRUPOS_ANALISE, planoDeUm } from '../dados/gerador.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { TECNICAS } from '../dados/respiracao.ts'
 import { exercicio, type IdExercicio } from '../dados/treinos.ts'
+import { ehIphone } from '../lib/aparelho.ts'
 import { atualizar } from '../lib/armazenamento.ts'
 import { falar } from '../lib/voz.ts'
 
 type Lista = 'academia' | keyof typeof GRUPOS_ANALISE | 'respiracao'
 
-type Cartao = { nome: string; sub: string; icone: NomeIcone } & ({ rota: string } | { lista: Lista } | { tecnica: Modalidade })
+type Cartao = { nome: string; sub: string; icone: NomeIcone; soIphone?: boolean } & ({ rota: string } | { lista: Lista } | { tecnica: Modalidade })
 
 const CARTOES: Cartao[] = [
   { nome: 'Agachamento', sub: 'Joelho e tronco', icone: 'fitness_center', rota: 'agachamento' },
   { nome: 'Simetria', sub: 'Direita e esquerda', icone: 'balance', rota: 'simetria' },
+  { nome: 'Teste D×E', sub: 'Só no iPhone', icone: 'mobile', rota: 'sensor', soIphone: true },
   { nome: 'Raio-X', sub: 'Postura parada', icone: 'accessibility_new', rota: 'raiox' },
   { nome: 'Academia', sub: `${EXERCICIOS_ACADEMIA.length} exercícios`, icone: 'exercise', lista: 'academia' },
   { nome: 'Calistenia', sub: 'Força', icone: 'sports_gymnastics', lista: 'calistenia' },
@@ -83,7 +85,11 @@ export function Analise() {
             )
             return (
               <li key={c.nome}>
-                {'rota' in c ? (
+                {c.soIphone && !ehIphone() ? (
+                  <button className="cartao tema" disabled>
+                    {miolo}
+                  </button>
+                ) : 'rota' in c ? (
                   <a className="cartao tema" href={`#${c.rota}`}>
                     {miolo}
                   </a>

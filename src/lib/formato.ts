@@ -23,6 +23,12 @@ export function gerarCsv(d: Dados) {
       const detalhe = ajustes(achar(r.medidas)).map((a) => `${a.nome} ${a.valor}`)
       return ['raio-x', diaHora(r.data), '', '', '', `Postura: nota ${r.nota}`, detalhe.join(', ') || 'alinhada', '']
     }),
+    ...d.sensores.map((s) => {
+      if (s.tipo === 'caminhada') return ['app Saúde', diaHora(s.data), '', '', '', 'Assimetria ao caminhar', `${decimal(s.assimetria)}%`, '']
+      if (s.tipo === 'inclinacao') return ['sensor do iPhone', diaHora(s.data), s.esquerda, s.direita, '', 'Inclinação lateral', '', '']
+      const balanco = `balanço: direita ${decimal(s.direita)}°, esquerda ${decimal(s.esquerda)}°`
+      return ['sensor do iPhone', diaHora(s.data), '', '', '', 'Equilíbrio', balanco, '']
+    }),
   ]
   return linhas.map((l) => l.map(celula).join(';')).join('\r\n')
 }

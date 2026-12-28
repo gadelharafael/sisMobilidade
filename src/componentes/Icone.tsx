@@ -54,6 +54,7 @@ import pulmonology from '@material-symbols/svg-500/rounded/pulmonology-fill.svg?
 import sports_gymnastics from '@material-symbols/svg-500/rounded/sports_gymnastics-fill.svg?raw'
 import mapa from '@material-symbols/svg-500/rounded/map-fill.svg?raw'
 import route from '@material-symbols/svg-500/rounded/route-fill.svg?raw'
+import mobile from '@material-symbols/svg-500/rounded/mobile-fill.svg?raw'
 
 const ICONES = {
   accessibility_new,
@@ -111,6 +112,7 @@ const ICONES = {
   sports_gymnastics,
   map: mapa,
   route,
+  mobile,
 }
 
 export type NomeIcone = keyof typeof ICONES

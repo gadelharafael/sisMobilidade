@@ -21,7 +21,17 @@ Na primeira vez o app pede idade, peso e altura (dá para mudar no botão com es
 
 ## Análise IA
 
-Um exercício de cada vez: agachamento, simetria (direita e esquerda), raio-X da postura, academia, calistenia, yoga, coluna, aquecimento, respiração, passada e pedalada.
+Um exercício de cada vez: agachamento, simetria (direita e esquerda), raio-X da postura, academia, calistenia, yoga, coluna, aquecimento, respiração, passada e pedalada. No iPhone há ainda o **Teste D×E**, sem câmera.
+
+## Teste D×E (só no iPhone)
+
+Em Análise IA. Compara a direita com a esquerda usando o sensor de movimento do próprio celular, sem outro aparelho: o iPhone fica em pé no peito, com a tela para fora, e a voz guia. Na primeira vez, toque em **Permitir** quando o iPhone pedir.
+
+- **Inclinação lateral:** inclinar o tronco para a direita e para a esquerda, duas vezes cada. Mostra quantos graus cada lado alcança.
+- **Equilíbrio:** 10 segundos num pé só, um de cada vez. Mostra quanto o tronco balança: menos é mais firme.
+- **Assimetria ao caminhar:** o iPhone mede sozinho (celular no bolso, chão plano) e mostra no app Saúde. Um site não consegue ler o app Saúde, então o número é digitado aqui.
+
+Os resultados entram na Evolução e no CSV e vão junto com o histórico guardado no e-mail. No Android o cartão aparece apagado.
 
 ## Raio-X da postura
 
@@ -152,6 +162,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 - O modelo de movimento **não tem pontos na coluna**: o app não mede a curvatura lombar.
 - Com uma câmera só, profundidade é imprecisa. Exercícios no chão são guiados por tempo, sem análise de imagem.
 - Os limites de "diferença entre os lados" (10% e 20%) são referência do app, não critério clínico.
+- O Teste D×E foi testado só com sensor simulado: falta conferir num iPhone de verdade. A inclinação medida no peito soma tronco e quadril.
 - A imagem é analisada no próprio aparelho: o app não grava nem envia vídeo, nem o que é escolhido da galeria. Os registros ficam no `localStorage` do navegador; só quem aceita guardar no e-mail os envia também ao banco, sem os percursos. O mapa pede as imagens da região ao OpenFreeMap. Do cadastro, saem só o nome e o e-mail.
 
 ## Onde mudar
@@ -163,6 +174,7 @@ São animações desenhadas pelo próprio app (boneco em 2D, com legenda e narra
 | Exercícios guiados e yoga | `src/dados/treinos.ts` e `src/dados/exercicios.ts` |
 | Técnicas de respiração | `src/dados/respiracao.ts` |
 | Regras do teste de simetria | `src/analise/inclinacao.ts` |
+| Teste D×E (sensor do iPhone) | `src/analise/sensor.ts` |
 | Regras do agachamento | `src/analise/agachamento.ts` |
 | Regras do raio-X | `src/analise/postura.ts` |
 | Exercícios de academia | `src/dados/academia.ts` e `src/analise/academia.ts` |

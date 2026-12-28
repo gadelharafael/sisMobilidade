@@ -19,7 +19,7 @@ const { juntar, paraConta, sincronizar, textoDaSituacao } = await import('../src
 
 const banco = { url: 'https://exemplo.supabase.co', chave: 'sb_publishable_teste' }
 const EMAIL = 'teste@exemplo.com'
-const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], triagem: null, voz: true, personal: true, perfil: null }
+const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], sensores: [], triagem: null, voz: true, personal: true, perfil: null }
 
 const treino = (id: string, data: string) => ({ id, data: `2026-12-${data}T10:00:00.000Z`, exercicio: id, detalhe: '15 min' })
 const perfil = (peso: number, em?: string) => ({ idade: 30, peso, altura: 170, em })
@@ -202,6 +202,21 @@ test('o que a versão com senha marcou continua sendo de quem está no aparelho'
   ligarConta(EMAIL)
   assert.deepEqual(ids(lerDados()), ['a'])
   assert.equal(lerDados().conta, EMAIL)
+})
+
+test('as medidas do sensor também vão e voltam pelo e-mail, e somem ao apagar', async () => {
+  const medida = { id: 's1', data: '2026-12-01T10:00:00.000Z', tipo: 'inclinacao' as const, direita: 28, esquerda: 36 }
+  atualizar((d) => ({ ...d, sensores: [medida] }))
+  const { conta, buscar } = bancoFalso()
+  await sincronizar(banco, EMAIL, buscar)
+  assert.deepEqual((conta.dados as Dados).sensores, [medida])
+  atualizar(() => ({ ...VAZIO }))
+  await sincronizar(banco, EMAIL, buscar)
+  assert.deepEqual(lerDados().sensores, [medida])
+  apagarTudo(true)
+  await sincronizar(banco, EMAIL, buscar)
+  assert.deepEqual(lerDados().sensores, [])
+  assert.deepEqual((conta.dados as Dados).sensores, [])
 })
 
 test('a situação cabe em uma linha e diz onde está', () => {

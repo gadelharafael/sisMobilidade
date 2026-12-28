@@ -22,6 +22,11 @@ export type TreinoSalvo = {
   trajeto?: Trajeto
 }
 export type DorSalva = { id: string; data: string; nota: number }
+/** Só no iPhone: graus de cada lado (teste com o sensor) ou a assimetria ao caminhar, do app Saúde (%). */
+export type SensorSalvo =
+  | { id: string; data: string; tipo: 'inclinacao' | 'equilibrio'; direita: number; esquerda: number }
+  | { id: string; data: string; tipo: 'caminhada'; assimetria: number }
+type SemCarimbo<T> = T extends unknown ? Omit<T, 'id' | 'data'> : never
 /** Só os números do raio-X; as fotos não são guardadas. */
 export type RaioXSalvo = { id: string; data: string; nota: number; medidas: Medidas }
 
@@ -30,6 +35,7 @@ export type Dados = {
   treinos: TreinoSalvo[]
   dores: DorSalva[]
   raiox: RaioXSalvo[]
+  sensores: SensorSalvo[]
   triagem: { data: string; sinais: string[] } | null
   voz: boolean
   /** Treinar com a câmera corrigindo. */
@@ -43,7 +49,7 @@ export type Dados = {
 }
 
 const CHAVE = 'sismobilidade:v1'
-const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], triagem: null, voz: true, personal: true, perfil: null }
+const VAZIO: Dados = { testes: [], treinos: [], dores: [], raiox: [], sensores: [], triagem: null, voz: true, personal: true, perfil: null }
 
 function carregar(chave = CHAVE): Dados {
   try {
@@ -100,6 +106,10 @@ export function ligarConta(conta: string) {
 /** Acrescenta um treino ao histórico. */
 export const registrarTreino = (treino: Omit<TreinoSalvo, 'id' | 'data'>) =>
   atualizar((d) => ({ ...d, treinos: soTrajetosRecentes([...d.treinos, { ...carimbo(), ...treino }]) }))
+
+/** Acrescenta uma medida do sensor ou do app Saúde. */
+export const registrarSensor = (medida: SemCarimbo<SensorSalvo>) =>
+  atualizar((d) => ({ ...d, sensores: [...d.sensores, { ...carimbo(), ...medida }] }))
 
 /** Apaga o histórico; o perfil e as preferências continuam. Se está guardado no e-mail, apaga lá também. */
 export const apagarTudo = (naConta = false) =>

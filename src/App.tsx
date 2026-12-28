@@ -31,10 +31,11 @@ import { Avaliacao } from './paginas/Avaliacao.tsx'
 import { Diagnostico } from './paginas/Diagnostico.tsx'
 import { Evolucao } from './paginas/Evolucao.tsx'
 import { Inicio } from './paginas/Inicio.tsx'
+import { Sensor } from './paginas/Sensor.tsx'
 
 const TEMAS: Tipo[] = ['lombar', 'calistenia', 'yoga', 'academia', 'respiracao', 'corrida', 'bike']
 /** `exercicios` abre a lombar direto nos exercícios (é para onde a simetria manda). */
-const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'analise', 'agachamento', 'simetria', 'raiox', 'evolucao', 'diagnostico'] as const
+const ROTAS = ['inicio', ...TEMAS, 'exercicios', 'analise', 'agachamento', 'simetria', 'raiox', 'sensor', 'evolucao', 'diagnostico'] as const
 export type Rota = (typeof ROTAS)[number]
 
 type Aba = 'inicio' | 'analise' | 'evolucao'
@@ -43,7 +44,7 @@ const ABAS: { id: Aba; nome: string; icone: NomeIcone }[] = [
   { id: 'analise', nome: 'Análise IA', icone: 'motion_sensor_active' },
   { id: 'evolucao', nome: 'Evolução', icone: 'monitoring' },
 ]
-const ABA_DE: Partial<Record<Rota, Aba>> = { analise: 'analise', agachamento: 'analise', simetria: 'analise', raiox: 'analise', evolucao: 'evolucao' }
+const ABA_DE: Partial<Record<Rota, Aba>> = { analise: 'analise', agachamento: 'analise', simetria: 'analise', raiox: 'analise', sensor: 'analise', evolucao: 'evolucao' }
 
 const rotaDaUrl = (): Rota => ROTAS.find((r) => r === location.hash.slice(1)) ?? 'inicio'
 
@@ -57,7 +58,7 @@ const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 export function App() {
   const [rota, setRota] = useState(rotaDaUrl)
-  const { voz, perfil, testes, treinos, dores, raiox } = useDados()
+  const { voz, perfil, testes, treinos, dores, raiox, sensores } = useDados()
   const [alertas, setAlertas] = useState(false)
   // Quem ainda não informou idade, peso e altura informa uma vez.
   const [adiou, setAdiou] = useState(false)
@@ -95,7 +96,7 @@ export function App() {
     setPessoa({ ...atual, guardar })
   }
   // Quem já usava o app e tem registros é perguntado uma vez, sem interromper um treino.
-  const temRegistros = testes.length + treinos.length + dores.length + raiox.length > 0
+  const temRegistros = testes.length + treinos.length + dores.length + raiox.length + sensores.length > 0
   const semResposta = pessoa?.guardar === undefined && situacao.estado === 'local' && temRegistros
   // Espera o e-mail responder: os dados podem já estar guardados nele.
   const pedirDados = !perfil && !adiou && (!comCadastro || (situacao.estado !== 'parado' && situacao.estado !== 'enviando'))
@@ -238,6 +239,7 @@ export function App() {
         {rota === 'agachamento' ? <PaginaAgachamento /> : null}
         {rota === 'simetria' ? <Avaliacao key="simetria" irPara={irPara} /> : null}
         {rota === 'raiox' ? <Avaliacao key="raiox" irPara={irPara} inicial="raiox" /> : null}
+        {rota === 'sensor' ? <Sensor /> : null}
         {rota === 'evolucao' ? <Evolucao irPara={irPara} aoGuardarNoEmail={situacao.estado === 'local' ? () => setPerguntando(true) : undefined} /> : null}
         {rota === 'diagnostico' ? <Diagnostico /> : null}
       </main>
