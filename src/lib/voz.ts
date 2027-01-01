@@ -7,6 +7,8 @@
 // entra na vez, espera a frase acabar e, se ficar velho na espera, não é dito.
 // Com a câmera ligada o áudio mudo não toca: no iOS 27 a fala interrompe o som da página e leva
 // junto a imagem da câmera (bug 218815 do WebKit).
+// Treino com música não tem voz (lib/musica.ts): assim nada interrompe o som, e o canal de áudio
+// fica em 'playback' para a música sair mesmo com o iPhone no silencioso.
 import { atualizar, lerDados } from './armazenamento.ts'
 import { anotar } from './diario.ts'
 
@@ -28,6 +30,7 @@ const REGRAS: Record<Tipo, { espera: number; peso: number }> = {
 
 let silencio: HTMLAudioElement | null = null
 let camera = false
+let musica = false
 let soltura: ReturnType<typeof setTimeout> | undefined
 let agendada: ReturnType<typeof setTimeout> | undefined
 // A referência guardada também impede que o navegador descarte a fala no meio.
@@ -90,7 +93,18 @@ export function soltarSom() {
   clearTimeout(soltura)
   if (!silencio) return
   silencio.pause()
-  sessaoDeAudio('auto')
+  // Com música tocando, o canal é dela.
+  if (!musica) sessaoDeAudio('auto')
+}
+
+/** A música do treino começou ou parou: enquanto toca, o app não fala. */
+export function calarParaMusica(tocando: boolean) {
+  if (musica === tocando) return
+  musica = tocando
+  if (!tocando) return sessaoDeAudio('auto')
+  calar()
+  soltarSom()
+  sessaoDeAudio('playback')
 }
 
 /** A câmera entrou ou saiu de uso: enquanto estiver ligada, o app não toca o áudio mudo. */
@@ -105,7 +119,7 @@ if (typeof document !== 'undefined') {
   })
 }
 
-export const vozLigada = () => lerDados().voz && 'speechSynthesis' in window
+export const vozLigada = () => !musica && lerDados().voz && 'speechSynthesis' in window
 
 /** Quanto a voz demora para começar neste aparelho (ms): as falas com hora marcada saem esse tanto antes. */
 export const atrasoDaVoz = () => demora

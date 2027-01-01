@@ -12,8 +12,10 @@ import {
   type Situacao,
   type Vista,
 } from '../analise/personal.ts'
+import type { TemaMusical } from '../dados/musicas.ts'
 import { exercicio, falaDoTempo, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, carimbo, useDados } from '../lib/armazenamento.ts'
+import { useMusica } from '../lib/musica.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { alternarVoz, atrasoDaVoz, calar, falarNaVez, falarSeLivre, narrar } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
@@ -22,11 +24,13 @@ import { usePoseCamera, type Quadro } from '../pose/usePoseCamera.ts'
 import { Demonstracao } from './Demonstracao.tsx'
 import { TrocarCamera } from './EscolhaDaCamera.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
+import { BotaoMusica } from './Musica.tsx'
 
 /** `nome` vai para o histórico. Na yoga a voz é mais calma e os minutos não entram na meta;
  * no treino de músculo ela conta as séries e sugere quando aumentar a carga. Com `aoSeguir` é o
- * aquecimento de outro treino: no fim segue para ele, sem salvar (o tempo é contado lá). */
-type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; aoFechar: () => void; aoSeguir?: () => void; planoDia?: string }
+ * aquecimento de outro treino: no fim segue para ele, sem salvar (o tempo é contado lá). `tema` é o
+ * das músicas, quando não sai de `yoga` e `musculo`. */
+type Props = { plano: Bloco[]; nome: string; yoga?: boolean; musculo?: boolean; tema?: TemaMusical; aoFechar: () => void; aoSeguir?: () => void; planoDia?: string }
 type Registro = { nome: string; reps: number; certas: number; simetria: Simetria | null }
 type Visao = { situacao: Situacao; aviso: string; reps: number; simetria: number | null }
 
@@ -55,7 +59,7 @@ function resumir(registros: Registro[]) {
   }
 }
 
-export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFechar, aoSeguir, planoDia }: Props) {
+export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, tema, aoFechar, aoSeguir, planoDia }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [etapas] = useState(() => montarSessao(plano))
@@ -64,7 +68,9 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
   const [confirmarSaida, setConfirmarSaida] = useState(false)
   const [visao, setVisao] = useState(VISAO_INICIAL)
   const [registros, setRegistros] = useState<Registro[]>([])
-  const { voz, personal } = useDados()
+  const { voz, personal, musica } = useDados()
+  // Antes da narração: com a música ligada, a voz já começa calada.
+  useMusica(tema ?? (yoga ? 'yoga' : musculo ? 'calistenia' : 'leve'))
 
   const etapa = etapas[passo.indice]
   const fim = !etapa
@@ -356,13 +362,12 @@ export function TreinoPlayer({ plano, nome, yoga = false, musculo = false, aoFec
               <Icone nome={personal ? 'videocam' : 'videocam_off'} />
             </button>
           )}
-          <button
-            className="botao-icone"
-            onClick={alternarVoz}
-            aria-label={voz ? 'Desligar a narração' : 'Ligar a narração'}
-          >
-            <Icone nome={voz ? 'volume_up' : 'volume_off'} />
-          </button>
+          {musica ? null : (
+            <button className="botao-icone" onClick={alternarVoz} aria-label={voz ? 'Desligar a narração' : 'Ligar a narração'}>
+              <Icone nome={voz ? 'volume_up' : 'volume_off'} />
+            </button>
+          )}
+          <BotaoMusica />
           <button className={confirmarSaida && !fim ? 'botao botao--perigo' : 'botao-icone'} onClick={fechar} aria-label="Sair do treino">
             {confirmarSaida && !fim ? 'Sair?' : <Icone nome="close" />}
           </button>

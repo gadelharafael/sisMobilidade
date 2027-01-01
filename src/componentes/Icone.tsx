@@ -59,6 +59,8 @@ import mobile from '@material-symbols/svg-500/rounded/mobile-fill.svg?raw'
 import calendar_month from '@material-symbols/svg-500/rounded/calendar_month-fill.svg?raw'
 import chevron_left from '@material-symbols/svg-500/rounded/chevron_left-fill.svg?raw'
 import tune from '@material-symbols/svg-500/rounded/tune-fill.svg?raw'
+import music_note from '@material-symbols/svg-500/rounded/music_note-fill.svg?raw'
+import music_off from '@material-symbols/svg-500/rounded/music_off-fill.svg?raw'
 
 const ICONES = {
   accessibility_new,
@@ -121,6 +123,8 @@ const ICONES = {
   calendar_month,
   chevron_left,
   tune,
+  music_note,
+  music_off,
 }
 
 export type NomeIcone = keyof typeof ICONES

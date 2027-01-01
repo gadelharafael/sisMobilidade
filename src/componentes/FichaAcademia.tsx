@@ -7,10 +7,12 @@ import type { Ficha, ItemFicha } from '../dados/fichas.ts'
 import { minutosDoBloco, type Bloco } from '../dados/treinos.ts'
 import { registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
+import { prepararMusica, useMusica } from '../lib/musica.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { CampoCarga } from './CampoCarga.tsx'
 import { Icone } from './Icone.tsx'
+import { BotaoMusica } from './Musica.tsx'
 import { falaDeEntrada, SerieAcademia, type Feita } from './SerieAcademia.tsx'
 import { TreinoPlayer } from './TreinoPlayer.tsx'
 
@@ -37,6 +39,8 @@ export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false, p
   const item = ficha.itens[Math.min(pos.item, ficha.itens.length - 1)]
   const exercicio = achar(item.exercicio)
   const ultima = feitas.at(-1)
+  // A música acompanha o treino inteiro, do aquecimento ao resumo; a lista ainda é sem som.
+  useMusica('academia', fase !== 'lista')
 
   // Chegando direto ao treino, o relógio começa na abertura.
   useEffect(() => {
@@ -45,6 +49,7 @@ export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false, p
 
   const comecar = () => {
     inicioRef.current ||= Date.now()
+    prepararMusica('academia')
     if (aquecimento && !aquecidoRef.current) {
       falar('Vamos aquecer.')
       setFase('aquecimento')
@@ -101,7 +106,7 @@ export function FichaAcademia({ ficha, aoVoltar, aquecimento, iniciar = false, p
 
   // Sair do aquecimento volta à lista; no fim dele, segue para as séries.
   if (fase === 'aquecimento' && aquecimento)
-    return <TreinoPlayer plano={aquecimento} nome="Aquecimento" aoFechar={() => setFase('lista')} aoSeguir={aqueceu} />
+    return <TreinoPlayer plano={aquecimento} nome="Aquecimento" tema="academia" aoFechar={() => setFase('lista')} aoSeguir={aqueceu} />
 
   if (fase === 'serie')
     return (
@@ -237,6 +242,7 @@ function Topo({ titulo, aoVoltar }: { titulo: string; aoVoltar: () => void }) {
         <Icone nome="arrow_back" />
       </button>
       <h2>{titulo}</h2>
+      <BotaoMusica />
     </header>
   )
 }

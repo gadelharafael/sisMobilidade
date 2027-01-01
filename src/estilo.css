@@ -504,7 +504,6 @@ h3 {
 
 .acoes {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -642,7 +641,6 @@ h3 {
 .controles {
   grid-area: controles;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
 }
@@ -1164,7 +1162,8 @@ h3 {
 
 .botoes-janela {
   display: flex;
-  gap: 8px;
+  flex: none;
+  gap: 6px;
 }
 
 .nota-camera {
@@ -1709,12 +1708,26 @@ th:first-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
   text-align: left;
+}
+
+/* O título encolhe antes de algum botão sair da janela; a letra acompanha a tela estreita. */
+.player header > :first-child {
+  min-width: 0;
 }
 
 .player header h2 {
   margin: 0;
+  font-size: clamp(14px, 4vw, 18px);
+}
+
+/* Quatro botões no alto (câmera, voz, música e sair) ainda deixam o nome inteiro. */
+@media (max-width: 420px) {
+  .player header .botoes-janela .botao-icone {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 /* ---------- Demonstração animada ---------- */
@@ -1938,13 +1951,25 @@ th:first-child {
   background: var(--azul);
 }
 
+/* O boneco encolhe o quanto for preciso: "Ligar câmera" e a escolha da câmera aparecem sem rolar. */
 .palco-vazio .demo {
-  flex: none;
+  flex: 0 1 auto;
   width: min(100%, 340px);
+  min-height: 0;
   margin-top: 0;
 }
 
+.palco-vazio .demo-tela {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
 .palco-vazio .demo-tela svg {
+  height: 100%;
+  min-height: 0;
   max-height: 24vh;
 }
 
@@ -2031,9 +2056,38 @@ th:first-child {
   }
 }
 
-/* Câmera e voz antes do treino: no celular o botão da voz desce de linha, sem cortar o texto. */
-.player .opcoes.escolhas {
+/* Câmera e som: os quatro numa linha; sem largura para isso, dois pares alinhados (2 × 2). */
+.opcoes.escolhas {
+  container-type: inline-size;
   flex-wrap: wrap;
+  gap: 6px;
+}
+
+.par-opcoes {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+
+.par-opcoes .chip {
+  flex: 1 1 auto;
+}
+
+@container (max-width: 330px) {
+  .par-opcoes {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .opcoes.escolhas .chip {
+    min-width: 0;
+    padding-inline: 9px;
+    font-size: clamp(10.5px, 3.1vw, 12px);
+  }
 }
 
 .player-fim .selo {
@@ -2061,7 +2115,6 @@ th:first-child {
 
 .opcoes {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-top: 12px;
@@ -2616,9 +2669,16 @@ fieldset .opcoes {
 }
 
 .grupos {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  flex: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
+}
+
+.grupos .chip {
+  min-width: 0;
+  padding-inline: 2px;
 }
 
 .lista-academia {
@@ -2671,8 +2731,11 @@ fieldset .opcoes {
   min-width: 0;
 }
 
+/* A letra acompanha a tela estreita: o nome cabe ao lado da série e do botão de música. */
 .topo-serie h2 {
+  flex: 1 1 auto;
   min-width: 0;
+  font-size: clamp(14px, 4.1vw, 18px);
 }
 
 .tela-camera.tela-serie {
@@ -2848,13 +2911,20 @@ fieldset .opcoes {
     display: none;
   }
 
-  .grupos {
-    display: grid;
+  /* Muitas opções para uma linha: grade de quatro colunas iguais, sem sobra. */
+  .grupos:has(> :nth-child(5)) {
+    grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .grupos .chip {
-    padding: 6px 2px;
+    padding-block: 6px;
+  }
+
+  /* Lista em duas colunas com número ímpar: o último ocupa a linha inteira. */
+  .lista-academia > li:last-child:nth-child(odd),
+  .cartoes > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .lista-academia {
@@ -2942,7 +3012,7 @@ fieldset .opcoes {
 @media (max-width: 359px), (orientation: landscape) and (max-height: 500px) {
   .tela-serie .topo-serie:has(.meta-serie) {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 1px 8px;
   }
 
@@ -2951,9 +3021,17 @@ fieldset .opcoes {
   }
 
   .tela-serie .topo-serie:has(.meta-serie) .meta-serie {
+    grid-column: 2;
+    grid-row: 2;
     justify-self: start;
     margin-left: 0;
     padding-block: 0;
+  }
+
+  /* O botão de música, no canto de cima. */
+  .tela-serie .topo-serie:has(.meta-serie) .botao-som {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }
 
@@ -2973,6 +3051,11 @@ fieldset .opcoes {
   padding: 4px 8px;
   font-size: 12px;
   white-space: nowrap;
+}
+
+/* Número ímpar de opções: a última fecha a linha. */
+.fontes > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 /* Uma opção só fica no meio. */
@@ -3003,7 +3086,7 @@ fieldset .opcoes {
 }
 
 .escolha-camera .chip {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 6px 8px;
   white-space: nowrap;
@@ -3284,10 +3367,6 @@ fieldset .opcoes {
 }
 
 @media (max-width: 599px), (max-width: 899px) and (orientation: portrait) {
-  .grupos {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .lista-academia--larga {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3531,9 +3610,11 @@ fieldset .opcoes {
   color: #6ee7b7;
 }
 
+/* Duas ou três sugestões dividem a linha por igual. */
 .sugeridos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -4313,6 +4394,16 @@ a.botao-icone {
     grid-column: 1;
   }
 
+  /* Deitado, as quatro técnicas em quadrantes: o "Começar" aparece sem rolar. */
+  .previa-tecnicas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Sem o ícone, o nome inteiro cabe em meia coluna. */
+  .previa-tecnicas .mini {
+    display: none;
+  }
+
   .montar > .previa {
     grid-column: 2;
     grid-row: 1 / -1;
@@ -4784,6 +4875,22 @@ a.dica-raiox {
   min-width: 0;
 }
 
+/* No celular estreito os dois continuam lado a lado, com o texto inteiro. */
+@media (max-width: 420px) {
+  .acoes-dia {
+    gap: 6px;
+  }
+
+  .acoes-dia .botao {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+
+  .acoes-dia .botao--principal {
+    font-size: 13px;
+  }
+}
+
 .troca-feita {
   margin-top: 4px;
 }
@@ -4833,6 +4940,11 @@ a.dica-raiox {
 
   .tela-semana > .dias {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Sete dias em duas colunas: o domingo fecha a linha. */
+  .tela-semana > .dias li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .dia-aberto {
@@ -4899,5 +5011,87 @@ a.dica-raiox {
 
   .montar-serie input {
     min-height: 36px;
+  }
+}
+
+/* O que vem no treino montado: item que sobra sozinho ocupa a linha. */
+.montar .previa-ficha > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* Celular estreito: nome e legenda inteiros nos cartões da Análise. */
+@media (max-width: 380px) {
+  .temas--analise .tema {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .temas--analise .selo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .temas--analise .tema b {
+    font-size: 13.5px;
+  }
+
+  .temas--analise .tema small {
+    font-size: 10.5px;
+  }
+}
+
+/* Grades com muitas opções: a última fileira sempre preenche a linha, sem buraco no fim. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.lista-academia--larga, .dia-aberto .previa-blocos, .dia-aberto .previa-ficha) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  :is(.lista-academia--larga, .dia-aberto .previa-blocos, .dia-aberto .previa-ficha) > li {
+    grid-column: span 2;
+  }
+
+  :is(.lista-academia--larga, .dia-aberto .previa-blocos, .dia-aberto .previa-ficha) > li:nth-last-child(2):nth-child(3n + 1),
+  :is(.lista-academia--larga, .dia-aberto .previa-blocos, .dia-aberto .previa-ficha) > li:last-child:nth-child(3n + 2) {
+    grid-column: span 3;
+  }
+
+  :is(.lista-academia--larga, .dia-aberto .previa-blocos, .dia-aberto .previa-ficha) > li:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+
+  /* Quatro treinos: dois a dois. */
+  .lista-academia.lista-academia--larga:has(> li:nth-child(4):last-child) > li:nth-child(n) {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
+  .lista-academia:not(.lista-academia--larga) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .lista-academia:not(.lista-academia--larga) > li {
+    grid-column: span 3;
+  }
+
+  .lista-academia:not(.lista-academia--larga) > li:nth-last-child(3):nth-child(4n + 1),
+  .lista-academia:not(.lista-academia--larga) > li:nth-last-child(2):nth-child(4n + 2),
+  .lista-academia:not(.lista-academia--larga) > li:last-child:nth-child(4n + 3) {
+    grid-column: span 4;
+  }
+
+  .lista-academia:not(.lista-academia--larga) > li:nth-last-child(2):nth-child(4n + 1),
+  .lista-academia:not(.lista-academia--larga) > li:last-child:nth-child(4n + 2) {
+    grid-column: span 6;
+  }
+
+  .lista-academia:not(.lista-academia--larga) > li:last-child:nth-child(4n + 1) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-height: 501px) {
+  .lista-academia--larga > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }

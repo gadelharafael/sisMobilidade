@@ -286,3 +286,26 @@ test('com a câmera ligada o áudio mudo não toca: no iOS 27 a fala pararia a i
   assert.equal(audios[0].paused, false)
   voz.calar()
 })
+
+test('treino com música: o app não fala e o canal fica para a música, mesmo com a câmera', async () => {
+  aparelho({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) CriOS/140', audioSession: sessao })
+  await recomecar()
+  voz.calarParaMusica(true)
+  assert.equal(sessao.type, 'playback')
+  const antes = textos().length
+  voz.falar('Agachamento')
+  voz.falarNaVez('3', 'urgente')
+  voz.narrar(['Descanse.', 'Pés firmes.'])
+  voz.falarSeLivre('Muito bem')
+  assert.equal(textos().length, antes)
+  assert.equal(voz.vozOcupada(), false)
+  // A câmera ligando ou um minuto sem falar não tiram o canal da música.
+  voz.cameraEmUso(true)
+  voz.soltarSom()
+  assert.equal(sessao.type, 'playback')
+  voz.calarParaMusica(false)
+  assert.equal(sessao.type, 'auto')
+  voz.falar('Voz de volta')
+  assert.equal(textos().at(-1), 'Voz de volta')
+  voz.cameraEmUso(false)
+})

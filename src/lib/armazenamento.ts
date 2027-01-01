@@ -47,6 +47,8 @@ export type Dados = {
   personal: boolean
   /** Qual câmera filma: a de selfie (se não disser) ou a de trás. Vale só neste aparelho. */
   camera?: 'frontal' | 'traseira'
+  /** Treinar com música no lugar da voz. Vale só neste aparelho. */
+  musica?: boolean
   /** Idade, peso e altura, para montar os treinos. */
   perfil: Perfil | null
   /** Objetivo, dias, tempo e local da série do mês. */
@@ -108,7 +110,7 @@ export function ligarConta(conta: string) {
   if (anterior) gravar(`${CHAVE}:${anterior}`, atual)
   atualizar((d) =>
     anterior
-      ? { ...carregar(`${CHAVE}:${conta}`), voz: d.voz, personal: d.personal, camera: d.camera, conta }
+      ? { ...carregar(`${CHAVE}:${conta}`), voz: d.voz, personal: d.personal, camera: d.camera, musica: d.musica, conta }
       : // Um "apagar" feito antes de haver dono não vale para o que está no e-mail.
         { ...d, apagadoEm: undefined, conta },
   )
@@ -130,6 +132,7 @@ export const apagarTudo = (naConta = false) =>
     voz: d.voz,
     personal: d.personal,
     camera: d.camera,
+    musica: d.musica,
     perfil: d.perfil,
     preferencias: d.preferencias,
     conta: d.conta,
