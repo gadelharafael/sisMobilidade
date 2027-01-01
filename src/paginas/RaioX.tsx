@@ -23,7 +23,6 @@ import type { Exercicio } from '../dados/exercicios.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { atualizar, carimbo, lerDados, type RaioXSalvo } from '../lib/armazenamento.ts'
 import { criarCartao, enviarCartao } from '../lib/cartao.ts'
-import { prepararMusica } from '../lib/musica.ts'
 import { calar, falar, falarNaVez } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo, type Corpo } from '../pose/geometria.ts'
@@ -253,7 +252,6 @@ function CartaoRaioX({ r, aoRefazer }: { r: Resultado; aoRefazer: () => void }) 
             className="chip"
             onClick={() => {
               // Falar dentro do toque libera a narração no iPhone.
-              prepararMusica('leve')
               falar(MOVIMENTOS[e.movimento].chaves[0].legenda)
               setAberto(e)
             }}

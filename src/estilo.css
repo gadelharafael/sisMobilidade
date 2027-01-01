@@ -1162,8 +1162,7 @@ h3 {
 
 .botoes-janela {
   display: flex;
-  flex: none;
-  gap: 6px;
+  gap: 8px;
 }
 
 .nota-camera {
@@ -1708,11 +1707,11 @@ th:first-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
   text-align: left;
 }
 
-/* O título encolhe antes de algum botão sair da janela; a letra acompanha a tela estreita. */
+/* A letra acompanha a tela estreita: o nome cabe inteiro ao lado dos botões. */
 .player header > :first-child {
   min-width: 0;
 }
@@ -1720,14 +1719,6 @@ th:first-child {
 .player header h2 {
   margin: 0;
   font-size: clamp(14px, 4vw, 18px);
-}
-
-/* Quatro botões no alto (câmera, voz, música e sair) ainda deixam o nome inteiro. */
-@media (max-width: 420px) {
-  .player header .botoes-janela .botao-icone {
-    width: 32px;
-    height: 32px;
-  }
 }
 
 /* ---------- Demonstração animada ---------- */
@@ -2056,30 +2047,10 @@ th:first-child {
   }
 }
 
-/* Câmera e som: os quatro numa linha; sem largura para isso, dois pares alinhados (2 × 2). */
+/* Câmera e voz antes do treino: numa linha; sem largura, o botão da voz desce sem cortar o texto. */
 .opcoes.escolhas {
-  container-type: inline-size;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.par-opcoes {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 6px;
-  min-width: 0;
-}
-
-.par-opcoes .chip {
-  flex: 1 1 auto;
-}
-
-@container (max-width: 330px) {
-  .par-opcoes {
-    display: grid;
-    flex-basis: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 420px) {
@@ -2731,11 +2702,8 @@ fieldset .opcoes {
   min-width: 0;
 }
 
-/* A letra acompanha a tela estreita: o nome cabe ao lado da série e do botão de música. */
 .topo-serie h2 {
-  flex: 1 1 auto;
   min-width: 0;
-  font-size: clamp(14px, 4.1vw, 18px);
 }
 
 .tela-camera.tela-serie {
@@ -3012,7 +2980,7 @@ fieldset .opcoes {
 @media (max-width: 359px), (orientation: landscape) and (max-height: 500px) {
   .tela-serie .topo-serie:has(.meta-serie) {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 1px 8px;
   }
 
@@ -3021,17 +2989,9 @@ fieldset .opcoes {
   }
 
   .tela-serie .topo-serie:has(.meta-serie) .meta-serie {
-    grid-column: 2;
-    grid-row: 2;
     justify-self: start;
     margin-left: 0;
     padding-block: 0;
-  }
-
-  /* O botão de música, no canto de cima. */
-  .tela-serie .topo-serie:has(.meta-serie) .botao-som {
-    grid-column: 3;
-    grid-row: 1 / span 2;
   }
 }
 

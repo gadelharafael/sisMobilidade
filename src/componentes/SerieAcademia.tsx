@@ -10,7 +10,6 @@ import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { demoDe } from '../dados/movimentosAcademia.ts'
 import { cameraEscolhida, lerDados, registrarTreino } from '../lib/armazenamento.ts'
 import { decimal, lerPeso, relogio } from '../lib/formato.ts'
-import { useMusica } from '../lib/musica.ts'
 import { calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
 import { lerCorpo } from '../pose/geometria.ts'
@@ -19,7 +18,6 @@ import { CampoCarga } from './CampoCarga.tsx'
 import { Demonstracao } from './Demonstracao.tsx'
 import { FontesDaCamera } from './FontesDaCamera.tsx'
 import { Icone } from './Icone.tsx'
-import { BotaoMusica } from './Musica.tsx'
 import { Palco, type Faixa } from './Palco.tsx'
 
 /** O que ficou de uma série da ficha. `resumo` é null quando foi feita sem câmera. */
@@ -80,7 +78,6 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
   // Série entregue à ficha: ao sair da tela, o resumo falado no descanso não é calado.
   const entregueRef = useRef(false)
 
-  useMusica('academia')
   const [visao, setVisao] = useState(VISAO_INICIAL)
   const [vazia, setVazia] = useState(false)
   const [resumo, setResumo] = useState<Resumo | null>(null)
@@ -231,7 +228,6 @@ export function SerieAcademia({ exercicio, aoVoltar, ficha, cargaInicial }: Prop
           {ficha.serie} · {ficha.meta}
         </span>
       ) : null}
-      <BotaoMusica />
     </header>
   )
 

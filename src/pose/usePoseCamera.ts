@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cameraEscolhida, useCameraEscolhida } from '../lib/armazenamento.ts'
 import { anotar } from '../lib/diario.ts'
-import { cameraEmUso } from '../lib/voz.ts'
 import { abrirCamera, desligarCamera as fecharCamera, videoDaCamera } from './camera.ts'
 import type { Marco } from './geometria.ts'
 import { carregarModelo, type Analise, type Modelo, type Variante } from './modelo.ts'
@@ -74,13 +73,6 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
   const aoTerminarRef = useRef(opcoes?.aoTerminar)
   const sessaoRef = useRef(0)
   const encerrarRef = useRef<(() => void) | null>(null)
-  /** Esta tela avisou a voz de que a câmera está em uso. */
-  const emUsoRef = useRef(false)
-  const marcarUso = useCallback((ligada: boolean) => {
-    if (emUsoRef.current === ligada) return
-    emUsoRef.current = ligada
-    cameraEmUso(ligada)
-  }, [])
   const religarRef = useRef<(tentativa: number, origem: Fonte) => void>(() => {})
 
   useEffect(() => {
@@ -94,8 +86,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
     sessaoRef.current++
     encerrarRef.current?.()
     encerrarRef.current = null
-    marcarUso(false)
-  }, [marcarUso])
+  }, [])
 
   /** Para a análise. A câmera fica aberta por um tempo, para a próxima tela não pedir de novo. */
   const parar = useCallback(() => {
@@ -119,7 +110,6 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       const falhar = (mensagem: string) => {
         if (sessao !== sessaoRef.current) return
         origemRef.current = null
-        marcarUso(false)
         setErro(mensagem)
         setStatus('erro')
       }
@@ -134,7 +124,6 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
       }
       setAnalisou(false)
       setStatus('carregando')
-      marcarUso(true)
 
       // O modelo começa a carregar enquanto o navegador pede a permissão da câmera.
       const modeloPromessa = carregarModelo()
@@ -383,7 +372,7 @@ export function usePoseCamera(aoReceber: (quadro: Quadro) => void, opcoes?: Opco
         } else if (parado > 3000) video.play().catch(() => {})
       }, 1500)
     },
-    [soltar, marcarUso],
+    [soltar],
   )
 
   useEffect(() => {

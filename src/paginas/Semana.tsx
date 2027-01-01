@@ -7,7 +7,6 @@ import { FichaAcademia } from '../componentes/FichaAcademia.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Janela } from '../componentes/Janela.tsx'
 import { MontarSerie } from '../componentes/MontarSerie.tsx'
-import { EscolhaDoSom } from '../componentes/Musica.tsx'
 import { itemDaAcademia, PreviaBlocos } from '../componentes/PreviaBlocos.tsx'
 import { falarPrevia, PreviaVideos, type ItemPrevia, type Previa } from '../componentes/PreviaVideos.tsx'
 import { TreinoPlayer } from '../componentes/TreinoPlayer.tsx'
@@ -25,7 +24,6 @@ import {
 } from '../dados/plano.ts'
 import type { Bloco } from '../dados/treinos.ts'
 import { atualizar, trocarTreino, useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
-import { prepararMusica } from '../lib/musica.ts'
 import { falar } from '../lib/voz.ts'
 import { carregarModelo } from '../pose/modelo.ts'
 
@@ -39,7 +37,6 @@ type Sessao =
 const diaMes = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 const semPrefixo = (nome: string) => nome.replace(/^(Série: |Ficha )/, '')
 const achar = (id: string) => EXERCICIOS_ACADEMIA.find((e) => e.id === id)!
-const temaDoDia = (d: DiaDaSerie) => (d.tipo === 'ficha' ? 'academia' : d.leve ? 'yoga' : 'calistenia')
 
 /** O treino da série daquele dia (mesmo feito em outro) e os outros treinos feitos nele. */
 function feitosEm(treinos: TreinoSalvo[], chave: string) {
@@ -114,10 +111,8 @@ export function Semana() {
   }
 
   const comecar = (dia: DiaDaSerie, chave: string) => {
-    // Adianta o download do modelo da câmera; o treino é narrado, e falar no toque libera o iPhone.
+    // Adianta o download do modelo da câmera. A voz fica como a pessoa deixou; falar no toque libera o iPhone.
     if (personal) carregarModelo().catch(() => {})
-    prepararMusica(temaDoDia(dia))
-    atualizar((d) => ({ ...d, voz: true }))
     // A janela do dia cala a voz ao fechar: fecha antes, para a fala do toque sair.
     flushSync(() => setAberto(null))
     if (dia.tipo === 'ficha') {
@@ -242,24 +237,15 @@ export function Semana() {
             </>
           ) : (
             <>
-              <div className="opcoes escolhas" role="group" aria-label="Câmera e som">
-                {escolhido.tipo === 'blocos' ? (
-                  <span className="par-opcoes">
-                    {[true, false].map((v) => (
-                      <button key={String(v)} className="chip" aria-pressed={personal === v} onClick={() => atualizar((d) => ({ ...d, personal: v }))}>
-                        {v ? 'Com câmera' : 'Sem câmera'}
-                      </button>
-                    ))}
-                  </span>
-                ) : null}
-                <EscolhaDoSom
-                  tema={temaDoDia(escolhido)}
-                  aoEscolherVoz={() => {
-                    atualizar((d) => ({ ...d, voz: true }))
-                    falar('A voz está funcionando. Bom treino!')
-                  }}
-                />
-              </div>
+              {escolhido.tipo === 'blocos' ? (
+                <div className="opcoes escolhas" role="group" aria-label="Câmera">
+                  {[true, false].map((v) => (
+                    <button key={String(v)} className="chip" aria-pressed={personal === v} onClick={() => atualizar((d) => ({ ...d, personal: v }))}>
+                      {v ? 'Com câmera' : 'Sem câmera'}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <AvisoSilencioso />
               <div className="acoes-dia">
                 {botaoTrocar}

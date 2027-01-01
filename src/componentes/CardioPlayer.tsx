@@ -7,7 +7,6 @@ import { duracaoDe, duracaoFalada, NIVEIS, roteiroDe, trechoEm, type TreinoCardi
 import { zonaCardiaca } from '../dados/perfil.ts'
 import { registrarTreino, useDados } from '../lib/armazenamento.ts'
 import { relogio } from '../lib/formato.ts'
-import { prepararMusica, useMusica } from '../lib/musica.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { atrasoDaVoz, calar, falar, falarNaVez, falarSeLivre } from '../lib/voz.ts'
 import { Demonstracao } from './Demonstracao.tsx'
@@ -15,7 +14,6 @@ import { FontesDaCamera } from './FontesDaCamera.tsx'
 import { Icone } from './Icone.tsx'
 import { ItensTecnica } from './ItensTecnica.tsx'
 import { MapaDoPercurso } from './MapaDoPercurso.tsx'
-import { BotaoMusica } from './Musica.tsx'
 import { Palco } from './Palco.tsx'
 import { useTecnica } from './useTecnica.ts'
 
@@ -56,7 +54,6 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
   const { perfil, personal } = useDados()
   const video = corrida ? 'ac-corrida' : 'ac-bike'
   useTelaLigada()
-  useMusica('cardio', fase !== 'preparo')
 
   useEffect(() => calar, [])
 
@@ -197,7 +194,6 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
     setFase('treino')
     const primeiro = treino.trechos[0]
     const olhando = personal && local === 'dentro'
-    prepararMusica('cardio')
     falar(`${primeiro.nome}. ${duracaoFalada(primeiro.segundos)}.${olhando ? ' Filme de lado para eu corrigir.' : ''}`)
     // Dentro de casa, a câmera já acompanha a técnica.
     if (olhando) {
@@ -257,7 +253,6 @@ export function CardioPlayer({ treino, aoVoltar }: { treino: TreinoCardio; aoVol
       </button>
       <h2>{treino.nome}</h2>
       {fase === 'treino' ? <span className="meta-serie">{local === 'rua' ? 'Na rua' : corrida ? 'Esteira' : 'Ergométrica'}</span> : null}
-      <BotaoMusica />
     </header>
   )
 

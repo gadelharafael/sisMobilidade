@@ -10,12 +10,10 @@ import { EXERCICIOS_ACADEMIA, GRUPOS, type ExercicioAcademia, type Grupo } from 
 import type { Modalidade } from '../dados/cardio.ts'
 import { GRUPOS_ANALISE, planoDeUm } from '../dados/gerador.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
-import type { TemaMusical } from '../dados/musicas.ts'
 import { TECNICAS } from '../dados/respiracao.ts'
 import { exercicio, type IdExercicio } from '../dados/treinos.ts'
 import { ehIphone } from '../lib/aparelho.ts'
 import { atualizar } from '../lib/armazenamento.ts'
-import { prepararMusica } from '../lib/musica.ts'
 import { falar } from '../lib/voz.ts'
 
 type Lista = 'academia' | keyof typeof GRUPOS_ANALISE | 'respiracao'
@@ -43,14 +41,11 @@ type Aberto =
   | { tipo: 'tecnica'; modalidade: Modalidade }
   | { tipo: 'respiracao'; passos: PassoDaRespiracao[] }
 
-/** A análise é sempre com a câmera e a voz (ou música); falar e tocar no toque libera o iPhone. */
-function preparar(tema: TemaMusical, frase: string) {
-  prepararMusica(tema)
-  atualizar((d) => ({ ...d, voz: true, personal: true }))
+/** A análise é sempre com a câmera; a voz fica como a pessoa deixou. Falar no toque libera o iPhone. */
+function preparar(frase: string) {
+  atualizar((d) => ({ ...d, personal: true }))
   falar(frase)
 }
-
-const temaDa = (lista: Lista | null): TemaMusical => (lista === 'calistenia' || lista === 'yoga' ? lista : 'leve')
 
 /** Usa elástico quem aparece com ele no vídeo. */
 const usaElastico = (id: IdExercicio) => MOVIMENTOS[exercicio(id).movimento].desenhar(0).some((p) => p.tipo === 'elastico')
@@ -132,7 +127,7 @@ export function Analise() {
                 <button
                   className="cartao"
                   onClick={() => {
-                    preparar('academia', falaDeEntrada(e))
+                    preparar(falaDeEntrada(e))
                     setAberto({ tipo: 'academia', exercicio: e })
                   }}
                 >
@@ -151,7 +146,7 @@ export function Analise() {
               <button
                 className="cartao"
                 onClick={() => {
-                  preparar('respiracao', t.preparo)
+                  preparar(t.preparo)
                   setAberto({ tipo: 'respiracao', passos: [{ tecnica: t, minutos: 3 }] })
                 }}
               >
@@ -180,7 +175,7 @@ export function Analise() {
               <button
                 className="cartao"
                 onClick={() => {
-                  preparar(temaDa(lista), MOVIMENTOS[exercicio(id).movimento].chaves[0].legenda)
+                  preparar(MOVIMENTOS[exercicio(id).movimento].chaves[0].legenda)
                   setAberto({ tipo: 'exercicio', id })
                 }}
               >
@@ -192,7 +187,7 @@ export function Analise() {
       ) : null}
 
       {aberto?.tipo === 'exercicio' ? (
-        <TreinoPlayer plano={planoDeUm(aberto.id)} nome={`Análise: ${exercicio(aberto.id).nome}`} yoga={lista === 'yoga'} tema={temaDa(lista)} aoFechar={fechar} />
+        <TreinoPlayer plano={planoDeUm(aberto.id)} nome={`Análise: ${exercicio(aberto.id).nome}`} yoga={lista === 'yoga'} aoFechar={fechar} />
       ) : null}
       {aberto?.tipo === 'respiracao' ? <Respiracao passos={aberto.passos} aoFechar={fechar} /> : null}
     </div>

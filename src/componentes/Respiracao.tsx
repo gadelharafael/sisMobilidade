@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { acompanhar, AVALIADORES, novoTreinador, type Situacao } from '../analise/personal.ts'
 import { cicloDe, ciclosEm, faseEm, type Tecnica } from '../dados/respiracao.ts'
 import { atualizar, registrarTreino, useDados } from '../lib/armazenamento.ts'
-import { useMusica } from '../lib/musica.ts'
 import { useTelaLigada } from '../lib/tela.ts'
 import { alternarVoz, atrasoDaVoz, calar, falar, falarNaVez, falarSeLivre, vozOcupada } from '../lib/voz.ts'
 import { desenhar } from '../pose/desenho.ts'
@@ -14,7 +13,6 @@ import { AvisoSilencioso } from './AvisoSilencioso.tsx'
 import { Demonstracao } from './Demonstracao.tsx'
 import { TrocarCamera } from './EscolhaDaCamera.tsx'
 import { Icone, type NomeIcone } from './Icone.tsx'
-import { BotaoMusica } from './Musica.tsx'
 
 export type PassoDaRespiracao = { tecnica: Tecnica; minutos: number }
 
@@ -38,8 +36,7 @@ export function Respiracao({ passos, aoFechar }: Props) {
   const [pos, setPos] = useState({ passo: 0, decorrido: 0 })
   const [pausado, setPausado] = useState(false)
   const [visao, setVisao] = useState<{ situacao: Situacao; aviso: string }>({ situacao: 'posicao', aviso: '' })
-  const { voz, personal, musica } = useDados()
-  useMusica('respiracao')
+  const { voz, personal } = useDados()
 
   const { tecnica } = passos[pos.passo]
   const ultimo = pos.passo === passos.length - 1
@@ -167,12 +164,9 @@ export function Respiracao({ passos, aoFechar }: Props) {
               <Icone nome={personal ? 'videocam' : 'videocam_off'} />
             </button>
           )}
-          {musica ? null : (
-            <button className="botao-icone" onClick={alternarVoz} aria-label={voz ? 'Desligar a narração' : 'Ligar a narração'}>
-              <Icone nome={voz ? 'volume_up' : 'volume_off'} />
-            </button>
-          )}
-          <BotaoMusica />
+          <button className="botao-icone" onClick={alternarVoz} aria-label={voz ? 'Desligar a narração' : 'Ligar a narração'}>
+            <Icone nome={voz ? 'volume_up' : 'volume_off'} />
+          </button>
           <button className="botao-icone" onClick={aoFechar} aria-label="Sair da respiração">
             <Icone nome="close" />
           </button>

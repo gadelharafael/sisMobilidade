@@ -9,7 +9,6 @@ import { Demonstracao } from '../componentes/Demonstracao.tsx'
 import { FichaAcademia } from '../componentes/FichaAcademia.tsx'
 import { Icone } from '../componentes/Icone.tsx'
 import { Janela } from '../componentes/Janela.tsx'
-import { EscolhaDoSom } from '../componentes/Musica.tsx'
 import { itemDaAcademia, itensDoBloco, PreviaBlocos } from '../componentes/PreviaBlocos.tsx'
 import { falarPrevia, PreviaVideos, type ItemPrevia, type Previa } from '../componentes/PreviaVideos.tsx'
 import { Respiracao, type PassoDaRespiracao } from '../componentes/Respiracao.tsx'
@@ -32,12 +31,10 @@ import {
   type Pedido,
   type Tipo,
 } from '../dados/gerador.ts'
-import { TEMA_DA_AREA } from '../dados/musicas.ts'
 import { calorias, intensidadeIndicada, poupar, zonaCardiaca } from '../dados/perfil.ts'
 import { TECNICAS } from '../dados/respiracao.ts'
 import { exercicio, minutosDoBloco, montarSessao, segundosDe, type Bloco } from '../dados/treinos.ts'
 import { atualizar, useDados } from '../lib/armazenamento.ts'
-import { prepararMusica } from '../lib/musica.ts'
 import { falar } from '../lib/voz.ts'
 import { carregarModelo } from '../pose/modelo.ts'
 import { Exercicios } from './Exercicios.tsx'
@@ -144,27 +141,21 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
   const montado = pedido ? montar(tema, pedido) : null
   const focos = tema === 'calistenia' ? FOCOS_CALISTENIA : tema === 'academia' ? FOCOS_ACADEMIA : null
 
-  // O treino é sempre narrado (dá para silenciar dentro dele); falar no toque libera o iPhone.
-  const comVoz = (frase: string) => {
-    atualizar((d) => ({ ...d, voz: true }))
-    falar(frase)
-  }
-
+  // Começar não religa a voz: desligada, o treino segue só na tela e o Spotify toca sozinho.
+  // Falar dentro do toque libera o iPhone.
   const comecar = (m: Montado) => {
-    prepararMusica(TEMA_DA_AREA[tema])
     // Adianta o download do modelo da câmera.
     if (personal) carregarModelo().catch(() => {})
     if (m.tipo === 'blocos') {
-      comVoz(tema === 'yoga' ? 'Preparando a yoga.' : 'Preparando o treino.')
+      falar(tema === 'yoga' ? 'Preparando a yoga.' : 'Preparando o treino.')
       setSessao({ tipo: 'guiado', plano: m.plano, nome: `${info.titulo} ${m.minutos} min`, yoga: tema === 'yoga', musculo: tema === 'calistenia' })
     } else if (m.tipo === 'ficha') {
-      comVoz('Vamos aquecer.')
+      falar('Vamos aquecer.')
       setSessao({ tipo: 'ficha', ficha: m.ficha, aquecimento: m.aquecimento, iniciar: true })
     } else if (m.tipo === 'respiracao') {
-      comVoz(m.passos[0].tecnica.preparo)
+      falar(m.passos[0].tecnica.preparo)
       setSessao({ tipo: 'respiracao', passos: m.passos })
     } else {
-      atualizar((d) => ({ ...d, voz: true }))
       setSessao({ tipo: 'cardio', treino: m.treino })
     }
   }
@@ -295,22 +286,23 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
           </div>
 
           <div className="opcoes escolhas" role="group" aria-label="Câmera e voz">
-            <span className="par-opcoes">
-              {[true, false].map((v) => (
-                <button key={String(v)} className="chip" aria-pressed={personal === v} onClick={() => atualizar((d) => ({ ...d, personal: v }))}>
-                  {v ? 'Com câmera' : 'Sem câmera'}
-                </button>
-              ))}
-            </span>
-            <EscolhaDoSom
-              tema={TEMA_DA_AREA[tema]}
-              aoEscolherVoz={() => {
-                comVoz('A voz está funcionando. Bom treino!')
+            {[true, false].map((v) => (
+              <button key={String(v)} className="chip" aria-pressed={personal === v} onClick={() => atualizar((d) => ({ ...d, personal: v }))}>
+                {v ? 'Com câmera' : 'Sem câmera'}
+              </button>
+            ))}
+            <button
+              className="chip"
+              onClick={() => {
+                atualizar((d) => ({ ...d, voz: true }))
+                falar('A voz está funcionando. Bom treino!')
                 setTestouVoz(true)
               }}
-            />
+            >
+              <Icone nome="volume_up" tamanho={14} /> Voz
+            </button>
           </div>
-          {testouVoz ? <AvisoSilencioso sempre /> : null}
+          {testouVoz ? <AvisoSilencioso /> : null}
 
           <button className="botao botao--principal botao--largo botao--comecar" onClick={() => comecar(montado)}>
             <Icone nome="play_arrow" /> Começar · {montado.minutos} min
@@ -338,7 +330,6 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
                 <button
                   className="cartao"
                   onClick={() => {
-                    prepararMusica('academia')
                     falar(falaDeEntrada(e))
                     setSessao({ tipo: 'serie', exercicio: e })
                   }}
@@ -370,10 +361,7 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
             <li key={t.id}>
               <button
                 className="cartao"
-                onClick={() => {
-                  atualizar((d) => ({ ...d, voz: true }))
-                  setSessao({ tipo: 'cardio', treino: t })
-                }}
+                onClick={() => setSessao({ tipo: 'cardio', treino: t })}
               >
                 <b>{t.nome}</b>
                 <small>{t.resumo}</small>
@@ -386,8 +374,7 @@ export function Area({ tema, secaoInicial = 'montar' }: { tema: Tipo; secaoInici
       {secao === 'tecnicas' ? (
         <Tecnicas
           aoComecar={(passos) => {
-            prepararMusica('respiracao')
-            comVoz(passos[0].tecnica.preparo)
+            falar(passos[0].tecnica.preparo)
             setSessao({ tipo: 'respiracao', passos })
           }}
         />

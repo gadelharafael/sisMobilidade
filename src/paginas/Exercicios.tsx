@@ -6,7 +6,6 @@ import { EXERCICIOS, resumoDose, sugerir, type Exercicio } from '../dados/exerci
 import { planoDoAvulso } from '../dados/gerador.ts'
 import { MOVIMENTOS } from '../dados/movimentos.ts'
 import { useDados } from '../lib/armazenamento.ts'
-import { prepararMusica } from '../lib/musica.ts'
 import { falar } from '../lib/voz.ts'
 
 const ICONES: Record<Exercicio['icone'], NomeIcone> = {
@@ -43,7 +42,6 @@ export function Exercicios() {
                 className={sugerido ? 'cartao exercicio exercicio--sugerido' : 'cartao exercicio'}
                 onClick={() => {
                   // Falar dentro do toque libera a narração no iPhone.
-                  prepararMusica('leve')
                   falar(MOVIMENTOS[e.movimento].chaves[0].legenda)
                   setAberto(e)
                 }}
