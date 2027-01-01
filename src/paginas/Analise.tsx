@@ -47,9 +47,14 @@ function preparar(frase: string) {
   falar(frase)
 }
 
+/** Usa elástico quem aparece com ele no vídeo. */
+const usaElastico = (id: IdExercicio) => MOVIMENTOS[exercicio(id).movimento].desenhar(0).some((p) => p.tipo === 'elastico')
+
 export function Analise() {
   const [lista, setLista] = useState<Lista | null>(null)
   const [grupo, setGrupo] = useState<Grupo>(GRUPOS[0].id)
+  // A calistenia é grande demais para uma tela: com elástico e peso do corpo aparecem em separado.
+  const [comElastico, setComElastico] = useState(true)
   const [aberto, setAberto] = useState<Aberto | null>(null)
   const fechar = () => setAberto(null)
 
@@ -153,9 +158,19 @@ export function Analise() {
         </ul>
       ) : null}
 
+      {lista === 'calistenia' ? (
+        <div className="grupos" role="group" aria-label="Equipamento">
+          {[true, false].map((v) => (
+            <button key={String(v)} className="chip" aria-pressed={comElastico === v} onClick={() => setComElastico(v)}>
+              {v ? 'Com elástico' : 'Peso do corpo'}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {lista && lista !== 'academia' && lista !== 'respiracao' ? (
         <ul className="lista-academia lista-analise">
-          {GRUPOS_ANALISE[lista].map((id) => (
+          {GRUPOS_ANALISE[lista].filter((id) => lista !== 'calistenia' || usaElastico(id) === comElastico).map((id) => (
             <li key={id}>
               <button
                 className="cartao"

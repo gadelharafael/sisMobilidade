@@ -36,6 +36,15 @@ const exerciciosDe = (d: DiaDaSerie): string[] =>
 const assinatura = (d: DiaDaSerie) => [...new Set(exerciciosDe(d))].sort().join(' ')
 const principais = (d: DiaDaSerie): string[] =>
   d.tipo === 'ficha' ? d.ficha.itens.map((i) => i.exercicio) : d.plano.filter((b) => b.id === 'musculo').flatMap((b) => b.exercicios)
+const FIXOS = new Set(['respiracao', 'montanha', 'savasana'])
+const variaveis = (d: DiaDaSerie) => exerciciosDe(d).filter((id) => !FIXOS.has(id))
+/** Quanto do segundo treino não estava no primeiro, de 0 a 1. */
+const novidade = (antes: DiaDaSerie, depois: DiaDaSerie) => {
+  const tinha = new Set(variaveis(antes))
+  return variaveis(depois).filter((id) => !tinha.has(id)).length / variaveis(depois).length
+}
+/** Sem troca, e com todos os dias trocados duas vezes. */
+const VERSOES = [[], [2, 2, 2, 2, 2, 2, 2]]
 const rotulo = (p: Perfil, pref: Preferencias, mes: string, d: DiaDaSerie) =>
   `${p.idade} anos ${p.peso} kg, ${pref.local} ${pref.dias} dias ${pref.minutos} min ${pref.objetivo}, ${mes}, ${d.nome}`
 
@@ -58,12 +67,12 @@ test('cada dia da semana tem uma grade diferente, com o corpo todo trabalhado', 
 test('a semana de cinco ou seis dias passa por pernas, glúteos, peito, costas, ombros e braços', () => {
   const grupos: Record<string, IdExercicio[]> = {
     pernas: ['agachamentoElastico', 'afundo', 'agachamento', 'panturrilha', 'sentarLevantar', 'passoElastico', 'degrau'],
-    gluteos: ['ponteElastico', 'bomDia', 'ponte'],
-    peito: ['flexao', 'empurrar', 'crucifixo'],
-    costas: ['remadaElastico', 'puxada', 'abertura'],
-    ombros: ['desenvolvimento', 'elevacaoLateral'],
-    biceps: ['rosca', 'roscaMartelo'],
-    triceps: ['tricepsPorta', 'tricepsFrances', 'flexaoFechada'],
+    gluteos: ['ponteElastico', 'bomDia', 'ponte', 'coice', 'abducao'],
+    peito: ['flexao', 'empurrar', 'crucifixo', 'flexaoParede'],
+    costas: ['remadaElastico', 'puxada', 'abertura', 'remadaSentado', 'puxadaReta', 'rotacaoExterna'],
+    ombros: ['desenvolvimento', 'elevacaoLateral', 'elevacaoFrontal', 'rotacaoExterna'],
+    biceps: ['rosca', 'roscaMartelo', 'roscaAlternada', 'roscaAlta'],
+    triceps: ['tricepsPorta', 'tricepsFrances', 'flexaoFechada', 'tricepsCoice'],
   }
   for (const dias of [5, 6] as const) {
     for (const mes of MESES) {
@@ -92,7 +101,7 @@ test('cada dia dura o que foi pedido; os de descanso, uns 15 minutos', () => {
     for (const pref of PREFERENCIAS) {
       for (const correcoes of [[], CORRECOES]) {
         for (const mes of ['2027-01', '2027-07']) {
-          for (const d of serieDoMes(mes, perfil, pref, correcoes)) {
+          for (const d of VERSOES.flatMap((trocas) => serieDoMes(mes, perfil, pref, correcoes, trocas))) {
             const alvo = d.leve ? 15 : pref.minutos
             const folga = d.leve ? 3 : 2.5
             assert.ok(Math.abs(d.minutos - alvo) <= folga, `${d.minutos} min: ${rotulo(perfil, pref, mes, d)}`)
@@ -108,7 +117,7 @@ test('quem precisa poupar não recebe salto, agachamento livre nem os aparelhos 
   for (const perfil of [IDOSO, PESADO]) {
     for (const pref of PREFERENCIAS) {
       for (const mes of MESES.slice(0, 6)) {
-        for (const d of serieDoMes(mes, perfil, pref, CORRECOES)) {
+        for (const d of VERSOES.flatMap((trocas) => serieDoMes(mes, perfil, pref, CORRECOES, trocas))) {
           const achados = exerciciosDe(d).filter((id) => evitar.has(id))
           assert.deepEqual(achados, [], rotulo(perfil, pref, mes, d))
         }
@@ -160,7 +169,8 @@ test('as correções saem das avaliações mais novas', () => {
   assert.deepEqual(correcoesDe(vazio), { exercicios: [], origem: [] })
 
   const desigual = { id: 't', data: '2027-01-05T10:00:00.000Z', esquerda: 45, direita: 25, ombros: 0, quadris: 0 }
-  assert.deepEqual(correcoesDe({ ...vazio, testes: [desigual] }), { exercicios: ['inclinacao', 'gatoCamelo', 'pranchaLateral'], origem: ['simetria'] })
+  const doLado = ['inclinacao', 'gatoCamelo', 'pranchaLateral', 'perdigueiro', 'ponteMarcha', 'antiGiro']
+  assert.deepEqual(correcoesDe({ ...vazio, testes: [desigual] }), { exercicios: doLado, origem: ['simetria'] })
   // O teste mais novo equilibrado encerra o pedido.
   const igual = { ...desigual, id: 'u', direita: 44 }
   assert.deepEqual(correcoesDe({ ...vazio, testes: [desigual, igual] }), { exercicios: [], origem: [] })
@@ -206,6 +216,44 @@ test('os nomes da série cabem em uma linha', () => {
       for (const b of d.tipo === 'blocos' ? d.plano : d.aquecimento) {
         assert.ok(b.nome.length <= 22, b.nome)
         assert.ok(b.ritmo.length <= 30, b.ritmo)
+      }
+    }
+  }
+})
+
+test('de um dia para o outro o treino muda', () => {
+  for (const local of ['casa', 'academia'] as const) {
+    for (const correcoes of [[], CORRECOES]) {
+      for (const mes of MESES.slice(0, 6)) {
+        const semana = serieDoMes(mes, ADULTO, { objetivo: 'forca', dias: 5, minutos: 30, local }, correcoes)
+        for (let dia = 1; dia < 5; dia++) {
+          const mudou = novidade(semana[dia - 1], semana[dia])
+          assert.ok(mudou >= 0.5, `${local} ${mes}, ${semana[dia].nome}: só ${Math.round(mudou * 100)}% novo`)
+        }
+      }
+    }
+  }
+})
+
+test('trocar o treino de um dia traz outro, com o mesmo foco, sem mexer nos outros dias', () => {
+  for (const local of ['casa', 'academia'] as const) {
+    for (const dias of DIAS_POR_SEMANA) {
+      const pref: Preferencias = { objetivo: 'forca', dias, minutos: 30, local }
+      const base = serieDoMes('2027-01', ADULTO, pref, CORRECOES)
+      for (let dia = 0; dia < 7; dia++) {
+        const trocas: number[] = []
+        trocas[dia] = 1
+        const um = serieDoMes('2027-01', ADULTO, pref, CORRECOES, trocas)
+        trocas[dia] = 2
+        const dois = serieDoMes('2027-01', ADULTO, pref, CORRECOES, trocas)
+        const onde = `${local} ${dias} dias, ${base[dia].nome}`
+        for (const novo of [um[dia], dois[dia]]) assert.equal(novo.foco, base[dia].foco, onde)
+        assert.ok(novidade(base[dia], um[dia]) >= 0.4, `${onde}: 1ª troca parecida`)
+        assert.ok(novidade(um[dia], dois[dia]) >= 0.4, `${onde}: 2ª troca parecida`)
+        assert.notEqual(assinatura(dois[dia]), assinatura(base[dia]), `${onde}: voltou ao primeiro`)
+        for (let outro = 0; outro < 7; outro++) if (outro !== dia) assert.deepEqual(dois[outro], base[outro], onde)
+        // A mesma troca dá sempre o mesmo treino.
+        assert.deepEqual(serieDoMes('2027-01', ADULTO, pref, CORRECOES, trocas), dois, onde)
       }
     }
   }

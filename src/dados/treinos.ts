@@ -241,6 +241,129 @@ export const EXERCICIOS_TREINO = {
     dicas: ['Apoie-se numa cadeira', 'Suba na ponta dos pés', 'Desça até o calcanhar'],
   },
 
+  /* ---------------- mais opções, para o treino não se repetir ---------------- */
+
+  calcanharGluteo: {
+    nome: 'Calcanhar no glúteo',
+    movimento: 'calcanhar-gluteo',
+    dicas: ['Leve o calcanhar para trás', 'Um de cada vez, sem pular', 'Tronco reto, barriga firme'],
+  },
+  chuteFrente: {
+    nome: 'Chute à frente',
+    movimento: 'chute-frente',
+    dicas: ['Chute baixo e controlado', 'Um de cada vez, sem pular', 'Não jogue o tronco'],
+  },
+  chuteLado: {
+    nome: 'Chute para o lado',
+    movimento: 'chute-lado',
+    dicas: ['Chute baixo, perna reta', 'Tronco parado e reto', 'Um de cada vez, sem pular'],
+  },
+  socoAlto: {
+    nome: 'Soco para o alto',
+    movimento: 'soco-alto',
+    dicas: ['Mãos começam nos ombros', 'Um braço de cada vez', 'Não arqueie a lombar'],
+  },
+  pendulo: {
+    nome: 'Balanço de perna',
+    movimento: 'pendulo',
+    dicas: ['Segure numa cadeira firme', 'Abra a perna e cruze à frente', 'Tronco parado, sem forçar'],
+    porLado: true,
+  },
+  ponteMarcha: {
+    nome: 'Ponte marchando',
+    movimento: 'ponte-marcha',
+    dicas: ['Suba o quadril e segure', 'Tire um pé, depois o outro', 'Quadril sempre no alto'],
+  },
+  toqueCalcanhar: {
+    nome: 'Toque de calcanhar',
+    movimento: 'toque-calcanhar',
+    dicas: ['Lombar encostada no chão', 'Desça um calcanhar por vez', 'Solte o ar ao descer'],
+  },
+  antiGiro: {
+    nome: 'Anti-giro no elástico',
+    movimento: 'anti-giro',
+    dicas: ['Elástico preso ao seu lado', 'Estique os braços à frente', 'Não deixe o corpo girar'],
+    porLado: true,
+  },
+  pranchaMesa: {
+    nome: 'Prancha na mesa',
+    movimento: 'prancha-mesa',
+    dicas: ['Mãos numa mesa bem firme', 'Corpo reto até o calcanhar', 'Respire sem prender o ar'],
+  },
+  joelhosPeito: {
+    nome: 'Joelhos no peito',
+    movimento: 'joelhos-peito',
+    dicas: ['Deite e abrace os joelhos', 'Deixe a lombar solta', 'Respire devagar'],
+  },
+  alongarCoxa: {
+    nome: 'Alongar a coxa',
+    movimento: 'alongar-coxa',
+    dicas: ['Segure numa cadeira firme', 'Puxe o calcanhar ao glúteo', 'Joelhos juntos, sem arquear'],
+    porLado: true,
+  },
+  alongarPeito: {
+    nome: 'Alongar o peito',
+    movimento: 'alongar-peito',
+    dicas: ['Antebraço no batente da porta', 'Cotovelo na altura do ombro', 'Dê um passo e abra o peito'],
+    porLado: true,
+  },
+  remadaSentado: {
+    nome: 'Remada sentado',
+    movimento: 'remada-sentado',
+    dicas: ['Elástico na sola dos pés', 'Peito aberto, costas retas', 'Puxe os cotovelos para trás'],
+    progredir: 'Sobrou força? Encurte o elástico.',
+  },
+  puxadaReta: {
+    nome: 'Puxada braços retos',
+    movimento: 'puxada-reta',
+    dicas: ['Elástico no alto da porta', 'Braços esticados até a coxa', 'Barriga firme, sem arquear'],
+  },
+  rotacaoExterna: {
+    nome: 'Rotação externa',
+    movimento: 'rotacao-externa',
+    dicas: ['Cotovelos colados no corpo', 'Abra só os antebraços', 'Volte devagar'],
+  },
+  roscaAlternada: {
+    nome: 'Rosca alternada',
+    movimento: 'rosca-alternada',
+    dicas: ['Pise no meio do elástico', 'Um braço de cada vez', 'Cotovelos junto ao corpo'],
+  },
+  roscaAlta: {
+    nome: 'Rosca alta na porta',
+    movimento: 'rosca-alta',
+    dicas: ['Elástico no alto da porta', 'Cotovelos na altura do ombro', 'Traga as mãos à testa'],
+  },
+  elevacaoFrontal: {
+    nome: 'Elevação frontal',
+    movimento: 'elevacao-frontal',
+    dicas: ['Pise no meio do elástico', 'Suba até a linha do ombro', 'Tronco parado'],
+  },
+  coice: {
+    nome: 'Coice com elástico',
+    movimento: 'coice',
+    dicas: ['Segure numa cadeira firme', 'Leve a perna reta para trás', 'Não arqueie a lombar'],
+    porLado: true,
+    progredir: 'Sobrou força? Segure 2 s atrás.',
+  },
+  abducao: {
+    nome: 'Abdução de quadril',
+    movimento: 'abducao',
+    dicas: ['Segure numa cadeira firme', 'Abra a perna para o lado', 'Ponta do pé para a frente'],
+    porLado: true,
+  },
+  flexaoParede: {
+    nome: 'Flexão na parede',
+    movimento: 'flexao-parede',
+    dicas: ['Mãos na altura do peito', 'Corpo reto até o calcanhar', 'Chegue o peito à parede'],
+    progredir: 'Sobrou força? Use uma mesa.',
+  },
+  tricepsCoice: {
+    nome: 'Tríceps coice',
+    movimento: 'triceps-coice',
+    dicas: ['Apoie a mão numa cadeira', 'Braço colado no tronco', 'Estique o cotovelo para trás'],
+    porLado: true,
+  },
+
   /* ---------------- posturas de yoga ---------------- */
 
   montanha: {

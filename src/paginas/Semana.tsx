@@ -23,7 +23,7 @@ import {
   type DiaDaSerie,
 } from '../dados/plano.ts'
 import type { Bloco } from '../dados/treinos.ts'
-import { atualizar, useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
+import { atualizar, trocarTreino, useDados, type TreinoSalvo } from '../lib/armazenamento.ts'
 import { falar } from '../lib/voz.ts'
 import { carregarModelo } from '../pose/modelo.ts'
 
@@ -62,7 +62,8 @@ export function Semana() {
   const mes = mesDaSerie(dias)
   const passada = semanas < 0
   const correcoes = correcoesDe(dados)
-  const serie = perfil && !passada ? serieDoMes(mes, perfil, preferencias ?? preferenciasPadrao(perfil), correcoes.exercicios) : null
+  const trocas = dias.map((d) => dados.trocas?.[dataLocal(d)]?.n ?? 0)
+  const serie = perfil && !passada ? serieDoMes(mes, perfil, preferencias ?? preferenciasPadrao(perfil), correcoes.exercicios, trocas) : null
 
   if (sessao?.tipo === 'ficha') {
     return <FichaAcademia ficha={sessao.ficha} aquecimento={sessao.aquecimento} iniciar planoDia={sessao.dia} aoVoltar={() => setSessao(null)} />
@@ -125,6 +126,14 @@ export function Semana() {
   }
 
   const escolhido = aberto === null ? null : serie?.[aberto]
+  // O que já foi feito não se troca.
+  const podeTrocar = aberto !== null && !linhas[aberto].feito
+  const trocar = () => aberto !== null && trocarTreino(linhas[aberto].chave, trocas[aberto] + 1)
+  const botaoTrocar = podeTrocar ? (
+    <button className="botao" onClick={trocar}>
+      <Icone nome="swap_horiz" /> Trocar treino
+    </button>
+  ) : null
 
   return (
     <div className="tela-area tela-semana">
@@ -197,7 +206,7 @@ export function Semana() {
           aoFechar={() => setAberto(null)}
         >
           <div className="dia-aberto">
-            <PreviaBlocos plano={escolhido.tipo === 'blocos' ? escolhido.plano : escolhido.aquecimento} aoVer={ver} />
+            <PreviaBlocos nomes plano={escolhido.tipo === 'blocos' ? escolhido.plano : escolhido.aquecimento} aoVer={ver} />
             {escolhido.tipo === 'ficha' ? (
               <ul className="previa-ficha">
                 {escolhido.ficha.itens.map((item, n) => (
@@ -214,8 +223,19 @@ export function Semana() {
               </ul>
             ) : null}
           </div>
+          {podeTrocar && trocas[aberto] ? (
+            <p className="nota centro troca-feita">
+              Treino trocado ·{' '}
+              <button className="link" onClick={() => trocarTreino(linhas[aberto].chave, trocas[aberto] - 1)}>
+                voltar ao anterior
+              </button>
+            </p>
+          ) : null}
           {semanas > 0 ? (
-            <p className="nota centro">Começa na segunda, {diaMes(dias[0])}</p>
+            <>
+              <div className="acoes-dia">{botaoTrocar}</div>
+              <p className="nota centro">Começa na segunda, {diaMes(dias[0])}</p>
+            </>
           ) : (
             <>
               {escolhido.tipo === 'blocos' ? (
@@ -228,9 +248,12 @@ export function Semana() {
                 </div>
               ) : null}
               <AvisoSilencioso />
-              <button className="botao botao--principal botao--largo botao--comecar" onClick={() => comecar(escolhido, linhas[aberto].chave)}>
-                <Icone nome="play_arrow" /> Começar · {escolhido.minutos} min
-              </button>
+              <div className="acoes-dia">
+                {botaoTrocar}
+                <button className="botao botao--principal botao--largo botao--comecar" onClick={() => comecar(escolhido, linhas[aberto].chave)}>
+                  <Icone nome="play_arrow" /> Começar · {escolhido.minutos} min
+                </button>
+              </div>
             </>
           )}
         </Janela>

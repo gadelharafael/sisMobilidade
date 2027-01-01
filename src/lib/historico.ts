@@ -6,9 +6,9 @@ import { assinarDados, atualizar, lerDados, ligarConta, type Dados } from './arm
 import { guardarHistorico, lerHistorico, lerPessoa, type Banco } from './cadastro.ts'
 
 /** O que vai para o e-mail. Voz e personal são preferências de cada aparelho. */
-export type Historico = Pick<Dados, 'testes' | 'treinos' | 'dores' | 'raiox' | 'sensores' | 'triagem' | 'perfil' | 'preferencias' | 'apagadoEm'>
+export type Historico = Pick<Dados, 'testes' | 'treinos' | 'dores' | 'raiox' | 'sensores' | 'triagem' | 'perfil' | 'preferencias' | 'trocas' | 'apagadoEm'>
 
-export const paraConta = ({ testes, treinos, dores, raiox, sensores, triagem, perfil, preferencias, apagadoEm }: Dados): Historico => ({
+export const paraConta = ({ testes, treinos, dores, raiox, sensores, triagem, perfil, preferencias, trocas, apagadoEm }: Dados): Historico => ({
   testes,
   // O percurso mostraria onde a pessoa mora a quem digitasse o e-mail dela.
   treinos: treinos.map(({ trajeto: _, ...resto }) => resto),
@@ -18,6 +18,7 @@ export const paraConta = ({ testes, treinos, dores, raiox, sensores, triagem, pe
   triagem,
   perfil,
   preferencias,
+  trocas,
   apagadoEm,
 })
 
@@ -29,6 +30,17 @@ const unir = <T extends { id: string; data: string }>(aqui: T[], conta: T[] | un
 // No empate (dados antigos, sem data) vale o do e-mail: senão cada aparelho regravaria o seu.
 const maisNovo = <T>(aqui: T | null, conta: T | null | undefined, quando: (x: T) => string) =>
   conta && (!aqui || quando(conta) >= quando(aqui)) ? conta : aqui
+
+/** Em cada dia vale a troca mais nova; o que é de antes de um "apagar" não volta. */
+function juntarTrocas(aqui: Dados['trocas'], conta: Dados['trocas'], apagadoEm = '') {
+  // Só as 30 datas mais recentes: trocas antigas não servem mais para nada.
+  const dias = [...new Set([...Object.keys(aqui ?? {}), ...Object.keys(conta ?? {})])].sort().slice(-30)
+  const juntas = dias.flatMap((dia) => {
+    const troca = maisNovo(aqui?.[dia] ?? null, conta?.[dia], (t) => t.em)
+    return troca && troca.em > apagadoEm ? [[dia, troca] as const] : []
+  })
+  return juntas.length ? Object.fromEntries(juntas) : undefined
+}
 
 export function juntar(aqui: Dados, conta?: Partial<Historico> | null): Dados {
   const apagadoEm = [aqui.apagadoEm, conta?.apagadoEm].filter(Boolean).sort().at(-1)
@@ -43,6 +55,7 @@ export function juntar(aqui: Dados, conta?: Partial<Historico> | null): Dados {
     triagem: maisNovo(aqui.triagem, conta?.triagem, (t) => t.data),
     perfil: maisNovo(aqui.perfil, conta?.perfil, (p) => p.em ?? ''),
     preferencias: maisNovo(aqui.preferencias ?? null, conta?.preferencias, (p) => p.em ?? '') ?? undefined,
+    trocas: juntarTrocas(aqui.trocas, conta?.trocas, apagadoEm),
   }
 }
 

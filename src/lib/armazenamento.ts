@@ -29,6 +29,8 @@ export type DorSalva = { id: string; data: string; nota: number }
 export type SensorSalvo =
   | { id: string; data: string; tipo: 'inclinacao' | 'equilibrio'; direita: number; esquerda: number }
   | { id: string; data: string; tipo: 'caminhada'; assimetria: number }
+/** Quantas vezes a pessoa pediu outro treino num dia; `em` diz qual vale entre dois aparelhos. */
+export type Troca = { n: number; em: string }
 type SemCarimbo<T> = T extends unknown ? Omit<T, 'id' | 'data'> : never
 /** Só os números do raio-X; as fotos não são guardadas. */
 export type RaioXSalvo = { id: string; data: string; nota: number; medidas: Medidas }
@@ -49,6 +51,8 @@ export type Dados = {
   perfil: Perfil | null
   /** Objetivo, dias, tempo e local da série do mês. */
   preferencias?: Preferencias
+  /** Os dias ("2027-01-04") em que a pessoa trocou o treino da série. */
+  trocas?: Record<string, Troca>
   /** E-mail de quem são estes dados. */
   conta?: string
   /** Quando os registros guardados no e-mail foram apagados: o que é mais antigo não volta. */
@@ -134,6 +138,14 @@ export const apagarTudo = (naConta = false) =>
 
 export const salvarPreferencias = (preferencias: Preferencias) =>
   atualizar((d) => ({ ...d, preferencias: { ...preferencias, em: new Date().toISOString() } }))
+
+/** Outro treino para um dia, ou de volta ao anterior. As trocas de mais de duas semanas saem. */
+export const trocarTreino = (dia: string, n: number) =>
+  atualizar((d) => {
+    const velhas = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)
+    const guardadas = Object.entries(d.trocas ?? {}).filter(([chave]) => chave >= velhas)
+    return { ...d, trocas: { ...Object.fromEntries(guardadas), [dia]: { n, em: new Date().toISOString() } } }
+  })
 
 export const useDados = () => useSyncExternalStore(assinarDados, lerDados)
 

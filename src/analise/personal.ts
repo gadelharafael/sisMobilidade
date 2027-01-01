@@ -887,6 +887,313 @@ const savasana: Avaliador = {
   },
 }
 
+/* ---------------- mais opções, para o treino não se repetir ---------------- */
+
+type Perna = 'E' | 'D'
+/** Os dois lados de um movimento alternado: quanto cada um fez agora. */
+const alternando = (E: number, D: number, erro: string | null = null): Medida => ({
+  erro,
+  fase: Math.max(E, D),
+  ativo: E > D ? 'E' : 'D',
+  lados: { E, D },
+})
+/** Para onde a pessoa olha na imagem: 1 para a direita, -1 para a esquerda. */
+const sentidoDe = (c: Corpo, ombro: Ponto) => Math.sign(c.nariz.x - ombro.x) || 1
+
+/** Calcanhar indo ao glúteo. Só vale com o joelho apontando para o chão: à frente é marcha. */
+const calcanharGluteo: Avaliador = {
+  vista: 'lado',
+  tipo: 'alternado',
+  alvo: 0.6,
+  incompleta: 'Leve mais o calcanhar',
+  contar: true,
+  contarDe: 10,
+  medir: (c) => {
+    const pernas = visivelEm(c, ['quadril', 'joelho', 'tornozelo'])
+    if (!pernas.length) return null
+    const dobra = (l: Perna) => {
+      const [quadril, joelho, tornozelo] = [c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`]]
+      if (!pernas.includes(l) || Math.abs(anguloDaVertical(joelho, quadril)) > 30) return 0
+      return limitar((160 - anguloArticular(quadril, joelho, tornozelo)) / 80)
+    }
+    return alternando(dobra('E'), dobra('D'))
+  },
+}
+
+const chuteFrente: Avaliador = {
+  vista: 'lado',
+  tipo: 'alternado',
+  alvo: 0.6,
+  incompleta: 'Estique mais a perna',
+  contar: true,
+  contarDe: 10,
+  medir: (c) => {
+    const pernas = visivelEm(c, ['quadril', 'tornozelo'])
+    if (!pernas.length) return null
+    const vai = (l: Perna) =>
+      pernas.includes(l) ? limitar((Math.abs(c[`tornozelo${l}`].x - c[`quadril${l}`].x) / troncoDe(c) - 0.3) / 0.6) : 0
+    return alternando(vai('E'), vai('D'))
+  },
+}
+
+/** De frente, a perna abre para o lado: chute, balanço na cadeira e abdução. */
+const abrirPerna = (troca: Partial<Avaliador>): Avaliador => ({
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Abra mais a perna',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.quadrilE, c.quadrilD, c.tornozeloE, c.tornozeloD)) return null
+    const abre = (l: Perna) => limitar((Math.abs(c[`tornozelo${l}`].x - c[`quadril${l}`].x) / troncoDe(c) - 0.2) / 0.5)
+    const [E, D] = [abre('E'), abre('D')]
+    const erro = Math.abs(inclinacaoLateral(c)) > 14 ? 'Tronco reto' : null
+    return troca.tipo === 'alternado' ? alternando(E, D, erro) : { erro, fase: Math.max(E, D) }
+  },
+  ...troca,
+})
+
+const socoAlto: Avaliador = {
+  vista: 'frente',
+  tipo: 'alternado',
+  alvo: 0.7,
+  incompleta: 'Estique até o alto',
+  contar: true,
+  contarDe: 10,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.punhoE, c.punhoD)) return null
+    const sobe = (l: Perna) => limitar((c[`ombro${l}`].y - c[`punho${l}`].y) / (troncoDe(c) * 0.8))
+    return alternando(sobe('E'), sobe('D'), Math.abs(inclinacaoLateral(c)) > 10 ? 'Tronco reto' : null)
+  },
+}
+
+/** Ponte com um pé saindo do chão de cada vez, sem o quadril cair. */
+const ponteMarcha: Avaliador = {
+  vista: 'lado',
+  tipo: 'alternado',
+  alvo: 0.6,
+  incompleta: 'Tire mais o pé do chão',
+  contar: true,
+  posicao: CHAO,
+  semCorpo: SEM_DEITADO,
+  medir: (c, m) => {
+    const pernas = visivelEm(c, ['joelho', 'tornozelo'])
+    const p = lado(c)
+    if (!pernas.length || !ve(p.ombro, p.quadril)) return null
+    // O chão é o ponto mais baixo em que um pé já esteve.
+    m.referencia = Math.max(m.referencia, ...pernas.map((l) => c[`tornozelo${l}`].y))
+    const sobe = (l: Perna) => (pernas.includes(l) ? limitar((m.referencia - c[`tornozelo${l}`].y) / (troncoDe(c) * 0.45)) : 0)
+    // A linha do quadril se mede pela perna que ficou apoiada.
+    const apoio = pernas.reduce((a, b) => (sobe(b) < sobe(a) ? b : a))
+    const caiu = anguloArticular(p.ombro, p.quadril, c[`joelho${apoio}`]) < 145
+    return alternando(sobe('E'), sobe('D'), caiu ? 'Suba o quadril' : null)
+  },
+}
+
+/** Deitado com os joelhos no alto: cada calcanhar que desce até o chão conta. */
+const toqueCalcanhar: Avaliador = {
+  vista: 'lado',
+  tipo: 'alternado',
+  alvo: 0.6,
+  incompleta: 'Desça mais o calcanhar',
+  contar: true,
+  paciencia: 2000,
+  posicao: CHAO,
+  semCorpo: SEM_DEITADO,
+  medir: (c) => {
+    const pernas = visivelEm(c, ['quadril', 'tornozelo'])
+    const p = lado(c)
+    if (!pernas.length || !ve(p.ombro, p.quadril)) return null
+    const desce = (l: Perna) => (pernas.includes(l) ? limitar((0.7 - acima(c, c[`tornozelo${l}`], c[`quadril${l}`])) / 0.7) : 0)
+    return alternando(desce('E'), desce('D'), comHorizontal(p.quadril, p.ombro) > 20 ? 'Lombar e ombros no chão' : null)
+  },
+}
+
+/** Elástico preso ao lado: as mãos vão à frente e o tronco fica parado. */
+const antiGiro: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Estique os braços',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    return {
+      erro: Math.abs(anguloDaVertical(p.quadril, p.ombro)) > 12 ? 'Tronco reto' : null,
+      fase: limitar((anguloArticular(p.ombro, p.cotovelo, p.punho) - 80) / 75),
+    }
+  },
+}
+
+const joelhosPeito: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  calma: true,
+  paciencia: 2500,
+  posicao: CHAO,
+  semCorpo: SEM_DEITADO,
+  medir: (c) => {
+    const pernas = visivelEm(c, ['joelho'])
+    const p = lado(c)
+    if (!pernas.length || !ve(p.ombro, p.quadril)) return null
+    const longe = Math.min(...pernas.map((l) => distancia(c[`joelho${l}`], p.ombro))) > troncoDe(c)
+    return { erro: comHorizontal(p.quadril, p.ombro) > 30 ? 'Deite as costas no chão' : longe ? 'Traga os joelhos ao peito' : null }
+  },
+}
+
+/** Em pé, puxando o pé para o glúteo: o joelho dobra quase todo. */
+const alongarCoxa: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  calma: true,
+  paciencia: 2500,
+  medir: (c) => {
+    const pernas = visivelEm(c, ['quadril', 'joelho', 'tornozelo'])
+    const p = lado(c)
+    if (!pernas.length || !ve(p.ombro, p.quadril)) return null
+    const dobra = Math.min(...pernas.map((l) => anguloArticular(c[`quadril${l}`], c[`joelho${l}`], c[`tornozelo${l}`])))
+    const torto = Math.abs(anguloDaVertical(p.quadril, p.ombro)) > 20
+    return { erro: torto ? 'Tronco reto' : dobra > 60 ? 'Calcanhar mais perto' : null }
+  },
+}
+
+/** Antebraço no batente da porta: o cotovelo fica na altura do ombro. */
+const alongarPeito: Avaliador = {
+  vista: 'lado',
+  tipo: 'sustentar',
+  calma: true,
+  paciencia: 2500,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.quadril)) return null
+    const torto = Math.abs(anguloDaVertical(p.quadril, p.ombro)) > 15
+    const fora = Math.abs(p.cotovelo.y - p.ombro.y) > troncoDe(c) * 0.35
+    return { erro: torto ? 'Tronco reto' : fora ? 'Cotovelo na linha do ombro' : null }
+  },
+}
+
+/** Braços retos descendo à frente: o ângulo entre o braço e o tronco diminui. */
+const puxadaReta: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.7,
+  incompleta: 'Desça até as coxas',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    return {
+      erro: anguloArticular(p.ombro, p.cotovelo, p.punho) < 135 ? 'Braços quase esticados' : null,
+      fase: limitar((110 - anguloArticular(p.quadril, p.ombro, p.punho)) / 85),
+    }
+  },
+}
+
+/** Cotovelos colados no corpo: as mãos se afastam. */
+const rotacaoExterna: Avaliador = {
+  vista: 'frente',
+  tipo: 'repeticao',
+  alvo: 0.65,
+  incompleta: 'Abra mais os antebraços',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.cotoveloE, c.cotoveloD, c.punhoE, c.punhoD)) return null
+    const largura = Math.abs(c.ombroE.x - c.ombroD.x) || 1
+    const fase = limitar(Math.abs(c.punhoE.x - c.punhoD.x) / largura - 0.9)
+    const solto = Math.max(Math.abs(c.cotoveloE.x - c.ombroE.x), Math.abs(c.cotoveloD.x - c.ombroD.x)) > largura * 0.4
+    const centro = meio(c.ombroE, c.ombroD).x
+    const lados = { E: Math.abs(c.punhoE.x - centro), D: Math.abs(c.punhoD.x - centro) }
+    return { erro: solto ? 'Cotovelos junto ao corpo' : null, fase, lados: fase > 0.6 ? lados : undefined }
+  },
+}
+
+const roscaAlternada: Avaliador = {
+  vista: 'frente',
+  tipo: 'alternado',
+  alvo: 0.7,
+  incompleta: 'Suba até o fim',
+  contar: true,
+  medir: (c) => {
+    if (!deFrente(c) || !ve(c.ombroE, c.ombroD, c.cotoveloE, c.cotoveloD, c.punhoE, c.punhoD)) return null
+    const t = troncoDe(c)
+    const sobe = (l: Perna) => limitar((0.4 - (c[`punho${l}`].y - c[`cotovelo${l}`].y) / t) / 0.7)
+    const solto = Math.max(Math.abs(c.cotoveloE.x - c.ombroE.x), Math.abs(c.cotoveloD.x - c.ombroD.x)) > t * 0.4
+    return alternando(sobe('E'), sobe('D'), solto ? 'Cotovelos junto ao corpo' : null)
+  },
+}
+
+const roscaAlta: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.7,
+  incompleta: 'Traga até a testa',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    return {
+      erro: Math.abs(p.cotovelo.y - p.ombro.y) > troncoDe(c) * 0.35 ? 'Cotovelos na linha do ombro' : null,
+      fase: limitar((160 - anguloArticular(p.ombro, p.cotovelo, p.punho)) / 100),
+    }
+  },
+}
+
+const elevacaoFrontal: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Suba até o ombro',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    const paraTras = -anguloDaVertical(p.quadril, p.ombro) * sentidoDe(c, p.ombro)
+    const alto = p.ombro.y - p.punho.y > troncoDe(c) * 0.35
+    return {
+      erro: paraTras > 10 ? 'Tronco reto' : alto ? 'Não passe do ombro' : null,
+      fase: limitar((anguloArticular(p.quadril, p.ombro, p.punho) - 20) / 65),
+    }
+  },
+}
+
+/** Perna reta indo para trás: o tornozelo passa atrás do quadril. */
+const coice: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.6,
+  incompleta: 'Leve a perna mais atrás',
+  contar: true,
+  medir: (c) => {
+    const pernas = visivelEm(c, ['quadril', 'tornozelo'])
+    const p = lado(c)
+    if (!pernas.length || !ve(p.ombro, p.quadril)) return null
+    const sentido = sentidoDe(c, p.ombro)
+    const atras = Math.max(...pernas.map((l) => ((c[`quadril${l}`].x - c[`tornozelo${l}`].x) * sentido) / troncoDe(c)))
+    return {
+      erro: Math.abs(anguloDaVertical(p.quadril, p.ombro)) > 35 ? 'Não incline tanto' : null,
+      fase: limitar((atras - 0.15) / 0.55),
+    }
+  },
+}
+
+/** Tronco inclinado e braço colado: só o cotovelo estica. */
+const tricepsCoice: Avaliador = {
+  vista: 'lado',
+  tipo: 'repeticao',
+  alvo: 0.75,
+  incompleta: 'Estique o braço todo',
+  contar: true,
+  medir: (c) => {
+    const p = lado(c)
+    if (!ve(p.ombro, p.cotovelo, p.punho, p.quadril)) return null
+    return {
+      erro: anguloArticular(p.quadril, p.ombro, p.cotovelo) > 40 ? 'Braço colado no tronco' : null,
+      fase: limitar((anguloArticular(p.ombro, p.cotovelo, p.punho) - 90) / 65),
+    }
+  },
+}
+
 /** Todos os exercícios do treino têm a sua análise. */
 export const AVALIADORES: Partial<Record<IdExercicio, Avaliador>> = {
   marcha: marchar(0.25),
@@ -943,6 +1250,28 @@ export const AVALIADORES: Partial<Record<IdExercicio, Avaliador>> = {
   tricepsFrances,
   flexaoFechada: flexao,
   roscaMartelo: rosca,
+  calcanharGluteo,
+  chuteFrente,
+  chuteLado: abrirPerna({ tipo: 'alternado', contarDe: 10 }),
+  socoAlto,
+  pendulo: abrirPerna({ incompleta: 'Balance mais a perna', contarDe: 5 }),
+  ponteMarcha,
+  toqueCalcanhar,
+  antiGiro,
+  pranchaMesa: prancha,
+  joelhosPeito,
+  alongarCoxa,
+  alongarPeito,
+  remadaSentado: { ...remada, posicao: 'Sente de lado para a câmera', semCorpo: 'Mostre o tronco e os braços' },
+  puxadaReta,
+  rotacaoExterna,
+  roscaAlternada,
+  roscaAlta,
+  elevacaoFrontal,
+  coice,
+  abducao: abrirPerna({}),
+  flexaoParede: { ...flexao, incompleta: 'Chegue mais o peito' },
+  tricepsCoice,
 }
 
 /* ---------------- acompanhamento ao longo do tempo ---------------- */

@@ -181,10 +181,25 @@ export const PLANOS = { lombar, calistenia, yoga }
 
 /** Os exercícios de cada lista da análise; juntas, cobrem todos. */
 export const GRUPOS_ANALISE: Record<'calistenia' | 'yoga' | 'coluna' | 'cardio', IdExercicio[]> = {
-  calistenia: [...new Set([...Object.values(CALISTENIA).flat(), 'sentarLevantar' as const])],
+  calistenia: [
+    ...new Set<IdExercicio>([
+      ...Object.values(CALISTENIA).flat(),
+      'sentarLevantar',
+      'flexaoParede',
+      'remadaSentado',
+      'puxadaReta',
+      'rotacaoExterna',
+      'roscaAlternada',
+      'roscaAlta',
+      'elevacaoFrontal',
+      'tricepsCoice',
+      'coice',
+      'abducao',
+    ]),
+  ],
   yoga: ['montanha', 'guerreiro1', 'guerreiro2', 'triangulo', 'arvore', 'cachorro', 'crianca', 'esfinge', 'ponteYoga', 'figura4', 'torcao', 'pernasParede', 'savasana'],
-  coluna: ['gatoCamelo', 'perdigueiro', 'curlUp', 'deadBug', 'pranchaLateral', 'pranchaJoelhos', 'flexor', 'posterior', 'respiracao'],
-  cardio: ['marcha', 'joelhoAlto', 'polichinelo', 'soco', 'degrau', 'caminhada', 'circulos', 'inclinacao', 'tornozelo'],
+  coluna: ['gatoCamelo', 'perdigueiro', 'curlUp', 'deadBug', 'pranchaLateral', 'pranchaJoelhos', 'flexor', 'posterior', 'respiracao', 'ponteMarcha', 'toqueCalcanhar', 'antiGiro', 'pranchaMesa', 'joelhosPeito', 'alongarCoxa', 'alongarPeito'],
+  cardio: ['marcha', 'joelhoAlto', 'polichinelo', 'soco', 'degrau', 'caminhada', 'circulos', 'inclinacao', 'tornozelo', 'calcanharGluteo', 'chuteFrente', 'chuteLado', 'socoAlto', 'pendulo'],
 }
 
 /** Um exercício só, para a análise: um minuto com a câmera. */

@@ -29,9 +29,10 @@ export function itemDaAcademia(e: ExercicioAcademia): ItemPrevia {
   return { nome: e.nome, movimento: demoDe(e.id), dicas: [camera, confere] }
 }
 
-export function PreviaBlocos({ plano, aoVer }: { plano: Bloco[]; aoVer: (titulo: string, itens: ItemPrevia[]) => void }) {
+/** `nomes`: em vez do total de vídeos, o nome de cada exercício do bloco. */
+export function PreviaBlocos({ plano, aoVer, nomes = false }: { plano: Bloco[]; aoVer: (titulo: string, itens: ItemPrevia[]) => void; nomes?: boolean }) {
   return (
-    <ul className="previa-blocos">
+    <ul className={nomes ? 'previa-blocos previa-blocos--nomes' : 'previa-blocos'}>
       {plano.map((b) => (
         <li key={b.id}>
           <button className="cartao previa-bloco" onClick={() => aoVer(b.nome, itensDoBloco(b))} aria-label={`Ver os vídeos de ${b.nome}`}>
@@ -39,11 +40,26 @@ export function PreviaBlocos({ plano, aoVer }: { plano: Bloco[]; aoVer: (titulo:
               <Icone nome={ICONES_BLOCO[b.id]} tamanho={18} />
             </span>
             <span>
-              <b>{b.nome}</b>
-              <small>
-                {minutosDoBloco(b)} min · {b.exercicios.length} {b.exercicios.length === 1 ? 'vídeo' : 'vídeos'}
-                {b.voltas > 1 ? ` · ${b.voltas}x` : ''}
-              </small>
+              <b>
+                {b.nome}
+                {nomes ? (
+                  <i>
+                    {minutosDoBloco(b)} min{b.voltas > 1 ? ` · ${b.voltas}x` : ''}
+                  </i>
+                ) : null}
+              </b>
+              {nomes ? (
+                <span className="previa-nomes">
+                  {b.exercicios.map((id) => (
+                    <small key={id}>{exercicio(id).nome}</small>
+                  ))}
+                </span>
+              ) : (
+                <small>
+                  {minutosDoBloco(b)} min · {b.exercicios.length} {b.exercicios.length === 1 ? 'vídeo' : 'vídeos'}
+                  {b.voltas > 1 ? ` · ${b.voltas}x` : ''}
+                </small>
+              )}
             </span>
           </button>
         </li>

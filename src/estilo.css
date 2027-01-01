@@ -4708,7 +4708,95 @@ a.dica-raiox {
 }
 
 .dia-aberto .previa-blocos {
-  grid-auto-rows: 44px;
+  grid-auto-rows: auto;
+}
+
+/* Na janela do dia cada bloco mostra os exercícios: dá para ver o treino e decidir se troca. */
+.previa-blocos--nomes .previa-bloco {
+  align-items: flex-start;
+  padding-block: 5px;
+}
+
+.previa-blocos--nomes .previa-bloco > span:last-child {
+  flex: 1;
+}
+
+.previa-blocos--nomes .previa-bloco b i {
+  margin-left: 6px;
+  color: var(--suave);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.previa-nomes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+}
+
+.previa-blocos--nomes .previa-bloco .previa-nomes small {
+  overflow: hidden;
+  color: var(--texto);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+}
+
+/* Em tela estreita o ícone sai, para os nomes caberem inteiros. */
+@media (orientation: portrait) and (max-width: 399px) {
+  .previa-blocos--nomes .mini {
+    display: none;
+  }
+
+  .acoes-dia {
+    gap: 6px;
+  }
+
+  .acoes-dia .botao {
+    padding-inline: 10px;
+  }
+
+  .acoes-dia .botao--principal {
+    font-size: 14px;
+  }
+}
+
+/* Trocar o treino e começar, lado a lado. */
+.acoes-dia {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.acoes-dia .botao {
+  gap: 5px;
+  min-height: 46px;
+  padding-inline: 12px;
+}
+
+.acoes-dia .botao--principal {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.troca-feita {
+  margin-top: 4px;
+}
+
+.link {
+  padding: 0;
+  color: #7dd3fc;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 /* Na janela do dia os aparelhos vão um por linha: os nomes cabem inteiros. */
@@ -4753,7 +4841,22 @@ a.dica-raiox {
 
   .dia-aberto .previa-blocos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 38px;
+  }
+
+  /* Deitado falta altura: os nomes de cada bloco vão numa linha só. */
+  .dia-aberto .previa-nomes {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .dia-aberto .previa-bloco .previa-nomes small {
+    display: inline;
+  }
+
+  .dia-aberto .previa-nomes small + small::before {
+    content: ' · ';
   }
 
   .dia-aberto .previa-ficha {
@@ -4766,12 +4869,16 @@ a.dica-raiox {
     margin-top: 4px;
   }
 
-  .modal.player .dia-aberto ~ .botao--comecar {
+  .modal.player .dia-aberto ~ .acoes-dia {
     align-self: end;
+    margin-top: 4px;
+  }
+
+  .modal.player .dia-aberto ~ .acoes-dia .botao {
     min-height: 36px;
   }
 
-  .modal.player .dia-aberto ~ .opcoes ~ .botao--comecar {
+  .modal.player .dia-aberto ~ .opcoes ~ .acoes-dia {
     grid-column: 2;
   }
 

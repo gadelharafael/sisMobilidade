@@ -96,6 +96,21 @@ test('a escolha da série do mês vai e volta, e vale a mais nova', () => {
   assert.equal(paraConta(aqui).preferencias?.minutos, 15)
 })
 
+test('o treino trocado vale nos outros aparelhos: em cada dia, a troca mais nova', () => {
+  const troca = (n: number, em: string) => ({ n, em })
+  const aqui = { ...VAZIO, trocas: { '2027-01-04': troca(1, '2027-01-04T10:00:00.000Z'), '2027-01-05': troca(2, '2027-01-05T10:00:00.000Z') } }
+  const conta = { trocas: { '2027-01-04': troca(0, '2027-01-04T11:00:00.000Z'), '2027-01-06': troca(1, '2027-01-06T10:00:00.000Z') } }
+  assert.deepEqual(juntar(aqui, conta).trocas, {
+    '2027-01-04': troca(0, '2027-01-04T11:00:00.000Z'),
+    '2027-01-05': troca(2, '2027-01-05T10:00:00.000Z'),
+    '2027-01-06': troca(1, '2027-01-06T10:00:00.000Z'),
+  })
+  assert.equal(juntar(VAZIO, {}).trocas, undefined)
+  // O que é de antes de um "apagar" não volta.
+  assert.equal(juntar(aqui, { apagadoEm: '2027-01-06T00:00:00.000Z' }).trocas, undefined)
+  assert.deepEqual(paraConta(aqui).trocas, aqui.trocas)
+})
+
 test('quem aceita manda o histórico, sem o percurso no mapa', async () => {
   const percurso = { ...treino('corrida', '01'), trajeto: { pontos: [[-15.8, -47.9]] } } as unknown as Dados['treinos'][number]
   atualizar((d) => ({ ...d, treinos: [percurso], perfil: perfil(80) }))
