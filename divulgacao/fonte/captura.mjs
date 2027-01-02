@@ -6,7 +6,9 @@ import { build } from 'vite'
 import { abrirEdge, servir } from './navegador.mjs'
 
 const aqui = path.dirname(fileURLToPath(import.meta.url))
-const telas = path.join(aqui, 'telas')
+// As telas do Reels UGC vão para uma pasta própria, que não entra no Git.
+const ugc = process.argv.includes('ugc')
+const telas = path.join(aqui, ugc ? 'studio/telas-ugc' : 'telas')
 await mkdir(telas, { recursive: true })
 await build({ configFile: path.join(aqui, 'vite.captura.mjs') })
 
@@ -170,13 +172,28 @@ window.__botao = (t, raiz = document) => [...raiz.querySelectorAll('button')].fi
 `
 
 const pedidas = process.argv.slice(2)
-const quer = (nome) => !pedidas.length || pedidas.includes(nome)
+const quer = (nome) => (!pedidas.length && !ugc) || pedidas.includes(nome)
 const servidor = await servir(path.join(aqui, 'dist'), 5199)
 const edge = await abrirEdge(9333, path.join(aqui, 'perfil-captura'))
 const { enviar, avaliar } = edge
 
 try {
   await enviar('Emulation.setDeviceMetricsOverride', { width: 440, height: 880, deviceScaleFactor: 3, mobile: true })
+  // No UGC, "hoje" é a próxima segunda-feira, para a semana aparecer inteira pela frente.
+  if (ugc) {
+    await enviar('Page.addScriptToEvaluateOnNewDocument', {
+      source: `{
+        const D = Date
+        const alvo = new D()
+        alvo.setDate(alvo.getDate() + ((8 - alvo.getDay()) % 7 || 7))
+        const desvio = alvo.setHours(7, 30, 0, 0) - D.now()
+        window.Date = class extends D {
+          constructor(...a) { a.length ? super(...a) : super(D.now() + desvio) }
+          static now() { return D.now() + desvio }
+        }
+      }`,
+    })
+  }
   await enviar('Page.addScriptToEvaluateOnNewDocument', { source: preparo })
 
   let visita = 0
@@ -438,6 +455,88 @@ try {
     })()`)
     console.log('bike:', await tela())
     await foto('bike')
+  }
+  // Reels em formato UGC (node captura.mjs ugc): o raio-X, a montagem do treino e as modalidades.
+  if (ugc) {
+    await enviar('Emulation.setDeviceMetricsOverride', { width: 440, height: 880, deviceScaleFactor: 2, mobile: true })
+    await enviar('Page.addScriptToEvaluateOnNewDocument', {
+      source: "addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.aviso-silencioso{display:none!important}</style>'))",
+    })
+    const medidas = {}
+    /** [x, y] do meio e [largura, altura] de um elemento, em fração da tela, para toques e destaques. */
+    const medir = async (nome, expressao) => {
+      medidas[nome] = await avaliar(`(() => { const r = (${expressao}).getBoundingClientRect(); return [(r.x + r.width / 2) / 440, (r.y + r.height / 2) / 880, r.width / 440, r.height / 880] })()`)
+    }
+    const janela = `document.querySelector('dialog[open]')`
+    /** Marca onde vai o toque, clica e fotografa o resultado. */
+    const tocarEm = async (nome, texto, raiz = janela, ms = 500) => {
+      await medir(nome, `__botao('${texto}', ${raiz})`)
+      await avaliar(`__botao('${texto}', ${raiz}).click(); __espera(${ms})`)
+      await foto(nome)
+    }
+
+    await abrir('inicio', '&exemplo')
+    await foto('inicio')
+
+    // Raio-X: antes de ligar, a foto de frente, a de lado e o resultado.
+    await abrir('raiox', '&exemplo')
+    await medir('ligar', `__botao('Ligar câmera')`)
+    await foto('raiox-inicio')
+    await avaliar(`(async () => { __aplicar({ ...__base, ombroD: [190, 202] }); __botao('Ligar câmera').click(); await __espera(2900) })()`)
+    await foto('raiox-frente')
+    await avaliar(`(async () => {
+      await __espera(2200)
+      const de = { nariz: [294, 152], orelha: [268, 148], ombro: [240, 208], cotovelo: [238, 282], punho: [246, 350], quadril: [258, 340], joelho: [244, 458], tornozelo: [240, 572] }
+      const s = { nariz: de.nariz }
+      for (const l of ['E', 'D']) {
+        for (const parte of ['orelha', 'ombro', 'cotovelo', 'punho', 'quadril', 'joelho', 'tornozelo']) s[parte + l] = de[parte]
+        s['calcanhar' + l] = [232, 588]
+        s['pe' + l] = [272, 590]
+      }
+      __aplicar(s)
+      await __espera(2600)
+    })()`)
+    await foto('raiox-lado')
+    await avaliar(`__espera(2800)`)
+    await medir('nota', `document.querySelector('.nota-raiox')`)
+    await medir('achado', `document.querySelector('.achados li')`)
+    await foto('raiox')
+
+    // Do resultado direto para o treino do mês (sem recarregar, para o raio-X valer).
+    await tocarEm('form-0', 'Meu treino', 'document', 700)
+    await tocarEm('form-1', 'Postura')
+    await tocarEm('form-2', '4')
+    await tocarEm('form-3', '30 min')
+    await tocarEm('form-4', 'Em casa')
+    await medir('montar', `__botao('Montar meu treino', ${janela})`)
+    await avaliar(`__botao('Montar meu treino', ${janela}).click(); __espera(1200)`)
+    await medir('ajuste', `[...document.querySelectorAll('.nota')].find((p) => p.textContent.includes('Ajustada'))`)
+    await foto('semana')
+    console.log('semana:', await tela())
+    await medir('hoje', `document.querySelector('.dia--hoje')`)
+    await tocar('.dia--hoje', 900)
+    await medir('bloco', `${janela}.querySelector('[aria-label="Ver os vídeos de Correção da postura"]')`)
+    await foto('dia')
+    await tocarEm('trocado', 'Trocar treino', janela, 900)
+
+    // As modalidades.
+    await abrir('calistenia')
+    await foto('calistenia')
+    await abrir('academia')
+    await foto('academia')
+    await abrir('yoga')
+    await foto('yoga')
+    await abrir('respiracao')
+    await foto('respiracao')
+    await sairNaRua('corrida')
+    await avaliar(`__percorrer(0, 3550, 15).then(() => __espera(5000))`)
+    await foto('corrida')
+    await sairNaRua('bike')
+    await avaliar(`__percorrer(0, 2700, 27).then(() => __espera(5000))`)
+    await foto('bike')
+    await abrir('evolucao', '&exemplo')
+    await foto('evolucao')
+    await writeFile(path.join(telas, 'medidas.json'), JSON.stringify(medidas))
   }
   console.log('erros:', edge.erros.length ? edge.erros.slice(0, 5) : 'nenhum')
 } finally {

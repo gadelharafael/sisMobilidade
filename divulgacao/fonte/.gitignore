@@ -6,3 +6,9 @@ studio/qr.json
 dist/
 previas/
 perfil-*/
+studio/telas-ugc/
+piper/
+__pycache__/
+studio/professor.json
+studio/professor.html
+studio/falas-professor.json
