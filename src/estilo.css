@@ -5078,3 +5078,146 @@ a.dica-raiox {
 .marca-dagua text {
   font: 800 40px 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
 }
+
+/* ---------- O Professor, no canto ---------- */
+
+.prof {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.prof-rosto {
+  position: relative;
+  display: block;
+  padding: 2px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7dd3fc, #2563eb);
+  box-shadow:
+    0 6px 20px rgba(2, 12, 34, 0.55),
+    0 0 16px rgba(56, 189, 248, 0.45);
+}
+
+.prof-rosto img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+}
+
+.prof-rosto i {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #fff;
+  background: #2563eb;
+  border: 1.5px solid #bae6fd;
+  border-radius: 999px;
+}
+
+.prof-convite {
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #07142e;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(2, 12, 34, 0.45);
+  animation: prof-chega 0.35s ease-out both;
+}
+
+@keyframes prof-chega {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.prof-passos {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prof-passo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  text-align: left;
+  color: var(--texto);
+  background: var(--vidro);
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+}
+
+.prof-passo--vez {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+}
+
+.prof-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-texto b,
+.prof-texto small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.selo.prof-feito {
+  background: #16a34a;
+}
+
+/* No celular o menu fica no rodapé: o Professor mora no meio dele e não cobre nenhum cartão. */
+@media (max-width: 599px), (max-width: 899px) and (orientation: portrait) {
+  .app:has(.prof) .abas .aba:nth-child(2) {
+    margin-right: 62px;
+  }
+
+  .prof {
+    right: auto;
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 3px);
+    left: 50%;
+    flex-direction: column;
+    transform: translateX(-50%);
+  }
+
+  .prof-rosto img {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* Celular deitado: menor, no canto. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .prof {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .prof-rosto img {
+    width: 42px;
+    height: 42px;
+  }
+}

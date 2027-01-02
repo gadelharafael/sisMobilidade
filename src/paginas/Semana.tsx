@@ -9,6 +9,7 @@ import { Janela } from '../componentes/Janela.tsx'
 import { MontarSerie } from '../componentes/MontarSerie.tsx'
 import { itemDaAcademia, PreviaBlocos } from '../componentes/PreviaBlocos.tsx'
 import { falarPrevia, PreviaVideos, type ItemPrevia, type Previa } from '../componentes/PreviaVideos.tsx'
+import { Professor } from '../componentes/Professor.tsx'
 import { TreinoPlayer } from '../componentes/TreinoPlayer.tsx'
 import { EXERCICIOS_ACADEMIA } from '../dados/academia.ts'
 import type { Ficha } from '../dados/fichas.ts'
@@ -136,6 +137,7 @@ export function Semana() {
 
   return (
     <div className="tela-area tela-semana">
+      <Professor />
       <header className="titulo-pagina titulo-inicio">
         <h2>Sua semana</h2>
         <button className="chip chip--perfil" onClick={() => setAjustando(true)}>

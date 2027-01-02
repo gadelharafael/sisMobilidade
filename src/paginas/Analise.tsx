@@ -2,6 +2,7 @@
 // e a câmera avaliando ao mesmo tempo.
 import { useState } from 'react'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
+import { Professor } from '../componentes/Professor.tsx'
 import { Respiracao, type PassoDaRespiracao } from '../componentes/Respiracao.tsx'
 import { falaDeEntrada, SerieAcademia } from '../componentes/SerieAcademia.tsx'
 import { TecnicaCardio } from '../componentes/TecnicaCardio.tsx'
@@ -65,6 +66,7 @@ export function Analise() {
 
   return (
     <div className="tela-analise">
+      <Professor />
       <header className={lista ? 'topo-area' : 'titulo-pagina'}>
         {lista ? (
           <button className="botao-icone" onClick={() => setLista(null)} aria-label="Voltar à análise">

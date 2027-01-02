@@ -7,6 +7,7 @@ import { Grafico, type Serie } from '../componentes/Grafico.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { Janela } from '../componentes/Janela.tsx'
 import { MapaDoPercurso } from '../componentes/MapaDoPercurso.tsx'
+import { Professor } from '../componentes/Professor.tsx'
 import { apagarTudo, useDados, type Dados, type SensorSalvo } from '../lib/armazenamento.ts'
 import { baixarCsv, decimal, dia, gerarCsv, relogio } from '../lib/formato.ts'
 import { noEmail, textoDaSituacao, useSituacao } from '../lib/historico.ts'
@@ -116,6 +117,7 @@ export function Evolucao({ irPara, aoGuardarNoEmail }: Props) {
 
   return (
     <div className="tela-evolucao">
+      <Professor />
       <header className="titulo-pagina titulo-com-abas">
         <h2>Evolução</h2>
         <div className="sub-abas" role="group" aria-label="O que mostrar">

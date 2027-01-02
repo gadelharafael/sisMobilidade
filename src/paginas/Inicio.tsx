@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { DadosDoCorpo } from '../componentes/DadosDoCorpo.tsx'
 import { Icone, type NomeIcone } from '../componentes/Icone.tsx'
 import { MarcaDagua } from '../componentes/MarcaDagua.tsx'
+import { Professor } from '../componentes/Professor.tsx'
 import { resumoDoPerfil } from '../dados/perfil.ts'
 import { correcoesDe, diasDaSemana, mesDaSerie, preferenciasPadrao, serieDoMes } from '../dados/plano.ts'
 import { META_SEMANAL } from '../dados/treinos.ts'
@@ -47,6 +48,7 @@ export function Inicio() {
   return (
     <div className="tela-inicio">
       <MarcaDagua />
+      <Professor />
       <header className="titulo-pagina titulo-inicio">
         <h2>Seus treinos</h2>
         <button className="chip chip--perfil" onClick={() => setEditando(true)}>
