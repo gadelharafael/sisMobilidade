@@ -1,0 +1,15 @@
+{
+  "name": "sisMobilidade",
+  "short_name": "sisMobilidade",
+  "description": "Personal online com IA: treinos de 15 a 45 min, correção pela câmera e percurso no mapa.",
+  "lang": "pt-BR",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#050b1a",
+  "theme_color": "#050b1a",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
