@@ -5055,3 +5055,26 @@ a.dica-raiox {
     grid-column: 1 / -1;
   }
 }
+
+/* marca d'água: atrás de tudo na tela inicial, bem apagada e sem atrapalhar o toque */
+/* a raiz isolada faz a marca ficar acima do fundo da página e abaixo dos cartões */
+#raiz {
+  isolation: isolate;
+}
+
+.marca-dagua {
+  position: fixed;
+  top: 52%;
+  left: 50%;
+  z-index: -1;
+  width: min(84vw, 360px);
+  height: auto;
+  transform: translateX(-50%) rotate(-22deg);
+  fill: #fff;
+  opacity: 0.085;
+  pointer-events: none;
+}
+
+.marca-dagua text {
+  font: 800 40px 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+}
